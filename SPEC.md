@@ -177,5 +177,15 @@ owns transport, batching and retries, not a second event collector.
   An unavailable or rejecting error service never blocks gameplay; later errors
   can be reported once the service recovers. No persistent retry queue is kept.
 
+## Browser page translation
+
+- The document opts out of machine page translation (`<html translate="no">`
+  plus `<meta name="google" content="notranslate">`). Translators replace the
+  text nodes React owns, and React's next update then throws `NotFoundError`
+  (`removeChild`), which unmounted the board through the game error boundary
+  (Sentry chrondle#7878756451). The interface is English-only; players who need
+  another language cannot use the browser's built-in page translation.
+  `scripts/qa/translated-dom-browser.mjs` checks the opt-out with a real browser.
+
 The game's remaining observable behavior still needs specification; absence here
 does not establish new gameplay, billing or persistence intent.
