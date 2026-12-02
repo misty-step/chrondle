@@ -192,8 +192,7 @@ export function RangeInput({
               />
               {invalid && (
                 <p id={errorId} role="alert" className="text-feedback-error mt-2 text-sm">
-                  Enter a whole year from {formatYearStandard(minYear)} to{" "}
-                  {formatYearStandard(maxYear)}.
+                  {`Enter a whole year from ${formatYearStandard(minYear)} to ${formatYearStandard(maxYear)}.`}
                 </p>
               )}
             </div>
@@ -201,6 +200,17 @@ export function RangeInput({
         })}
       </div>
 
+      {/* Page translators (Chrome / Google Translate) rewrite text nodes
+          asynchronously. Two rules keep this readout honest and crash-free:
+          - Every changing number (range, width, points) sits in its own
+            translate="no" element, so a late translation can never paint a
+            stale value over React's latest one.
+          - Each element holds exactly one string child, never JSX text split
+            around {expressions}; the only bare text siblings are fixed " "
+            separators that live and die with their parent. React then updates
+            via textContent instead of deleting individual Text nodes the
+            translator already replaced, which threw NotFoundError: removeChild
+            (Sentry CHRONDLE-E). */}
       <div
         className="border-border mt-5 min-h-16 border-t pt-4"
         aria-live="polite"
@@ -208,28 +218,34 @@ export function RangeInput({
       >
         {hasRange ? (
           <>
-            <p className="text-foreground text-sm font-medium">
+            <p translate="no" className="notranslate text-foreground text-sm font-medium">
               {formatYearRange(rangeStart, rangeEnd)}
             </p>
             <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
-              <span className="text-muted-foreground tabular-nums">
-                {width.toLocaleString()} {width === 1 ? "year" : "years"} wide
+              <span className="text-muted-foreground">
+                <span translate="no" className="notranslate tabular-nums">
+                  {width.toLocaleString()}
+                </span>{" "}
+                <span>{width === 1 ? "year wide" : "years wide"}</span>
               </span>
               {possibleScore !== null && (
                 <span className="text-foreground">
-                  <strong className="font-mono tabular-nums">{possibleScore}</strong> pts if correct
+                  <strong translate="no" className="notranslate font-mono tabular-nums">
+                    {possibleScore}
+                  </strong>{" "}
+                  <span>pts if correct</span>
                 </span>
               )}
             </div>
             {tooWide && (
               <p role="alert" className="text-feedback-error mt-2 text-sm">
-                Narrow your range to {SCORING_CONSTANTS.W_MAX} years or fewer.
+                {`Narrow your range to ${SCORING_CONSTANTS.W_MAX} years or fewer.`}
               </p>
             )}
           </>
         ) : (
           <p className="text-muted-foreground text-sm leading-relaxed">
-            Up to {SCORING_CONSTANTS.W_MAX} years wide. Narrower ranges earn more points.
+            {`Up to ${SCORING_CONSTANTS.W_MAX} years wide. Narrower ranges earn more points.`}
           </p>
         )}
       </div>

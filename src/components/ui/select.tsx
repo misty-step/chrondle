@@ -108,7 +108,13 @@ function SelectItem({
           <Check className="size-4" />
         </SelectPrimitive.ItemIndicator>
       </span>
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      {/* Radix portals ItemText children into the trigger's value node. A bare
+          string there becomes a portal text node that page translators (Chrome
+          Translate) swap for <font> wrappers, so React's later removeChild
+          throws NotFoundError. An element child keeps the portal root stable. */}
+      <SelectPrimitive.ItemText>
+        <span>{children}</span>
+      </SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   );
 }

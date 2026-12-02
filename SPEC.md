@@ -142,7 +142,10 @@ Curious players can enjoy a short, fair daily challenge that builds their sense 
 - US-003: I can type both range endpoints and independently select BC/AD. Invalid
   input cannot be committed. Deliberately locking a valid range accepts one
   classic attempt and emits `guess_submitted`; rejected commits do not. Anonymous
-  play stays local; signed-in play uses authenticated persistence.
+  play stays local; signed-in play uses authenticated persistence. While I type,
+  a live readout shows the range, its width and the points it would earn. Browser
+  page translation never rewrites those numbers (they are `translate="no"`), never
+  leaves them stale after fast typing, and never crashes the game.
 - US-004: After an accepted commit I see the result, score and earned answer,
   with focus on the result. `game_completed` fires once for that commit, not on
   restoring an already completed puzzle or merely revisiting its result.
