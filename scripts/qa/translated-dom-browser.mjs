@@ -140,6 +140,11 @@ async function play(page, label) {
     googleMeta: document.querySelector('meta[name="google"]')?.getAttribute("content") ?? null,
   }));
   const stats = await page.evaluate(() => window.__translatePage());
+  expect(optOut).toEqual({
+    htmlTranslate: "no",
+    bodyInTranslateMode: false,
+    googleMeta: "notranslate",
+  });
   evidence.steps.push(`${label}: /classic ready; opt-out ${JSON.stringify(optOut)}`);
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${out}/${label}-1-translated-classic.png` });
@@ -177,6 +182,7 @@ async function play(page, label) {
   await expect(page.getByRole("button", { name: "Try Again" })).toHaveCount(0);
   const csp = await page.evaluate(() => window.__cspViolations);
   const translator = await page.evaluate(() => window.__translatorStats());
+  expect(translator.rewritten).toBe(0);
   evidence[label] = { optOut, initialStats: stats, translator, csp };
 }
 
