@@ -49,6 +49,8 @@ export const siteMetadata: Metadata = {
     type: "website",
     locale: "en_US",
   },
+  // Chrome's translate bar honors this alongside <html translate="no"> (see app/layout.tsx).
+  other: { google: "notranslate" },
   twitter: {
     card: "summary_large_image",
     title: siteConfig.title,
