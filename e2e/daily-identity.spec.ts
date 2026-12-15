@@ -115,7 +115,9 @@ test.describe("Past editions", () => {
         timeout: 15000,
       });
       if (mode === "Classic") {
-        await expect(page.getByRole("textbox", { name: "Year", exact: true })).toBeEditable();
+        await expect(
+          page.getByRole("main").getByRole("textbox", { name: "Year", exact: true }),
+        ).toBeEditable();
       }
       await expect(page.getByRole("link", { name: "Next", exact: true })).toHaveCount(0);
       await page.goto(base + today);

@@ -206,7 +206,7 @@ function ClassicSession(props: GameLayoutProps) {
       {/* Optional header content */}
       {headerContent && <div>{headerContent}</div>}
 
-      <div className="play-sheet classic">
+      <div className="play-sheet classic" role={isArchive ? "main" : undefined}>
         {!legacy && gameState.puzzle ? (
           <>
             <Closer

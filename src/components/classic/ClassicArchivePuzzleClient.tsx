@@ -34,12 +34,13 @@ export function ClassicArchivePuzzleClient({
     gameState.status === "loading-progress";
   const targetYear = gameState.status === "ready" ? gameState.puzzle.targetYear : 0;
 
+  const [acceptedDraft, setAcceptedDraft] = useState<string | null>(null);
   useVictoryConfetti(confettiRef, {
     hasWon: gameState.status === "ready" ? gameState.hasWon : false,
     isGameComplete: gameState.status === "ready" ? gameState.isComplete : false,
     isMounted: true,
     guessCount: gameState.status === "ready" ? gameState.ranges.length : 0,
-    disabled: false,
+    disabled: acceptedDraft !== chrondle.draftId,
   });
 
   const [screenReaderLastRangeCount, setScreenReaderLastRangeCount] = useState(0);
@@ -84,7 +85,11 @@ export function ClassicArchivePuzzleClient({
         hasWon={gameState.hasWon}
         isLoading={isLoading}
         error={null}
-        onRangeCommit={chrondle.submitRange}
+        onRangeCommit={async (input) => {
+          const accepted = await chrondle.submitRange(input);
+          if (accepted && chrondle.draftId) setAcceptedDraft(chrondle.draftId);
+          return accepted;
+        }}
         confettiRef={confettiRef}
         isArchive={true}
         headerContent={
