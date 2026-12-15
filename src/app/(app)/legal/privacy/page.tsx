@@ -63,8 +63,7 @@ export default function PrivacyPage() {
 
       <h2>5. Contact Us</h2>
       <p>
-        If you have questions about this policy, please contact us at:{" "}
-        <a href="mailto:hello@mistystep.io">hello@mistystep.io</a>.
+        <a href="mailto:hello@mistystep.io">Contact us</a> with any questions about this policy.
       </p>
     </>
   );

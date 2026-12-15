@@ -16,4 +16,4 @@ Set Chrondle in full, with an independent winged hourglass emblem. Give the glas
 
 Keep game links together with a ruled selection and place Archive across a divider. Remove diagonal link arrows. Prefer one theme icon that cycles System, Light and Dark, in that order. System follows the device. The icon describes both the current state and the next action for assistive technology.
 
-The harbor and its entire colophon sit below the first viewport, even on short pages. Use Misty Step's official mark in the credit. A single Contact action opens mail without printing the address. Show a quiet page of the same edition while content loads.
+The harbor and its entire colophon sit below the first viewport, even on short pages. Use the plain product credit “By Misty Step” with only the studio name linked. A single Contact action opens mail without printing the address. Show a quiet page of the same edition while content loads.

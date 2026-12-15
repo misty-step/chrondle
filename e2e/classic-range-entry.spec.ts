@@ -1,11 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
+import { resumeLegacyRange } from "./fixtures/legacyRange";
 
 async function goToClassicGame(page: Page) {
   await page.goto("/classic", { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("textbox", { name: "Start year" })).toBeEnabled({ timeout: 15000 });
+  await resumeLegacyRange(page);
 }
 
-test.describe("Classic direct range entry @happy-path", () => {
+test.describe("Classic saved ranges @happy-path", () => {
   test("shows live width and points without changing the other endpoint", async ({ page }) => {
     await goToClassicGame(page);
     const start = page.getByRole("textbox", { name: "Start year" });

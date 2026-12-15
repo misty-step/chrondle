@@ -73,7 +73,7 @@ test.describe("Archive Paywall - Unauthenticated @paywall", () => {
     await expect(page.getByText("Puzzle Archive")).toBeVisible();
 
     // Multiple "Unlock archive" links should be present
-    const unlockLinks = page.getByText("Unlock archive →");
+    const unlockLinks = page.getByText("Unlock archive");
     await expect(unlockLinks.first()).toBeVisible();
 
     // Count should be > 1 (multiple locked puzzles)
@@ -85,7 +85,7 @@ test.describe("Archive Paywall - Unauthenticated @paywall", () => {
     await goToArchive(page);
 
     // Click first unlock link
-    await page.getByText("Unlock archive →").first().click();
+    await page.getByText("Unlock archive").first().click();
 
     // Should redirect to pricing page
     await expect(page).toHaveURL(/\/pricing/);
@@ -129,7 +129,7 @@ test.describe("Archive Paywall - Authenticated No Subscription @authenticated", 
     await goToArchive(page);
 
     // Should still see locked puzzles
-    await expect(page.getByText("Unlock archive →").first()).toBeVisible();
+    await expect(page.getByText("Unlock archive").first()).toBeVisible();
   });
 
   test("subscribe button initiates checkout without sign-in prompt", async ({ page }) => {
@@ -232,7 +232,7 @@ test.describe("Post-Subscription Access @authenticated", () => {
 
     // Should NOT see "Unlock archive" links anymore
     // Or should see clickable puzzle cards
-    const unlockLinks = page.getByText("Unlock archive →");
+    const unlockLinks = page.getByText("Unlock archive");
     const unlockCount = await unlockLinks.count();
 
     // Expect no lock icons or unlock prompts

@@ -58,16 +58,7 @@ export default async function OrderPage() {
   }
 
   return (
-    <Suspense
-      fallback={
-        <LoadingShell
-          intent="order"
-          stage="fetching"
-          message="Loading Order puzzle…"
-          subMessage="Fetching events and your progress"
-        />
-      }
-    >
+    <Suspense fallback={<LoadingShell intent="order" message="Opening Order…" />}>
       <OrderGameIsland preloadedPuzzle={preloadedPuzzle} />
     </Suspense>
   );

@@ -8,7 +8,7 @@
  *    reminder opt-in) and per-mode today-state in KEEP PLAYING.
  * 3. Streak: a clock-shifted next-day return increments the anonymous streak.
  *
- * The winning range for a deterministic completion comes from the same
+ * The winning year for a deterministic completion comes from the same
  * Convex deployment the app under test uses (test-side knowledge only —
  * nothing here adds an answer surface to the product).
  */
@@ -57,38 +57,13 @@ async function fetchPuzzleAnswer(date: string): Promise<PuzzleAnswer> {
   return { targetYear: puzzle.targetYear };
 }
 
-/**
- * Win the visible Classic puzzle with an exact-year range.
- * A single-year range containing the target always scores > 0 (containment
- * is binary), so this is a deterministic win.
- */
 async function winClassicPuzzle(page: Page, targetYear: number) {
-  await expect(page.getByRole("textbox", { name: "Start year" })).toBeEditable({ timeout: 20000 });
-
-  const startInput = page.getByRole("textbox", { name: "Start year" });
-  const endInput = page.getByRole("textbox", { name: "End year" });
-  const startEra = page.getByRole("radiogroup", { name: "Start year era" });
-  const endEra = page.getByRole("radiogroup", { name: "End year era" });
-
-  const era = targetYear < 0 ? /BC/i : /AD/i;
-  const absYear = String(Math.abs(targetYear));
-
-  await startInput.clear();
-  await startInput.fill(absYear);
-  await startEra.getByRole("radio", { name: era }).click();
-  await startInput.blur();
-
-  await endInput.clear();
-  await endInput.fill(absYear);
-  await endEra.getByRole("radio", { name: era }).click();
-  await endInput.blur();
-
-  await page.getByRole("button", { name: /review range/i }).click();
-  const submitButton = page.getByRole("button", { name: /lock in|submit range/i });
-  await expect(submitButton).toBeEnabled();
-  await submitButton.click();
-
-  await expect(page.getByTestId("results-focus-anchor")).toBeFocused({ timeout: 20000 });
+  const year = page.getByRole("textbox", { name: "Year", exact: true });
+  await expect(year).toBeEditable({ timeout: 20000 });
+  await page.getByRole("radio", { name: targetYear < 0 ? /^BC/ : /^AD/ }).click();
+  await year.fill(String(Math.abs(targetYear)));
+  await page.getByRole("button", { name: "Guess", exact: true }).click();
+  await expect(page.getByText("Exactly right", { exact: true })).toBeVisible({ timeout: 20000 });
 }
 
 test.describe("Entry @habit-loop", () => {
@@ -119,6 +94,34 @@ test.describe("Entry @habit-loop", () => {
 });
 
 test.describe("Completion return hook @habit-loop", () => {
+  test("seven misses resume and the eighth guess can still win", async ({ page }) => {
+    const { targetYear } = await fetchPuzzleAnswer(localDateString(new Date()));
+    await page.goto("/classic");
+    const year = page.getByRole("textbox", { name: "Year", exact: true });
+    const guesses = page.getByRole("list", { name: "Your guesses" }).getByRole("listitem");
+    // Approach from one side with unambiguous misses, even for a BC answer.
+    for (let i = 0; i < 7; i++) {
+      const guess = targetYear > 1800 ? 1700 + i : 2000 - i;
+      await year.fill(String(guess));
+      await year.press("Enter");
+      await expect(guesses).toHaveCount(i + 1);
+      await expect(guesses.filter({ hasText: String(guess) })).toContainText(
+        guess < targetYear ? "Later" : "Earlier",
+      );
+    }
+    // A duplicate is free.
+    await year.fill(targetYear > 1800 ? "1706" : "1994");
+    await year.press("Enter");
+    await expect(guesses).toHaveCount(7);
+    await page.reload();
+    await expect(guesses).toHaveCount(7, { timeout: 15000 });
+    await winClassicPuzzle(page, targetYear);
+    await expect(page.getByText(/8 guesses/i)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/8 guesses/i)).toBeVisible({ timeout: 15000 });
+    await expect(year).toHaveCount(0);
+  });
+
   test("completing Classic surfaces the return hook, reminder opt-in, and today-state ladder", async ({
     page,
   }) => {
@@ -144,7 +147,7 @@ test.describe("Completion return hook @habit-loop", () => {
     const keepPlaying = page.getByRole("region", { name: /play another mode/i });
     await expect(keepPlaying.getByRole("link", { name: /Table/ })).toBeVisible();
     await expect(keepPlaying.getByRole("link", { name: /order/i })).toContainText(
-      /not played today/i,
+      /Still to finish/i,
     );
     await expect(keepPlaying.getByRole("link", { name: /duel/i })).toHaveCount(0);
   });

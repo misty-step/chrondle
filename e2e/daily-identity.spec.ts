@@ -114,6 +114,9 @@ test.describe("Past editions", () => {
       await expect(page.getByRole("navigation", { name: "Archive puzzles" })).toBeVisible({
         timeout: 15000,
       });
+      if (mode === "Classic") {
+        await expect(page.getByRole("textbox", { name: "Year", exact: true })).toBeEditable();
+      }
       await expect(page.getByRole("link", { name: "Next", exact: true })).toHaveCount(0);
       await page.goto(base + today);
       await expect(page.getByRole("heading", { name: "This is today’s puzzle" })).toBeVisible({
@@ -124,6 +127,16 @@ test.describe("Past editions", () => {
         timeout: 15000,
       });
       await expect(page.locator(".gap, .instrument")).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Year", exact: true })).toHaveCount(0);
     });
   }
+});
+
+test("Order opens across the UTC boundary without a hydration error", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.clock.setFixedTime(frozenEveningInLA().instant);
+  await page.goto("/order");
+  await readHeaderPuzzleNumber(page);
+  expect(errors).toEqual([]);
 });

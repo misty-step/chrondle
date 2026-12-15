@@ -37,26 +37,14 @@ export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
     maxAutoRetries: 0,
   });
 
-  if (gameState.status === "loading-puzzle") {
-    return (
-      <LoadingScreen
-        intent="order"
-        stage="fetching"
-        message="Loading Order puzzle…"
-        subMessage="Fetching events and your progress"
-      />
-    );
-  }
-
-  if (gameState.status === "loading-auth" || gameState.status === "loading-progress") {
-    return (
-      <LoadingScreen
-        intent="order"
-        stage="hydrating"
-        message="Preparing your Order session…"
-        subMessage="Restoring your progress"
-      />
-    );
+  // UTC preload and the player's local day can resolve at different stages.
+  // Keep the page identical until the local puzzle and progress are ready.
+  if (
+    gameState.status === "loading-puzzle" ||
+    gameState.status === "loading-auth" ||
+    gameState.status === "loading-progress"
+  ) {
+    return <LoadingScreen intent="order" message="Opening Order…" />;
   }
 
   if (gameState.status === "error") {

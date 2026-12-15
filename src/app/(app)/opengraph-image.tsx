@@ -177,7 +177,7 @@ export default async function Image() {
             3
           </div>
           <div style={{ color: "#1a1a1b", fontSize: "26px", fontWeight: 600, display: "flex" }}>
-            Score your range
+            Find the exact year
           </div>
         </div>
       </div>

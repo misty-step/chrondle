@@ -1,5 +1,5 @@
-import { ArchiveLoadingSkeleton } from "../loading";
+import { LoadingShell } from "@/components/LoadingShell";
 
 export default function Loading() {
-  return <ArchiveLoadingSkeleton />;
+  return <LoadingShell intent="order" message="Opening the Order archive…" />;
 }

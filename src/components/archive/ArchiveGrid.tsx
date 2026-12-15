@@ -68,7 +68,7 @@ export function ArchiveGrid({
     return {
       ...puzzle,
       isCompleted: Boolean(done),
-      started: Boolean(readDraft(key) || readDraft(key + ".clues")),
+      started: Boolean(readDraft(key) || readDraft(key + ".clues") || readDraft(key + ".closer")),
     };
   });
   const editions = unplayed ? rows.filter((p) => !p.isCompleted) : rows;
@@ -96,7 +96,7 @@ export function ArchiveGrid({
             </span>
             <p>{puzzle.firstHint}</p>
             <span className="imprint">
-              {puzzle.isCompleted ? "✓ Review" : puzzle.started ? "Resume →" : "Play →"}
+              {puzzle.isCompleted ? "✓ Review" : puzzle.started ? "Resume" : "Play"}
             </span>
           </Link>
         ))}

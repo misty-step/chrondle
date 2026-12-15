@@ -176,7 +176,16 @@ export function GameIsland() {
           />
         </LazyModalWrapper>
       }
-      screenReaderAnnouncements={<LiveAnnouncer message={announcement} />}
+      screenReaderAnnouncements={
+        <LiveAnnouncer
+          message={
+            gameLogic.hasWon &&
+            gameLogic.gameState.ranges.at(-1)?.start === gameLogic.gameState.ranges.at(-1)?.end
+              ? ""
+              : announcement
+          }
+        />
+      }
       debugContent={<AnalyticsDashboard />}
     >
       {!gameLogic.isLoading && gameLogic.error && (

@@ -101,6 +101,7 @@ describe("GameLayout", () => {
   const mockOnRangeCommit = vi.fn();
 
   const createDefaultProps = (): GameLayoutProps => ({
+    draftId: "test-legacy",
     gameState: {
       puzzle: {
         year: 1969,
@@ -120,12 +121,14 @@ describe("GameLayout", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.setItem("test-legacy", JSON.stringify({ key: "test-legacy" }));
   });
 
   describe("required props", () => {
     it("renders primary sections", async () => {
       const props = createDefaultProps();
       render(<GameLayout {...props} />);
+      fireEvent.click(screen.getByText("Resume saved range"));
 
       expect(screen.getByTestId("game-instructions")).toBeTruthy();
       // RangeInput loads through a next/dynamic boundary (shared chunk), so it
@@ -139,9 +142,8 @@ describe("GameLayout", () => {
       props.gameState.puzzle = null;
 
       render(<GameLayout {...props} />);
-      // RangeInput should still be present (check for input fields)
-      expect(screen.getByLabelText(/start year/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/end year/i)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/start year/i)).toBeNull();
+      expect(screen.queryByLabelText("Year")).toBeNull();
     });
   });
 
@@ -151,6 +153,7 @@ describe("GameLayout", () => {
       async (accepted) => {
         mockOnRangeCommit.mockResolvedValueOnce(accepted);
         render(<GameLayout {...createDefaultProps()} />);
+        fireEvent.click(screen.getByText("Resume saved range"));
         fireEvent.click(await screen.findByTestId("range-input"));
         await waitFor(() => expect(mockOnRangeCommit).toHaveBeenCalled());
         if (accepted) {
@@ -179,6 +182,7 @@ describe("GameLayout", () => {
           throw new Error("reporting unavailable");
         });
         render(<GameLayout {...createDefaultProps()} />);
+        fireEvent.click(screen.getByText("Resume saved range"));
         fireEvent.click(await screen.findByTestId("range-input"));
         await expect(commits.latest).resolves.toBe(true);
         expect(mockOnRangeCommit).toHaveBeenCalledTimes(1);
@@ -218,16 +222,14 @@ describe("GameLayout", () => {
 
       render(<GameLayout {...props} />);
 
-      // Input fields should be disabled when loading
-      const startInput = screen.getByLabelText(/start year/i);
-      const endInput = screen.getByLabelText(/end year/i);
-      expect(startInput).toBeDisabled();
-      expect(endInput).toBeDisabled();
+      expect(screen.queryByLabelText(/start year/i)).toBeNull();
+      expect(screen.queryByLabelText("Year")).toBeNull();
     });
 
     it("invokes commit callback", () => {
       const props = createDefaultProps();
       render(<GameLayout {...props} />);
+      fireEvent.click(screen.getByText("Resume saved range"));
 
       fireEvent.click(screen.getByTestId("range-input"));
       expect(mockOnRangeCommit).toHaveBeenCalledWith({ start: 1900, end: 1950, hintsUsed: 0 });

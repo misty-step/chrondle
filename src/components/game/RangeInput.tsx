@@ -336,7 +336,7 @@ export function RangeInput({
         soundCue={false}
         className="ink-btn mt-4 w-full"
       >
-        {isSubmitting ? "Saving guess…" : isOneGuessMode ? "Review range →" : "Submit range"}
+        {isSubmitting ? "Saving guess…" : isOneGuessMode ? "Review range" : "Submit range"}
       </Button>
       {isOneGuessMode && (
         <dialog className="bet-dialog" ref={review} aria-labelledby={id + "-review"}>

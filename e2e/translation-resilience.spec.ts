@@ -15,10 +15,11 @@
  * at speed, and switching to Order from the mode dropdown.
  *
  *   TEST_SKIP_SERVER=1 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_… \
- *     bunx playwright test e2e/translation-resilience.spec.ts --project=chromium --headed
+ *     bunx playwright test e2e/translation-resilience.spec.ts --project=chromium
  */
 import { test, expect, type Page } from "@playwright/test";
 import { seedAnonymousClerkVisitor } from "./fixtures/anonymousClerk";
+import { resumeLegacyRange } from "./fixtures/legacyRange";
 
 declare global {
   interface Window {
@@ -94,11 +95,22 @@ function collectPageProblems(page: Page): string[] {
   return problems;
 }
 
-async function openTranslatedClassic(page: Page, baseURL: string, latencyMs: number) {
+async function openTranslatedClassic(
+  page: Page,
+  baseURL: string,
+  latencyMs: number,
+  mode: "year" | "legacy" = "year",
+) {
   await seedAnonymousClerkVisitor(page.context(), baseURL);
   await installTranslator(page);
   await page.goto("/classic");
-  await expect(page.getByRole("textbox", { name: "Start year" })).toBeEnabled({ timeout: 30000 });
+  if (mode === "legacy") {
+    await resumeLegacyRange(page);
+  } else {
+    await expect(page.getByRole("textbox", { name: "Year", exact: true })).toBeEditable({
+      timeout: 30000,
+    });
+  }
   await page.evaluate((latency) => window.__startPageTranslation(latency), latencyMs);
   await expect(page.locator("font").first()).toBeAttached();
 }
@@ -130,7 +142,7 @@ test.describe("Translated pages keep the game alive @translation", () => {
     baseURL,
   }) => {
     const problems = collectPageProblems(page);
-    await openTranslatedClassic(page, baseURL!, 0);
+    await openTranslatedClassic(page, baseURL!, 0, "legacy");
 
     const start = page.getByRole("textbox", { name: "Start year" });
     const end = page.getByRole("textbox", { name: "End year" });
@@ -158,7 +170,7 @@ test.describe("Translated pages keep the game alive @translation", () => {
       baseURL,
     }) => {
       const problems = collectPageProblems(page);
-      await openTranslatedClassic(page, baseURL!, TRANSLATION_LATENCY_MS);
+      await openTranslatedClassic(page, baseURL!, TRANSLATION_LATENCY_MS, "legacy");
 
       await page.getByRole("textbox", { name: "Start year" }).pressSequentially("1900", { delay });
       await page.getByRole("textbox", { name: "End year" }).pressSequentially("1949", { delay });
@@ -181,6 +193,13 @@ for (const viewport of [
       const problems = collectPageProblems(page);
       await openTranslatedClassic(page, baseURL!, TRANSLATION_LATENCY_MS);
 
+      const year = page.getByRole("textbox", { name: "Year", exact: true });
+      await year.pressSequentially("1949");
+      await page.getByRole("button", { name: /next clue/i }).click();
+      await page.waitForTimeout(TRANSLATION_LATENCY_MS * 4);
+      await expect(year).toHaveValue("1949");
+      await expect(page.getByRole("button", { name: "Guess", exact: true })).toBeEnabled();
+
       await page.getByRole("link", { name: /^order$/i }).click();
       await page.waitForURL(/\/order$/);
       const gaps = page.getByRole("region", { name: "Timeline" }).getByRole("button");
@@ -191,7 +210,7 @@ for (const viewport of [
       );
       await expect(page.getByText(/something went wrong|Order is unavailable/i)).toHaveCount(0);
       // Leaving /classic unmounted the translated header without throwing.
-      await expect(page.getByRole("textbox", { name: "Start year" })).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Year", exact: true })).toHaveCount(0);
       expect(problems).toEqual([]);
     });
   });

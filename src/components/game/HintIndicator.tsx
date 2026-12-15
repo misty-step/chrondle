@@ -27,7 +27,7 @@ export function HintIndicator({
         onRevealHint();
       }}
     >
-      <span>Next clue →</span>
+      <span>Next clue</span>
       <small>−{cost} max pts</small>
     </button>
   ) : (

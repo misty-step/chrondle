@@ -1,15 +1,11 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
-import React from "react";
-import { LoadingExperience } from "@/components/loading/LoadingExperience";
-import type { LoadingProps } from "@/components/loading/loadingTokens";
-import { useDelayedRender } from "@/components/loading/useDelayedRender";
+import { LoadingExperience } from "./loading/LoadingExperience";
+import type { LoadingProps } from "./loading/loadingTokens";
+import { useDelayedRender } from "./loading/useDelayedRender";
 
-// Client wrapper that respects prefers-reduced-motion at runtime.
-export function LoadingScreen(props: Omit<LoadingProps, "prefersReducedMotion">) {
-  const prefersReducedMotion = useReducedMotion();
-  const ready = useDelayedRender(props.delayMs ?? 150);
-  if (!ready) return null;
-  return <LoadingExperience {...props} prefersReducedMotion={prefersReducedMotion ?? undefined} />;
+// Continue the server-rendered page through hydration unless a caller requests a delay.
+export function LoadingScreen({ delayMs = 0, ...props }: LoadingProps & { delayMs?: number }) {
+  const ready = useDelayedRender(delayMs);
+  return ready ? <LoadingExperience {...props} /> : null;
 }

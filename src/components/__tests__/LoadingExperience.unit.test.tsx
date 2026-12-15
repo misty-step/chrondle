@@ -1,20 +1,28 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
-import { LoadingShell as LoadingExperience } from "../LoadingShell";
+import { describe, expect, it } from "vitest";
+import { LoadingShell } from "../LoadingShell";
 
-describe("LoadingExperience", () => {
-  it("renders message and semantic wrappers", () => {
-    render(<LoadingExperience intent="order" stage="fetching" message="Loading Order puzzle…" />);
+describe("Opening a page", () => {
+  it("shows the masthead and a single, illustrated status while navigating", () => {
+    render(<LoadingShell intent="order" message="Opening Order…" />);
 
-    expect(screen.getByText("Loading Order puzzle…")).toBeInTheDocument();
-    const main = screen.getByRole("main");
-    expect(main.className).toContain("bg-background");
-    expect(main.className).toContain("text-foreground");
+    expect(screen.getByRole("link", { name: "Chrondle" })).toHaveAttribute("href", "/?all=1");
+    expect(screen.getByRole("status")).toHaveTextContent("Opening Order…");
+    expect(screen.getByRole("status")).toHaveClass("order");
+    expect(screen.getByRole("main")).toContainElement(screen.getByRole("status"));
+    expect(screen.getByRole("main").querySelector(".print")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("shows stage label", () => {
-    render(<LoadingExperience intent="generic" stage="hydrating" message="Please wait..." />);
-    expect(screen.getByText(/Preparing the ledger/i)).toBeInTheDocument();
+  it("keeps a game's existing main and header when loaded inline", () => {
+    render(
+      <main>
+        <LoadingShell inline intent="classic" message="Opening Classic…" />
+      </main>,
+    );
+
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Opening Classic…");
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { illustration } from "@/lib/storyArt";
 import { Fragment, useState, useRef } from "react";
 import { formatYearStandard as year } from "@/lib/displayFormatting";
 import { readDraft, saveDraft } from "@/lib/edition";
@@ -63,7 +64,12 @@ export function PlacementBoard({ events, draftId, finish, busy, error }: Placeme
     <div className="play-sheet order">
       <div className="spread">
         <section className="reading">
-          <div className="print vignette" aria-hidden="true" />
+          <div
+            key={card.id}
+            className="story-engraving vignette"
+            aria-hidden="true"
+            style={{ backgroundImage: "url(" + illustration(card.text) + ")" }}
+          />
           <div className="book-line imprint">
             <span>
               Story {round} of {count}
@@ -126,13 +132,7 @@ export function PlacementBoard({ events, draftId, finish, busy, error }: Placeme
           </div>
           {revealed && (
             <button className="ink-btn advance" disabled={busy} onClick={advance}>
-              {busy
-                ? "Saving…"
-                : final
-                  ? error
-                    ? "Retry save"
-                    : "Finish timeline →"
-                  : "Next story →"}
+              {busy ? "Saving…" : final ? (error ? "Retry save" : "Finish timeline") : "Next story"}
             </button>
           )}
           {error && <p role="alert">{error}</p>}

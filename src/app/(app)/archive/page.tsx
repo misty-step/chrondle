@@ -7,13 +7,12 @@ import { currentUser } from "@clerk/nextjs/server";
 import { headers } from "next/headers";
 import { AppHeader } from "@/components/AppHeader";
 import { Footer } from "@/components/Footer";
-import { Card } from "@/components/kit/Card";
 import { Button } from "@/components/ui/button";
 import { CaretLeft, CaretRight, ClockCounterClockwise, ChartBar } from "@/components/kit/icons/ssr";
 import { ArchiveErrorBoundary } from "@/components/ArchiveErrorBoundary";
 import { ArchiveGrid } from "@/components/archive/ArchiveGrid";
 import { UserCreationHandler } from "@/components/UserCreationHandler";
-import { LoadingShell } from "@/components/LoadingShell";
+import Loading from "./loading";
 import { logger } from "@/lib/logger";
 
 interface PuzzleCardData {
@@ -325,14 +324,9 @@ async function ArchivePageContent({ searchParams }: ArchivePageProps): Promise<R
                   </div>
                 </div>
               ) : (
-                // Show skeleton loader while user data loads
-                <div className="animate-pulse">
-                  <div className="mb-2 flex items-center justify-between">
-                    <div className="bg-muted h-5 w-32 rounded" />
-                    <div className="bg-muted h-4 w-12 rounded" />
-                  </div>
-                  <div className="bg-muted border-outline-default/30 h-2 w-full rounded border" />
-                </div>
+                <p className="text-muted-foreground text-sm" role="status">
+                  Checking saved progress…
+                </p>
               )}
             </div>
           )}
@@ -348,22 +342,11 @@ async function ArchivePageContent({ searchParams }: ArchivePageProps): Promise<R
               </p>
             </div>
           ) : paginatedData.length === 0 ? (
-            // Loading skeleton cards
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[...Array(Math.min(totalCount, PUZZLES_PER_PAGE))].map((_, i) => (
-                <Card
-                  key={i}
-                  className="flex h-36 animate-pulse flex-col gap-2 p-3 sm:h-[10rem] sm:p-4"
-                >
-                  <div className="bg-muted h-5 w-12 rounded" />
-                  <div className="flex-1 space-y-2">
-                    <div className="bg-muted h-3 w-full rounded" />
-                    <div className="bg-muted h-3 w-4/5 rounded" />
-                    <div className="bg-muted h-3 w-3/5 rounded" />
-                  </div>
-                  <div className="bg-muted mt-auto h-3 w-20 rounded" />
-                </Card>
-              ))}
+            <div className="py-12">
+              <p className="text-muted-foreground">There are no puzzles on this page.</p>
+              <Link className="underline underline-offset-4" href="/archive">
+                Back to the archive
+              </Link>
             </div>
           ) : (
             <>
@@ -433,16 +416,7 @@ async function ArchivePageContent({ searchParams }: ArchivePageProps): Promise<R
 export default function ArchivePage({ searchParams }: ArchivePageProps): React.ReactElement {
   return (
     <ArchiveErrorBoundary>
-      <React.Suspense
-        fallback={
-          <LoadingShell
-            intent="classic"
-            stage="loading_puzzle"
-            message="Opening the archive"
-            subMessage="Retrieving historical records"
-          />
-        }
-      >
+      <React.Suspense fallback={<Loading />}>
         <ArchivePageContent searchParams={searchParams} />
       </React.Suspense>
     </ArchiveErrorBoundary>

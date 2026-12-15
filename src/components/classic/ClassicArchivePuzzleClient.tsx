@@ -5,6 +5,7 @@ import React, { useRef, useState } from "react";
 import { useRangeGame } from "@/hooks/useRangeGame";
 import { AppHeader } from "@/components/AppHeader";
 import { Footer } from "@/components/Footer";
+import { LoadingShell } from "@/components/LoadingShell";
 import { GameLayout } from "@/components/GameLayout";
 import { LiveAnnouncer } from "@/components/kit/LiveAnnouncer";
 import { useVictoryConfetti } from "@/hooks/useVictoryConfetti";
@@ -59,11 +60,7 @@ export function ClassicArchivePuzzleClient({
   }
 
   if (isLoading || gameState.status !== "ready") {
-    return (
-      <div className="bg-background flex min-h-screen items-center justify-center">
-        <div className="text-body-secondary text-sm">Loading puzzle…</div>
-      </div>
-    );
+    return <LoadingShell intent="classic" message={`Loading puzzle #${puzzleNumber}…`} />;
   }
 
   const successAnnouncement =

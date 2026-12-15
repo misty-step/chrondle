@@ -10,7 +10,7 @@ import { CaretLeft, CaretRight, ClockCounterClockwise, ChartBar } from "@/compon
 import { ArchiveErrorBoundary } from "@/components/ArchiveErrorBoundary";
 import { ArchiveGrid } from "@/components/archive/ArchiveGrid";
 import { UserCreationHandler } from "@/components/UserCreationHandler";
-import { LoadingShell } from "@/components/LoadingShell";
+import Loading from "./loading";
 import { logger } from "@/lib/logger";
 import { api, getConvexClient } from "@/lib/convexServer";
 import { authenticateConvexClient } from "@/lib/convexAuth";
@@ -195,14 +195,9 @@ async function OrderArchivePageContent({
                   </div>
                 </div>
               ) : (
-                // Show skeleton loader while user data loads
-                <div className="animate-pulse">
-                  <div className="mb-2 flex items-center justify-between">
-                    <div className="bg-muted h-5 w-32 rounded" />
-                    <div className="bg-muted h-4 w-12 rounded" />
-                  </div>
-                  <div className="bg-muted border-outline-default/30 h-2 w-full rounded border" />
-                </div>
+                <p className="text-muted-foreground text-sm" role="status">
+                  Checking saved progress…
+                </p>
               )}
             </div>
           )}
@@ -283,16 +278,7 @@ async function OrderArchivePageContent({
 export default function OrderArchivePage({ searchParams }: ArchivePageProps): React.ReactElement {
   return (
     <ArchiveErrorBoundary>
-      <React.Suspense
-        fallback={
-          <LoadingShell
-            intent="order"
-            stage="loading_puzzle"
-            message="Opening the timeline archive"
-            subMessage="Preparing chronological records"
-          />
-        }
-      >
+      <React.Suspense fallback={<Loading />}>
         <OrderArchivePageContent searchParams={searchParams} />
       </React.Suspense>
     </ArchiveErrorBoundary>

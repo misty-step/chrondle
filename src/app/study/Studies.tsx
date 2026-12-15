@@ -1,4 +1,5 @@
 "use client";
+import { Closer } from "@/components/classic/Closer";
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { ThemeToggle } from "@/components/kit/ThemeToggle";
@@ -45,10 +46,10 @@ export function Studies() {
           ))}
         </nav>
         <div hidden={index !== 0}>
-          <YearGame bet />
+          <OneBet />
         </div>
         <div hidden={index !== 1}>
-          <YearGame bet={false} />
+          <Practice />
         </div>
         <div hidden={index !== 2}>
           <TimeWalk />
@@ -84,34 +85,53 @@ function Print({ card }: { card: Card }) {
         </strong>
         <p>{card.fact}</p>
         <a href={card.url} target="_blank" rel="noreferrer">
-          {card.source} ↗
+          {card.source}
         </a>
       </div>
     </div>
   );
 }
 const bets = [0, 5, 25, 50, 100];
-function YearGame({ bet }: { bet: boolean }) {
-  const [edition, setEdition] = useState(bet ? 0 : 1);
+function Practice() {
+  const [edition, select] = useState(1);
+  const { plates, clues } = editions[edition];
+  return (
+    <Closer
+      key={edition}
+      events={clues}
+      answer={cards[plates[0]].year}
+      onNext={() => {
+        select((edition + 1) % editions.length);
+        playSound("deal");
+      }}
+      plate={(index) => <Plate card={cards[plates[index] ?? plates[0]]} />}
+    >
+      {plates.map((i) => (
+        <Print card={cards[i]} key={i} />
+      ))}
+    </Closer>
+  );
+}
+function OneBet() {
+  const [edition, setEdition] = useState(0);
   const [revealed, reveal] = useState(0);
   const [input, setInput] = useState("");
   const [radius, setRadius] = useState(0);
   const [tried, setTried] = useState<number[]>([]);
-  const field = useRef<HTMLInputElement>(null);
+
   const { plates, clues } = editions[edition];
   const answer = cards[plates[0]].year;
   const year = Number(input);
   const attempt = tried.at(-1);
-  const within = bet ? radius : 5;
+  const within = radius;
   const hit = attempt !== undefined && Math.abs(attempt - answer) <= within;
-  const finished = hit || tried.length === (bet ? 1 : 4);
+  const finished = hit || tried.length === 1;
   const value = [100, 80, 60][revealed];
   const points = Math.round(value * [1, 0.85, 0.6, 0.4, 0.2][bets.indexOf(radius)]);
-  const low = Math.max(1, ...tried.filter((n) => n < answer).map((n) => n + 6));
-  const high = Math.min(2026, ...tried.filter((n) => n > answer).map((n) => n - 6));
+  const low = 1;
+  const high = 2026;
   const valid = year >= low && year <= high && Number.isInteger(year);
-  const title = bet ? "One bet for the year" : "How close can you get?";
-  const message = attempt === undefined ? "" : attempt < answer ? "Later" : "Earlier";
+  const title = "One bet for the year";
   function next() {
     setEdition((edition + 1) % editions.length);
     reveal(0);
@@ -124,26 +144,24 @@ function YearGame({ bet }: { bet: boolean }) {
     ? Math.max(year - radius, 1) + " – " + Math.min(year + radius, 2026)
     : String(year);
   return (
-    <section className={"study-year " + (bet ? "bet" : "closer")} aria-label={names[bet ? 0 : 1]}>
+    <section className="study-year bet" aria-label={names[0]}>
       {finished ? (
         <div className="study-end">
           <div role="status">
             <p className="imprint">
               {hit
-                ? bet
-                  ? points + " points"
-                  : attempt === answer
-                    ? "Exactly right"
-                    : "Within five years"
-                : bet
-                  ? "Outside your bet"
-                  : "Four guesses"}
+                ? attempt === answer
+                  ? "Exactly right"
+                  : "Inside your bet"
+                : "Outside your bet"}
             </p>
             <h2>{answer}</h2>
-            <p>{bet ? "You backed " + wager + "." : "You guessed " + tried.join(" → ") + "."}</p>
+            <p>
+              You backed {wager}. {hit ? points : 0} points
+            </p>
           </div>
           <button className="seal" onClick={next}>
-            Another year →
+            Another year
           </button>
           {plates.map((i) => (
             <Print card={cards[i]} key={i} />
@@ -152,23 +170,17 @@ function YearGame({ bet }: { bet: boolean }) {
       ) : (
         <>
           <h2>{title}</h2>
-          <p className="study-help">
-            {bet
-              ? "Choose a year. Cover more time for fewer points."
-              : "Get within five years in four tries. Choose inside the narrowing range."}
-          </p>
+          <p className="study-help">Choose a year. Cover more time for fewer points.</p>
           <div className="study-paper">
             <div className="study-row imprint">
-              <span>
-                {bet ? "Clue " + (revealed + 1) + " of 3" : "Guess " + (tried.length + 1) + " of 4"}
-              </span>
-              <span>{bet ? value + " pts left" : low + " – " + high + " AD"}</span>
+              <span>Clue {revealed + 1} of 3</span>
+              <span>{value} pts left</span>
             </div>
             <div aria-live="polite">
               <p className="study-clue" key={revealed}>
                 {clues[revealed]}
               </p>
-              {bet && revealed < 2 && (
+              {revealed < 2 && (
                 <button
                   type="button"
                   className="more"
@@ -188,37 +200,19 @@ function YearGame({ bet }: { bet: boolean }) {
                   ))}
                 </details>
               )}
-              {!bet && tried.length > 0 && (
-                <div className="tries">
-                  {tried.map((n) => (
-                    <span key={n}>
-                      {n} {n < answer ? "↑" : "↓"}
-                    </span>
-                  ))}
-                  <strong>
-                    {message} than {attempt}
-                  </strong>
-                </div>
-              )}
             </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!valid || finished) return;
                 const won = Math.abs(year - answer) <= within;
-                playSound(won ? "success" : bet || tried.length === 3 ? "miss" : "tick");
+                playSound(won ? "success" : "miss");
                 setTried([...tried, year]);
-                if (!bet && !won && tried.length < 3) {
-                  reveal(Math.min(2, revealed + 1));
-                  setInput("");
-                  field.current?.focus();
-                }
               }}
             >
               <label>
                 Year{" "}
                 <input
-                  ref={field}
                   aria-label="Year"
                   value={input}
                   placeholder="— — — —"
@@ -229,29 +223,26 @@ function YearGame({ bet }: { bet: boolean }) {
                 />{" "}
                 AD
               </label>
-              {bet && (
-                <div className="wagers" role="group" aria-label="Years either side">
-                  {bets.map((n) => (
-                    <button
-                      type="button"
-                      key={n}
-                      onClick={() => {
-                        setRadius(n);
-                        playSound("tick");
-                      }}
-                      aria-pressed={n === radius}
-                    >
-                      {n ? "±" + n : "Exact"}
-                    </button>
-                  ))}
-                </div>
-              )}
+
+              <div className="wagers" role="group" aria-label="Years either side">
+                {bets.map((n) => (
+                  <button
+                    type="button"
+                    key={n}
+                    onClick={() => {
+                      setRadius(n);
+                      playSound("tick");
+                    }}
+                    aria-pressed={n === radius}
+                  >
+                    {n ? "±" + n : "Exact"}
+                  </button>
+                ))}
+              </div>
               <button className="seal" disabled={!valid}>
                 {!valid
                   ? "Enter " + low + " – " + high + " AD"
-                  : bet
-                    ? "Bet on " + wager + " · " + points + " pts"
-                    : "Try " + year + " →"}
+                  : "Bet on " + wager + " · " + points + " pts"}
               </button>
             </form>
           </div>
@@ -327,7 +318,7 @@ function TimeWalk() {
                 moveUp();
               }}
             >
-              {over ? "Play again" : "Next card"} →
+              {over ? "Play again" : "Next card"}
             </button>
           </div>
         ) : (
@@ -356,7 +347,6 @@ function TimeWalk() {
               <span>
                 <b>{dateLabel(story)}</b> {story.title}
               </span>
-              <span aria-hidden="true">↗</span>
             </button>
           </div>
         ))}
