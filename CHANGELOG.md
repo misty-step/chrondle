@@ -2,6 +2,12 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+# [1.20.0](https://github.com/misty-step/chrondle/compare/v1.19.0...v1.20.0) (2026-12-15)
+
+### Features
+
+- find the exact year in an illustrated, unlimited Classic ([#409](https://github.com/misty-step/chrondle/issues/409)) ([d8d5a5b](https://github.com/misty-step/chrondle/commit/d8d5a5ba522a70c7fe15fe3ad226475c8c673290))
+
 # [1.19.0](https://github.com/misty-step/chrondle/compare/v1.18.0...v1.19.0) (2026-12-15)
 
 ### Features
