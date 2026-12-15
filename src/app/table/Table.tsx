@@ -1,6 +1,7 @@
 "use client";
 
-import { illustration } from "@/lib/storyArt";
+import { ShareSheet } from "@/components/ShareSheet";
+import { StoryImage } from "@/components/StoryImage";
 import { useState, useEffect, useRef, useCallback, Fragment, type FormEvent } from "react";
 import Link from "next/link";
 import type { Command, TableView } from "@/table/game";
@@ -27,7 +28,7 @@ export function Table({ initialCode }: { initialCode: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [offline, setOffline] = useState(false);
-  const [link, setLink] = useState("");
+
   const activeRequest = useRef(false);
   const request = useRef(0);
   const token = useRef("");
@@ -113,18 +114,6 @@ export function Table({ initialCode }: { initialCode: string }) {
       (target && sessionStorage.getItem(key(target))) || crypto.randomUUID().replaceAll("-", "");
     void send(target, { action: target ? "join" : "create", name });
   }
-  async function copy() {
-    if (!room) return;
-    const url = window.location.origin + invite(room.code);
-    try {
-      await navigator.clipboard.writeText(url);
-      playSound("chime");
-      setLink("Copied");
-    } catch {
-      setLink(url);
-    }
-  }
-
   return (
     <>
       <AppHeader mode="table" />
@@ -223,14 +212,20 @@ export function Table({ initialCode }: { initialCode: string }) {
                 Table <b>{room.code}</b>
               </span>
               {room.phase === "lobby" ? (
-                <button className="press" onClick={copy}>
-                  {link === "Copied" ? "Link copied" : "Copy invite"}
-                </button>
+                <ShareSheet
+                  label="Share invite"
+                  data={{
+                    mode: "Table",
+                    invite: room.code,
+                    summary: "Join my table",
+                    detail: "Room " + room.code,
+                  }}
+                />
               ) : (
                 <span>Story {room.round} / 5</span>
               )}
             </div>
-            {room.phase === "lobby" && link.startsWith("http") && <p>{link}</p>}
+
             <Round
               key={room.cycle + "-" + room.round}
               room={room}
@@ -342,13 +337,22 @@ function Round({
                   (winners.length > 1 ? " tie!" : " wins!")}
             </h1>
           )}
-          {room.story && (
-            <div
-              key={room.story}
-              className="story-engraving"
-              aria-hidden="true"
-              style={{ backgroundImage: "url(" + illustration(room.story) + ")" }}
+          {finished && (
+            <ShareSheet
+              data={{
+                mode: "Table",
+                summary: team
+                  ? total + " of " + goal + " points"
+                  : mine?.playing
+                    ? "I scored " + mine.score + (mine.score === 1 ? " point" : " points")
+                    : "Top score " + roster[0]?.score,
+                detail:
+                  (team ? "Together" : "Race") + " · " + roster.length + " players · 5 stories",
+              }}
             />
+          )}
+          {room.story && (
+            <StoryImage key={room.story} story={room.story} className="story-engraving" />
           )}
           <section className="table-story">
             <div aria-live="polite" className="folio-meta">
@@ -422,6 +426,7 @@ function Round({
                 {timeline[i] && (
                   <p>
                     <b>{timeline[i].year}</b>
+                    <StoryImage story={timeline[i].story} />
                     {timeline[i].story}
                   </p>
                 )}

@@ -1,5 +1,6 @@
 import { useCountdown } from "@/hooks/useCountdown";
-import { useWebShare } from "@/hooks/useWebShare";
+import { ShareSheet } from "@/components/ShareSheet";
+import { StoryImage } from "@/components/StoryImage";
 import { chronological, tally } from "@/lib/order/placements";
 import { formatYearStandard } from "@/lib/displayFormatting";
 import { ReturnTomorrowCard } from "@/components/game/ReturnTomorrowCard";
@@ -17,14 +18,7 @@ export function PlacementResult({
   isArchive?: boolean;
 }) {
   const { timeString } = useCountdown();
-  const { share, isSharing, lastShareSuccess, shareMethod } = useWebShare();
   const { points, score, max } = result;
-  const path = isArchive ? "/archive/order/" + puzzleNumber : "/order";
-  const shareText = [
-    "Chrondle Order #" + puzzleNumber,
-    points.map((p) => (p ? "🟩" : "⬜")).join("") + " " + score + "/" + max,
-    "https://chrondle.app" + path,
-  ].join("\n");
   return (
     <div className="order results">
       <header className="outcome-heading">
@@ -35,18 +29,15 @@ export function PlacementResult({
         <p>
           {points.filter(Boolean).length} of {points.length} stories placed correctly
         </p>
-        <button className="ink-btn" disabled={isSharing} onClick={() => void share(shareText)}>
-          Share result
-        </button>
-        {lastShareSuccess !== null && (
-          <p role="status">
-            {lastShareSuccess
-              ? shareMethod === "webshare"
-                ? "Shared"
-                : "Copied to clipboard"
-              : "Couldn’t share. Try again."}
-          </p>
-        )}
+        <ShareSheet
+          data={{
+            mode: "Order",
+            number: puzzleNumber,
+            archive: isArchive,
+            summary: score + " of " + max + " correct",
+            detail: points.map((p) => (p ? "✓" : "×")).join("  "),
+          }}
+        />
       </header>
       <div className="timeline">
         {chronological(events).map((event) => {
@@ -54,10 +45,9 @@ export function PlacementResult({
           return (
             <p key={event.id}>
               <b>{formatYearStandard(event.year)}</b>
+              <StoryImage story={event.text} />
               {event.text}
-              <small>
-                {!i ? "Anchor" : points[i - 1] ? "+" + i + (i === 1 ? " pt" : " pts") : "Miss"}
-              </small>
+              <small>{!i ? "Anchor" : points[i - 1] ? "Hit" : "Miss"}</small>
             </p>
           );
         })}

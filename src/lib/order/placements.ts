@@ -2,7 +2,7 @@ import { evaluateOrdering, getCorrectOrder } from "./attemptScoring";
 import type { OrderAttempt, OrderEvent } from "@/types/orderGameState";
 
 export type Placement = { slot: number; timestamp: number };
-export const maximum = (rounds: number) => (rounds * (rounds + 1)) / 2;
+export const maximum = (rounds: number) => rounds;
 
 export function isHistory(value: unknown, rounds: number): value is Placement[] {
   return (
@@ -26,13 +26,13 @@ export function award(events: OrderEvent[], round: number, slot: number) {
   const line = chronological(events.slice(0, round));
   const year = events[round].year;
   return (!slot || line[slot - 1].year <= year) && (slot === line.length || line[slot].year >= year)
-    ? round
+    ? 1
     : 0;
 }
 
 export function tally(events: OrderEvent[], moves: Placement[]) {
   const points = moves.map((m, i) => award(events, i + 1, m.slot));
-  return { points, score: points.reduce((sum, n) => sum + n, 0), max: maximum(events.length - 1) };
+  return { points, score: points.filter(Boolean).length, max: maximum(events.length - 1) };
 }
 
 // Save each submitted arrangement (played prefix + undealt queue) followed

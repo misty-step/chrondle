@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { Preloaded, usePreloadedQuery } from "convex/react";
 import { useOrderGame } from "@/hooks/useOrderGame";
 import { useToast } from "@/hooks/use-toast";
-import { useWebShare } from "@/hooks/useWebShare";
 import { OrderReveal } from "@/components/order/OrderReveal";
 import { OrderGameBoard } from "@/components/order/OrderGameBoard";
 import { GameModeLayout } from "@/components/GameModeLayout";
@@ -13,7 +12,6 @@ import { LayoutContainer } from "@/components/LayoutContainer";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { LoadErrorState } from "@/components/LoadErrorState";
 import { useLoadErrorRecovery } from "@/hooks/useLoadErrorRecovery";
-import { generateOrderShareText } from "@/lib/sharing";
 import type { ReadyState } from "@/types/orderGameState";
 
 interface OrderGameIslandProps {
@@ -23,10 +21,8 @@ interface OrderGameIslandProps {
 export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
   const puzzle = usePreloadedQuery(preloadedPuzzle);
   const { addToast } = useToast();
-  const { share, shareMethod } = useWebShare();
   const { gameState, draftId, finish, reorderEvents, submitAttempt, isSubmitting, lastError } =
     useOrderGame(undefined, puzzle, addToast);
-  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const loadError = gameState.status === "error" ? gameState.error : null;
   const retryLoad = useCallback(() => {
     window.location.reload();
@@ -59,22 +55,6 @@ export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
   }
 
   if (gameState.status === "completed") {
-    const handleShare = async () => {
-      const text = generateOrderShareText({
-        puzzleNumber: gameState.puzzle.puzzleNumber,
-        score: gameState.score,
-        attempts: gameState.attempts,
-      });
-
-      const success = await share(text);
-
-      if (success) {
-        setShareFeedback(shareMethod === "webshare" ? "Shared!" : "Copied to clipboard!");
-      } else {
-        setShareFeedback("Share failed. Try again.");
-      }
-    };
-
     return (
       <GameModeLayout mode="order" puzzleNumber={gameState.puzzle.puzzleNumber} isArchive={false}>
         <LayoutContainer className="flex max-w-[1120px] flex-col gap-6">
@@ -82,15 +62,9 @@ export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
             attempts={gameState.attempts}
             score={gameState.score}
             puzzleNumber={gameState.puzzle.puzzleNumber}
-            onShare={handleShare}
             events={gameState.puzzle.events}
             correctOrder={gameState.correctOrder}
           />
-          {shareFeedback && (
-            <p className="text-muted-foreground text-center text-sm" role="status">
-              {shareFeedback}
-            </p>
-          )}
           <KeepPlaying currentMode="order" />
         </LayoutContainer>
       </GameModeLayout>

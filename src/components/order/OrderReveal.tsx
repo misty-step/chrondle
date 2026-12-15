@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Check, ShareNetwork } from "@/components/kit/icons";
+import { ShareSheet } from "@/components/ShareSheet";
+import { Check } from "@/components/kit/icons";
 import { ANIMATION_DURATIONS, msToSeconds } from "@/lib/animationConstants";
 import { ReturnTomorrowCard } from "@/components/game/ReturnTomorrowCard";
 import { TimelineReveal } from "@/components/order/TimelineReveal";
@@ -15,7 +16,6 @@ interface OrderRevealProps {
   score: AttemptScore;
   attempts?: OrderAttempt[];
   puzzleNumber: number;
-  onShare?: () => void;
   /** Whether this is an archive puzzle (hides countdown) */
   isArchive?: boolean;
   /** All events in the puzzle */
@@ -72,13 +72,11 @@ export function OrderReveal(props: OrderRevealProps) {
 function ArrangementResult({
   score,
   puzzleNumber,
-  onShare,
   isArchive = false,
   events,
   correctOrder,
 }: OrderRevealProps) {
   const prefersReducedMotion = useReducedMotion();
-  const [isShared, setIsShared] = useState(false);
 
   // Only show countdown for daily puzzles (not archive)
   const { timeString } = useCountdown();
@@ -93,17 +91,6 @@ function ArrangementResult({
       .filter((e): e is OrderEvent => e !== undefined);
   }, [events, correctOrder]);
   const attemptLabel = score.attempts === 1 ? "attempt" : "attempts";
-
-  const handleShareClick = async () => {
-    if (isShared || !onShare) return;
-
-    await onShare();
-    setIsShared(true);
-
-    setTimeout(() => {
-      setIsShared(false);
-    }, 2000);
-  };
 
   return (
     <div className="space-y-6">
@@ -136,58 +123,15 @@ function ArrangementResult({
       {/* Timeline Reveal - Show events in correct order with years */}
       {sortedEvents.length > 0 && <TimelineReveal events={sortedEvents} />}
 
-      {/* Share Card */}
-      <motion.div
-        className="border-primary/20 from-primary/5 to-primary/10 flex w-full flex-col gap-6 rounded border-2 bg-gradient-to-br p-6"
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
-        animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-        transition={{
-          duration: msToSeconds(ANIMATION_DURATIONS.HINT_TRANSITION),
-          delay: msToSeconds(ANIMATION_DURATIONS.PROXIMITY_DELAY),
+      <ShareSheet
+        data={{
+          mode: "Order",
+          number: puzzleNumber,
+          archive: isArchive,
+          summary: score.attempts + " " + attemptLabel,
+          detail: archivalDisplay.title,
         }}
-      >
-        {/* Score summary */}
-        <div className="text-foreground">
-          <div className="text-muted-foreground text-sm">
-            Completed in{" "}
-            <span className="font-year font-semibold">
-              {score.attempts} {attemptLabel}
-            </span>
-          </div>
-        </div>
-
-        {/* Share button */}
-        {onShare && (
-          <div className="flex justify-start">
-            <motion.button
-              type="button"
-              onClick={handleShareClick}
-              disabled={isShared}
-              className="bg-primary text-primary-foreground hover:bg-primary/90 flex w-full cursor-pointer items-center justify-center gap-2 rounded px-8 py-3 text-base font-semibold transition-all hover:scale-105 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-80 sm:w-auto"
-              whileTap={
-                prefersReducedMotion || isShared
-                  ? undefined
-                  : {
-                      scale: 0.95,
-                    }
-              }
-            >
-              {isShared ? (
-                <>
-                  <Check className="h-5 w-5" />
-                  <span>Copied!</span>
-                </>
-              ) : (
-                <>
-                  <ShareNetwork className="h-5 w-5" />
-                  <span>Share Result</span>
-                </>
-              )}
-            </motion.button>
-          </div>
-        )}
-      </motion.div>
-
+      />
       {/* Countdown Card - only for daily puzzles */}
       {!isArchive && <ReturnTomorrowCard timeString={timeString} mode="order" />}
     </div>

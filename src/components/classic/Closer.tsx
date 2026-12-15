@@ -1,6 +1,8 @@
 "use client";
 
-import { illustration } from "@/lib/storyArt";
+import { StoryImage } from "@/components/StoryImage";
+import { ShareSheet } from "@/components/ShareSheet";
+import { classicCard } from "@/lib/scorecard";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { dateOf, loadTrail, validYear, type Trail } from "@/lib/closer";
 import { saveDraft } from "@/lib/edition";
@@ -23,50 +25,6 @@ interface Props {
   children?: ReactNode;
 }
 
-function Print({ story }: { story: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="year-art"
-      style={{ backgroundImage: "url(" + illustration(story) + ")" }}
-    />
-  );
-}
-
-function Share({ count, number, archive }: Pick<Props, "archive" | "number"> & { count: string }) {
-  const [message, setMessage] = useState("");
-  const path = archive && number ? "/archive/puzzle/" + number : "/classic";
-  const copy =
-    "Chrondle Classic" +
-    (number ? " #" + number : "") +
-    " · " +
-    count +
-    "\nhttps://www.chrondle.app" +
-    path;
-  return (
-    <>
-      <button
-        className="plain-action"
-        type="button"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(copy);
-            playSound("press");
-            setMessage("Result copied");
-          } catch {
-            setMessage(copy);
-          }
-        }}
-      >
-        Copy result
-      </button>
-      <span className="share-response" role="status">
-        {message}
-      </span>
-    </>
-  );
-}
-
 export function Closer({
   answer,
   events,
@@ -80,7 +38,9 @@ export function Closer({
   children,
 }: Props) {
   const key = draftId && draftId + ".closer";
-  const [trail, setTrail] = useState(() => loadTrail(key, events.length, answer));
+  const limit = Math.min(events.length, 6);
+  const [review, setReview] = useState(false);
+  const [trail, setTrail] = useState(() => loadTrail(key, limit, answer));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
@@ -144,55 +104,72 @@ export function Closer({
     setSaving(false);
   }
 
-  function turn(index: number) {
-    if (solved) setTrail({ ...trail, clue: index });
-    else update({ clue: index });
-    playSound("deal");
-  }
+  const visible = solved && review ? limit : clue + 1;
+  const bank = (
+    <div className="clue-bank">
+      {events.slice(0, visible).map((story, i) =>
+        i === clue ? null : (
+          <article key={i}>
+            {plate?.(i) ?? <StoryImage story={story} />}
+            <div>
+              <span className="imprint">
+                {i > clue ? "Unused" : "Clue"} {i + 1}
+              </span>
+              <p>{story}</p>
+            </div>
+          </article>
+        ),
+      )}
+    </div>
+  );
 
   return (
     <section aria-label={onNext ? "Closer" : "Classic"} className="year-game">
       <div className="story-page">
         <div className="story-art" key={clue}>
-          {plate?.(clue) ?? <Print story={events[clue]} />}
+          {plate?.(clue) ?? <StoryImage className="year-art" story={events[clue]} />}
         </div>
         <div className="clue-tools">
           <span className="imprint">
-            Clue {clue + 1} of {events.length}
+            {clue + 1} of {limit} {limit === 1 ? "clue" : "clues"} used
           </span>
-          {events.length > 1 && (
-            <div>
-              {clue > 0 && (
-                <button type="button" disabled={saving} onClick={() => turn(clue - 1)}>
-                  Previous
-                </button>
-              )}
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => turn((clue + 1) % events.length)}
-              >
-                {clue === events.length - 1 ? "First clue" : "Next clue"}
-              </button>
-            </div>
+          {visible < limit && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                playSound("deal");
+                if (solved) setReview(true);
+                else update({ clue: clue + 1 });
+              }}
+            >
+              {solved ? "Read all clues" : "Next clue"}
+            </button>
           )}
         </div>
         <p className="year-story" aria-live="polite">
           <span key={clue}>{events[clue]}</span>
         </p>
+        {visible > 1 && bank}
       </div>
       <div className="year-desk">
         {solved ? (
           <div className="year-win" ref={verdict} tabIndex={-1} data-testid="results-focus-anchor">
             <p className="imprint">Exactly right</p>
             <h2 translate="no">{dateOf(answer)}</h2>
-            <strong>{score}</strong>
+            <strong>{score}</strong> · {clue + 1} {clue === 0 ? "clue" : "clues"}
             {onNext ? (
               <button className="plain-action" type="button" onClick={onNext}>
                 Another year
               </button>
             ) : (
-              <Share count={score} number={number} archive={archive} />
+              <ShareSheet
+                data={classicCard(
+                  rows.map((r) => r.clue + 1),
+                  number,
+                  archive,
+                )}
+              />
             )}
           </div>
         ) : (
@@ -259,7 +236,9 @@ export function Closer({
                 .map(({ year, clue: index }, i) => (
                   <li key={year}>
                     <small>{rows.length - i}</small>
-                    {plate?.(index) ?? <Print story={events[index]} />}
+                    <span className="used-count">
+                      {index + 1} {index === 0 ? "clue" : "clues"}
+                    </span>
                     <b translate="no">{dateOf(year)}</b>
                     <span>{year === answer ? "Correct" : direction(year)}</span>
                   </li>

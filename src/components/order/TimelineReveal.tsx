@@ -1,5 +1,6 @@
 "use client";
 
+import { StoryImage } from "@/components/StoryImage";
 import { motion, useReducedMotion } from "motion/react";
 import { ANIMATION_DURATIONS, msToSeconds } from "@/lib/animationConstants";
 import type { OrderEvent } from "@/types/orderGameState";
@@ -66,6 +67,7 @@ export function TimelineReveal({ events }: TimelineRevealProps) {
             <div className="bg-primary/30 mt-2 h-px w-3 flex-shrink-0" />
 
             {/* Event text */}
+            <StoryImage story={event.text} />
             <p className="text-body-secondary flex-1 text-sm leading-snug">{event.text}</p>
           </motion.div>
         ))}

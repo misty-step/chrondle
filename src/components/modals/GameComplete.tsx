@@ -3,7 +3,8 @@
 import { yearDistance } from "@/lib/eraUtils";
 import { formatYearRange, pluralize } from "@/lib/displayFormatting";
 import { computeScoreBreakdown } from "@/lib/scoring";
-import { useShareGame } from "@/hooks/useShareGame";
+import { ShareSheet } from "@/components/ShareSheet";
+import { StoryImage } from "@/components/StoryImage";
 import type { HintCount, RangeGuess } from "@/types/range";
 import { RangeProximity } from "@/components/game/RangeProximity";
 import { playSound } from "@/lib/sound/soundEngine";
@@ -48,13 +49,6 @@ export function GameComplete({
     bet && targetYear !== undefined && !hasWon
       ? yearDistance(early ? bet.end : bet.start, targetYear)
       : 0;
-  const { shareGame, shareStatus, isSharing, shareMethod } = useShareGame(
-    ranges,
-    totalScore,
-    hasWon,
-    puzzleNumber,
-    { edition: isArchive ? "archive" : "daily" },
-  );
   const outcome = hasWon
     ? bet?.start === bet?.end
       ? "Exact hit"
@@ -92,30 +86,22 @@ export function GameComplete({
           </span>
         </div>
       )}
-      <button
-        className="ink-btn"
-        disabled={isSharing}
-        onClick={() => {
-          playSound("press");
-          void shareGame();
+      <ShareSheet
+        data={{
+          mode: "Classic",
+          number: puzzleNumber,
+          archive: isArchive,
+          summary: totalScore + " points",
+          detail: hasWon ? "Hit" : "Miss",
         }}
-      >
-        {isSharing
-          ? "Sharing…"
-          : shareStatus === "error"
-            ? "Try sharing again"
-            : shareStatus === "success"
-              ? shareMethod === "webshare"
-                ? "Shared"
-                : "Copied to clipboard"
-              : "Share result"}
-      </button>
+      />
       {events?.length ? (
         <details>
           <summary onClick={() => playSound("whoosh")}>Read all {events.length} stories</summary>
           <ol>
             {events.map((event, i) => (
               <li key={i}>
+                <StoryImage story={event} />
                 <small>{i + 1}</small>
                 <span>{event}</span>
               </li>

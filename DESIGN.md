@@ -2,7 +2,7 @@
 
 A Misty Step pocket history game. Imagine holding three illustrated tickets printed on the same sheet. The cover is also the game selector. Give each game one place, one gesture and one sound.
 
-Use the real Manaburn faces and ink roles. Instrument Serif carries the name, stories and big reveals. Set directions in IBM Plex Sans and scores, labels and dates in IBM Plex Mono. Use the system's paper or slate until the player chooses otherwise. Let the ink do the work with sharp rules, generous margins and a single vermilion mark. Draw original landscape prints for Classic in forest, Order in bronze and Table in vermilion. The scenes stay the same every day. Nothing decorative can tell you which era to pick.
+Use the real Manaburn faces and ink roles. Instrument Serif carries the name, stories and big reveals. Set directions in IBM Plex Sans and scores, labels and dates in IBM Plex Mono. Use the system's paper or slate until the player chooses otherwise. Let the ink do the work with sharp rules, generous margins and a single vermilion mark. Draw original landscape prints for Classic in forest, Order in bronze and Table in vermilion. Keep the cover landscapes stable. Generate an individual print for every story across all three games, including anchors and archive play. Nothing decorative can tell you which era to pick.
 
 The first decision belongs in the first viewport. On a desk, put the story to the left and the instrument to the right. On a phone, stack them with short distances and generous targets. Classic has one date field, a left-aligned illustrated story and a timeline of dated guesses. Mark each miss with Earlier or Later. Keep the story and form available as the timeline grows. Order and Table share a chronological spine with gaps large enough to tap. Pin a revealed story to its proper place and keep the vote legible. Leave the pace of the reveal to the player or host. Return to any game from the masthead.
 
@@ -12,8 +12,14 @@ Keep the date of play distinct from the answer. Put an archive label and a path 
 
 ## Time in flight
 
-Set Chrondle in full, with an independent winged hourglass emblem. Give the glass a strong silhouette at favicon size. Pair deep petrol ink with limestone paper and a warm copper sun. Preserve the three printed landscapes, the harbor and the paper grain. Use evocative plates alongside clues. Artwork before a guess may reflect only what the story itself reveals. The history of guesses belongs in a vertical, illustrated timeline.
+Set Chrondle as a simple, complete typographic wordmark. Use the initial on a square of ink for the favicon. Pair deep petrol ink with limestone paper and a warm copper sun. Preserve the three printed landscapes, the harbor and the paper grain. Use evocative plates alongside clues. Artwork before a guess may reflect only what the story itself reveals. The history of guesses belongs in a vertical, illustrated timeline.
 
 Keep game links together with a ruled selection and place Archive across a divider. Remove diagonal link arrows. Prefer one theme icon that cycles System, Light and Dark, in that order. System follows the device. The icon describes both the current state and the next action for assistive technology.
 
 The harbor and its entire colophon sit below the first viewport, even on short pages. Use the plain product credit “By Misty Step” with only the studio name linked. A single Contact action opens mail without printing the address. Show a quiet page of the same edition while content loads.
+
+## Field notes
+
+On the cover, fade a slowly moving screen of engraved dots into the paper at the horizon. Preserve stillness under reduced motion. Classic keeps its clue bank open with one full illustration and a running list of the rest. Record the number of clues at each guess. Make a miss in Order unmistakable, with the chosen gap and corrected story in view. Show one mark per decision. Let the story stand on its own.
+
+Give each result a compact share preview with a clear title, a visual record of play, link, native sharing, copy and save options. It must fit a narrow phone and preserve the puzzle for friends. Keep room codes and names out of results.

@@ -21,7 +21,7 @@ Sound starts off. The speaker switches on synthesized cues for contact, clue tur
 
 ## Order
 
-A dated story anchors the timeline. Place each of the other five events into an earlier, later or intermediate gap. Each reveal shows the date and puts that event in its correct place. The player decides when to continue. Hits pay one through five points in sequence, misses pay zero, and ties in year allow either order. The receipt includes all six dates and a spoiler-free share grid.
+A dated story anchors the timeline. Place each of the other five events into an earlier, later or intermediate gap. Each reveal shows the date and puts that event in its correct place. The player decides when to continue. Each correct placement counts once, misses pay zero, and ties in year allow either order. The receipt includes all six dates and a spoiler-free share grid.
 
 Previously submitted whole-board attempts and unfinished arrangements retain their original rules. New games store the five choices as verifiable arrangements plus the corrected timeline under the existing play contract. Reopening a result reconstructs its points from the choices. Historical scores stay intact.
 
@@ -155,7 +155,7 @@ Five stories join two dated anchors. Race allows 45 seconds per story, and tied 
 - US-001: Open the daily puzzle by local date without signing in. A ready puzzle
   emits `game_loaded` once per visit. The first illustrated clue and a single
   year field are available when saved play has resolved.
-- US-002: Page freely through the clues. Art follows the visible story only.
+- US-002: Unlock at most six clues, keeping all opened stories readable. Store the cumulative count with every guess. Art follows the visible story only.
 - US-003: Enter a year and choose BC or AD. Exclude year zero, out-of-bounds
   years and duplicates. A miss adds a timeline entry and says only Earlier
   or Later. Keep going until exact. Save the draft and timeline by puzzle and
@@ -163,7 +163,7 @@ Five stories join two dated anchors. Race allows 45 seconds per story, and tied 
   range to resume under its own rules.
 - US-004: Only the exact answer commits a completion. Persist the win through the
   existing exact-year contract. Keep the attempt count in the local receipt.
-  Show the year, guess count and a spoiler-free copy action. Focus the verdict.
+  Show the year, guess count and a spoiler-free share sheet. Focus the verdict.
   Emit `guess_submitted` and `game_completed` on accepted commit only.
 - US-005: After daily completion I see the local-midnight countdown and can
   request an all-day calendar reminder. Clicking it emits `reminder_optin` with

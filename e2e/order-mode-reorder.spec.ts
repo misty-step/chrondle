@@ -32,7 +32,7 @@ test.describe("Order placements @order-reorder", () => {
         .click();
     }
     const score = page.getByRole("heading", { level: 1 });
-    await expect(score).toHaveText(/\d+ \/ 15/);
+    await expect(score).toHaveText(/\d+ \/ 5/);
     const value = await score.innerText();
     await page.reload();
     await expect(score).toHaveText(value);

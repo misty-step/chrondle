@@ -16,7 +16,7 @@ import { playSound } from "@/lib/sound/soundEngine";
 
 const descriptions = {
   classic: "Find the year. Follow “earlier” or “later” until you’re right.",
-  order: "Build a timeline, one story at a time. Each move is worth more.",
+  order: "Build a timeline, one story at a time.",
   table: "Gather friends to race each other or win together.",
 };
 

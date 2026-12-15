@@ -30,8 +30,8 @@ two chat:phaedrus/t3549u (relayed by Kaylee). Research:
 
 Open on a choice of games, even when returning. One person can play both dailies over breakfast. Passing the phone around should be fun too. Classic lets the room narrow the date together. Order teaches the same gesture friends will use in Table. Only Table deals private hands, on separate phones. Move among all three and the archives without losing a decision.
 
-- Classic takes one year per guess. Only an exact hit finishes the puzzle. Keep trying without a limit. A miss says earlier or later and joins the player's illustrated timeline.
-- Order starts with one dated story. Each placement pays its round number if right. With six events that means five decisions for fifteen possible points. Stop after each reveal until the player advances. A mistake corrects itself and never blocks the next play. Keep earlier arrangement sessions playable and their recorded results legible.
+- Classic takes one year per guess. Open up to six clues. Keep every revealed clue readable and count the clues in hand at each guess. Only an exact hit finishes the puzzle. Keep trying without a limit. A miss says earlier or later and joins the player's illustrated timeline.
+- Order starts with one dated story. Each correctly placed story counts once. A six-event game has five decisions. Stop after each reveal until the player advances. A mistake corrects itself and never blocks the next play. Keep earlier arrangement sessions playable and their recorded results legible.
 - In Table the host chooses a race or a shared goal at the start of each match. Race the other players over five 45-second rounds, or pool points to reach three per player over five 60-second rounds. In both games everyone chooses privately. A wrong double matters. Show the split vote and the year together before the host deals again.
 - Show daily completion, the reset in local time and archive access in the same place. Keep the existing score histories, eligibility, subscription and account boundaries. Keep drafts on this device, scoped to player and puzzle. Past dates and Table never earn daily credit.
 
@@ -58,9 +58,7 @@ Open on a choice of games, even when returning. One person can play both dailies
 - P-12: As soon as I place a card, its year appears. If I placed it wrong, it
   moves to its true position, so the timeline is always correct and each card
   teaches me something.
-- P-13: Correct placements score points, and each later card is worth more than
-  the one before. Wrong placements score nothing. Before the first card, I can
-  see the most I can score.
+- P-13: Each placement is worth one. A miss shows my selected gap and the correct placement.
 - P-14: Target: at least 85% of players who start Order place no more than one
   card wrong.
 
@@ -77,7 +75,7 @@ Open on a choice of games, even when returning. One person can play both dailies
 - P-30: I get a "what really happened" card: a few plain sentences on what
   happened and why it mattered, with a source link for every event in the puzzle.
 - P-31: I can share my result in one tap as a compact, spoiler-free grid with the
-  puzzle number and a link. It never shows a year, a clue or a promotional
+  puzzle number and a link. Classic includes the number of clues used at every guess, even on long runs. Table separates a private invitation from the public result. It never shows a year, a clue or a promotional
   sentence.
 - P-32: After my first-ever finished puzzle, Chrondle may ask me one optional
   question with fixed answers. I can skip it. My answer is kept only as an
