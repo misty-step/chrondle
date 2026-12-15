@@ -26,6 +26,15 @@ two chat:phaedrus/t3549u (relayed by Kaylee). Research:
 - Money is unchanged. Today's puzzles in both modes are free. The archive of
   past puzzles stays behind the existing subscription.
 
+## The daily edition
+
+Open on a choice of games, even when returning. One person can play both dailies over breakfast. Passing the phone around should be fun too. Classic lets the room debate how much certainty to buy. Order teaches the same gesture friends will use in Table. Only Table deals private hands, on separate phones. Move among all three and the archives without losing a decision.
+
+- Classic starts with a free story. Spend some of the score ceiling to turn another page. Revisit any paid clue freely. Type two dates or set a starting year and stretch the interval in one motion. Review a single binding bet before committing. A miss still earns the answer and the distance.
+- Order starts with one dated story. Each placement pays its round number if right. With six events that means five decisions for fifteen possible points. Stop after each reveal until the player advances. A mistake corrects itself and never blocks the next play. Keep earlier arrangement sessions playable and their recorded results legible.
+- In Table the host chooses a race or a shared goal at the start of each match. Race the other players over five 45-second rounds, or pool points to reach three per player over five 60-second rounds. In both games everyone chooses privately. A wrong double matters. Show the split vote and the year together before the host deals again.
+- Show daily completion, the reset in local time and archive access in the same place. Keep the existing score histories, eligibility, subscription and account boundaries. Keep drafts on this device, scoped to player and puzzle. Past dates and Table never earn daily credit.
+
 ## Home
 
 - P-01: When I open chrondle.app, I see today's Order and Classic in one place,
