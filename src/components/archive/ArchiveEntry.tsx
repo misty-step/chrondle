@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LoadingShell } from "@/components/LoadingShell";
 import { useTodaysPuzzle } from "@/hooks/useTodaysPuzzle";
 import { useTodaysOrderPuzzle } from "@/hooks/useTodaysOrderPuzzle";
 import { ClassicArchivePuzzleClient } from "@/components/classic/ClassicArchivePuzzleClient";
@@ -31,12 +32,9 @@ function Entry({
   today: { puzzle: { puzzleNumber: number } | null; isLoading: boolean };
 }) {
   const last = today.puzzle && today.puzzle.puzzleNumber - 1;
-  if (today.isLoading)
-    return (
-      <main className="edition" role="status">
-        Checking the local edition…
-      </main>
-    );
+  if (today.isLoading) {
+    return <LoadingShell intent={mode} message="Checking the local edition…" />;
+  }
   if (last === null || puzzleNumber > last) {
     const isToday = today.puzzle?.puzzleNumber === puzzleNumber;
     return (
@@ -44,7 +42,7 @@ function Entry({
         <h1 className="question">{isToday ? "This is today’s puzzle" : "Outside the archive"}</h1>
         <p className="directions">The archive runs through yesterday in your time zone.</p>
         <div className="continuation">
-          <Link href={"/" + mode}>Play today’s {mode === "order" ? "Order" : "Classic"} →</Link>
+          <Link href={"/" + mode}>Play today’s {mode === "order" ? "Order" : "Classic"}</Link>
           <Link href={mode === "order" ? "/archive/order" : "/archive"}>Back to archive</Link>
         </div>
       </main>

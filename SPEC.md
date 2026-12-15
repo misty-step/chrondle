@@ -5,7 +5,7 @@ This file records what the running game does today. The accepted target is
 
 ## What it does
 
-Chrondle is a daily history puzzle: players use historical clues to guess a year range in Classic or put events in chronological order in Order.
+Chrondle is a daily history puzzle: players use historical clues to find one exact year in Classic or put events in chronological order in Order.
 
 ## What it enables
 
@@ -152,26 +152,19 @@ Five stories join two dated anchors. Race allows 45 seconds per story, and tied 
 
 ## Classic player journey
 
-- US-001: As a player, I can open today's classic puzzle without signing in,
-  see its first historical clue and independent start/end year inputs. Today is
-  my local calendar day. A ready puzzle emits `game_loaded` once per puzzle visit,
-  including readiness after loading, not on every render.
-- US-002: I can deliberately reveal the next available clue before submitting.
-  The UI shows revealed clues and their scoring cost without suggesting the
-  target year or era. Each reveal emits `hint_viewed` with its ordinal only.
-- US-003: I can type both range endpoints and independently select BC/AD. Invalid
-  input cannot be committed. Deliberately locking a valid range accepts one
-  classic attempt and emits `guess_submitted`; rejected commits do not. Anonymous
-  play stays local; signed-in play uses authenticated persistence. While I type,
-  a live readout shows the range, its width and the points it would earn.
-  The ruler adjusts width from the first date. Measurements skip year zero.
-  The existing scoring limit uses signed endpoints. A review step permits edits
-  until the player locks the bet. The result shows the clue and width costs. Browser
-  page translation never rewrites those numbers (they are `translate="no"`), never
-  leaves them stale after fast typing, and never crashes the game.
-- US-004: After an accepted commit I see the result, score and earned answer,
-  with focus on the result. `game_completed` fires once for that commit, not on
-  restoring an already completed puzzle or merely revisiting its result.
+- US-001: Open the daily puzzle by local date without signing in. A ready puzzle
+  emits `game_loaded` once per visit. The first illustrated clue and a single
+  year field are available when saved play has resolved.
+- US-002: Page freely through the clues. Art follows the visible story only.
+- US-003: Enter a year and choose BC or AD. Exclude year zero, out-of-bounds
+  years and duplicates. A miss adds a timeline entry and says only Earlier
+  or Later. Keep going until exact. Save the draft and timeline by puzzle and
+  player on this device. Preserve prior range receipts and allow an unfinished
+  range to resume under its own rules.
+- US-004: Only the exact answer commits a completion. Persist the win through the
+  existing exact-year contract. Keep the attempt count in the local receipt.
+  Show the year, guess count and a spoiler-free copy action. Focus the verdict.
+  Emit `guess_submitted` and `game_completed` on accepted commit only.
 - US-005: After daily completion I see the local-midnight countdown and can
   request an all-day calendar reminder. Clicking it emits `reminder_optin` with
   game mode, never calendar content or account details.

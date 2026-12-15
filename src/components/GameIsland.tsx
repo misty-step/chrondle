@@ -106,6 +106,7 @@ export function GameIsland() {
   const [, setValidationError] = useState("");
 
   // Award only an accepted submission made here. Restores and other tabs are reads.
+  const [acceptedDraft, setAcceptedDraft] = useState<string | null>(null);
   const submitAcceptedRange = useCallback(
     async (input: { start: number; end: number; hintsUsed: number }) => {
       const accepted = await submitRange(input);
@@ -116,11 +117,12 @@ export function GameIsland() {
         } catch {
           reportClassicSubmissionError("after_save");
         }
+        if (won && draftId) setAcceptedDraft(draftId);
         updateStreak(won);
       }
       return accepted;
     },
-    [submitRange, puzzle, updateStreak],
+    [submitRange, puzzle, updateStreak, draftId],
   );
 
   const isMounted = useHydrated();
@@ -131,6 +133,7 @@ export function GameIsland() {
     isGameComplete: gameLogic.isGameComplete,
     isMounted,
     guessCount: gameLogic.gameState.ranges.length,
+    disabled: acceptedDraft !== draftId,
   });
 
   // Track last range count for screen reader announcements
@@ -176,7 +179,16 @@ export function GameIsland() {
           />
         </LazyModalWrapper>
       }
-      screenReaderAnnouncements={<LiveAnnouncer message={announcement} />}
+      screenReaderAnnouncements={
+        <LiveAnnouncer
+          message={
+            gameLogic.hasWon &&
+            gameLogic.gameState.ranges.at(-1)?.start === gameLogic.gameState.ranges.at(-1)?.end
+              ? ""
+              : announcement
+          }
+        />
+      }
       debugContent={<AnalyticsDashboard />}
     >
       {!gameLogic.isLoading && gameLogic.error && (

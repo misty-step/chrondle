@@ -17,13 +17,13 @@ export function KeepPlaying({
   return (
     <section className={"continuation " + className} aria-label="Play another mode">
       <Link href={MODES[next].route}>
-        <span>{MODES[next].label} →</span>
+        <span>{MODES[next].label}</span>
         <small>
           {status === "done" ? "Done today" : status === "todo" ? "Still to finish" : ""}
         </small>
       </Link>
       <Link href="/table">
-        <span>Table →</span>
+        <span>Table</span>
         <small>Play with friends</small>
       </Link>
     </section>

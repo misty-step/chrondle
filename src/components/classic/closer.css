@@ -1,0 +1,305 @@
+.year-game {
+  text-align: left;
+  display: grid;
+  grid-template-columns: minmax(0, 1.23fr) minmax(352px, 1fr);
+  align-items: start;
+  gap: clamp(26px, 5vw, 76px);
+  color: var(--mb-ink);
+  --tone: var(--mode-classic-accent);
+}
+.year-art {
+  display: block;
+  background-size: cover;
+  background-position: center;
+  height: 100%;
+  width: 100%;
+}
+.story-art {
+  overflow: hidden;
+  height: clamp(125px, 13.8vw, 160px);
+  border-radius: 3px;
+  background: var(--surface-inset);
+  box-shadow: 0 0 0 1px var(--mb-line);
+}
+.story-art .year-art {
+  box-shadow: inset 0 0 13px #170c0030;
+}
+.clue-tools,
+.clue-tools > div,
+.guess-line {
+  display: flex;
+  align-items: center;
+}
+.clue-tools {
+  justify-content: space-between;
+  border-bottom: var(--rule);
+  margin: 6px 0 18px;
+  min-height: 48px;
+  color: var(--mb-muted);
+}
+.clue-tools button,
+.plain-action {
+  min-height: 44px;
+  color: var(--tone);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0 10px;
+  border-radius: 4px;
+}
+.clue-tools button:hover,
+.plain-action:hover {
+  background: var(--surface-inset);
+}
+.clue-tools button:last-child {
+  margin-right: -8px;
+}
+.year-story {
+  font: 400 clamp(26px, 2.7vw, 38px)/1.19 var(--mb-display);
+  text-wrap: pretty;
+  letter-spacing: -0.008em;
+}
+.year-desk form,
+.year-win {
+  padding: clamp(18px, 2.3vw, 30px);
+  background: var(--mb-surface);
+  border: var(--rule);
+  border-top: 3px solid var(--tone);
+  box-shadow:
+    0 4px 0 -1px var(--mb-surface),
+    0 5px 0 -1px var(--mb-line),
+    0 18px 26px -18px #0b1d2325;
+}
+.year-desk h2 {
+  font: 400 clamp(38px, 4vw, 60px)/1.03 var(--mb-display);
+  letter-spacing: -0.034em;
+}
+.year-desk em,
+.year-instruction strong {
+  color: var(--mb-accent-text);
+}
+.year-instruction {
+  margin: 12px 0 22px;
+  color: var(--mb-muted);
+  line-height: 1.4;
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+}
+.year-instruction b {
+  color: var(--mb-ink);
+  font-weight: 500;
+}
+.year-instruction strong {
+  font-weight: 600;
+  font-size: 19px;
+}
+.guess-line {
+  gap: 10px;
+}
+.guess-line input {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  height: 52px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--mb-ink) 44%, transparent);
+  border-radius: 5px;
+  background: var(--mb-canvas);
+  font: 500 24px var(--mb-mono);
+  color: var(--mb-ink);
+  box-shadow: inset 0 2px 4px #10110510;
+}
+.guess-line input::placeholder {
+  font: 400 18px var(--mb-sans);
+  color: var(--mb-muted);
+}
+.guess-line [role="radiogroup"] {
+  border: var(--rule);
+  border-radius: 6px;
+  height: 52px;
+  background: var(--surface-inset);
+  padding: 3px;
+}
+.guess-line [role="radio"] {
+  border-radius: 4px;
+  padding: 0 9px;
+  color: var(--mb-muted);
+}
+.guess-line [aria-checked="true"] {
+  background: var(--mb-ink);
+  color: var(--mb-canvas);
+}
+.guess-line .guess {
+  min-width: clamp(86px, 8vw, 116px);
+  height: 50px;
+  border-radius: 5px;
+  font-weight: 600;
+  background: var(--tone);
+  color: var(--mb-surface);
+  box-shadow:
+    inset 0 1px 0 #fff2,
+    0 3px 0 color-mix(in srgb, var(--tone) 66%, black);
+}
+.guess-line .guess:enabled:hover {
+  filter: brightness(1.08);
+}
+.guess-line .guess:enabled:active {
+  box-shadow: inset 0 3px 5px #0002;
+}
+.guess-line .guess:disabled {
+  opacity: 0.62;
+}
+.year-error {
+  font-size: 14px;
+  color: var(--mb-accent-text);
+  margin-top: 14px;
+}
+.year-trail {
+  margin-top: 34px;
+}
+.year-trail .imprint {
+  color: var(--mb-muted);
+  padding-bottom: 12px;
+  border-bottom: var(--crease);
+}
+.year-trail li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px 20% 1fr auto;
+  gap: 14px;
+  align-items: center;
+  min-height: 66px;
+  border-bottom: var(--rule);
+  isolation: isolate;
+}
+.year-trail li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 15px;
+  border-left: var(--crease);
+  z-index: -1;
+}
+.year-trail li:first-child::before {
+  top: 50%;
+}
+.year-trail li:last-child::before {
+  bottom: 50%;
+}
+.year-trail small {
+  background: var(--mb-canvas);
+  border: var(--crease);
+  text-align: center;
+  border-radius: 50%;
+  font: 500 12px/30px var(--mb-mono);
+}
+.year-trail li:first-child small {
+  background: var(--tone);
+  color: var(--mb-surface);
+}
+.year-trail :is(.plate, .year-art) {
+  width: 100%;
+  height: 42px;
+  border-radius: 2px;
+}
+.year-trail b {
+  font: 400 25px/1.1 var(--mb-display);
+}
+.year-trail li > span:last-child {
+  color: var(--mb-muted);
+  font-size: 15px;
+}
+.year-trail li:first-child > span:last-child {
+  color: var(--tone);
+  font-weight: 600;
+}
+.year-win .imprint {
+  color: var(--tone);
+}
+.year-win h2 {
+  font-size: clamp(54px, 6vw, 84px);
+  margin: 12px 0;
+}
+.year-win .plain-action {
+  margin-left: 12px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.share-response:not(:empty) {
+  display: block;
+  white-space: pre-line;
+  margin-top: 8px;
+  color: var(--mb-muted);
+  font-size: 14px;
+  user-select: all;
+}
+.year-after {
+  grid-column: 1/-1;
+  display: grid;
+  gap: 16px;
+  width: min(680px, 100%);
+  justify-self: center;
+}
+.resume-range {
+  margin-top: 32px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 820px) {
+  .year-game {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    max-width: 580px;
+    margin-inline: auto;
+  }
+  .year-desk h2 {
+    font-size: 36px;
+  }
+  .story-art {
+    height: clamp(92px, 25vw, 156px);
+  }
+  .clue-tools {
+    margin: 2px 0 12px;
+  }
+  .year-instruction {
+    margin: 6px 0 13px;
+    font-size: 15px;
+  }
+  .year-trail {
+    margin-top: 25px;
+  }
+  .year-trail li {
+    gap: 10px;
+    min-height: 58px;
+  }
+}
+@media (max-width: 400px) {
+  .year-desk form {
+    padding: 16px 12px;
+  }
+  .guess-line {
+    gap: 6px;
+  }
+  .guess-line input {
+    padding: 0 6px;
+    font-size: 21px;
+  }
+  .guess-line .guess {
+    min-width: 73px;
+    font-size: 15px;
+  }
+  .clue-tools button {
+    padding: 0 7px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-art,
+  .year-win,
+  .year-story span,
+  .year-instruction span,
+  .year-trail li:first-child {
+    animation: deal 0.29s ease-out both;
+  }
+}

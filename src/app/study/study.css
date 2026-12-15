@@ -4,7 +4,7 @@
   margin: 28px auto 64px;
   font: 400 16px/1.45 var(--mb-sans);
   color: var(--mb-ink);
-  text-align: center;
+  text-align: left;
 }
 .studies .imprint,
 .study-help,
@@ -52,7 +52,7 @@
   letter-spacing: -0.035em;
 }
 .study-help {
-  margin: 10px auto 22px;
+  margin: 10px 0 22px;
   max-width: 46ch;
   text-wrap: balance;
 }
@@ -170,19 +170,6 @@
 }
 .studies .seal:active {
   box-shadow: none;
-}
-.closer {
-  --tone: var(--mode-order-accent);
-}
-.tries {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  flex-wrap: wrap;
-  font: 400 14px var(--mb-mono);
-}
-.tries strong {
-  color: var(--tone);
 }
 .study-end .imprint,
 .walk-deal .imprint {
@@ -372,4 +359,19 @@
     animation: none !important;
     transform: none !important;
   }
+}
+
+.studies:has(> div:not([hidden]) .year-game) {
+  width: var(--sheet);
+}
+.studies .story-art:has(.plate) {
+  height: auto;
+  aspect-ratio: 2.35;
+}
+.studies .story-art .plate {
+  position: relative;
+  top: -24%;
+}
+.studies .year-game .plate {
+  background-size: 306% 408%;
 }

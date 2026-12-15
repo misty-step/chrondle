@@ -5,6 +5,7 @@
 import React from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { useVictoryConfetti } from "@/hooks/useVictoryConfetti";
 import { GameIsland } from "../GameIsland";
 import type { GameState, ReadyState } from "@/types/gameState";
 import { logger } from "@/lib/logger";
@@ -35,6 +36,7 @@ const ready: ReadyState = {
 vi.mock("@/hooks/useRangeGame", () => ({
   useRangeGame: () => ({
     gameState: state,
+    draftId: "classic-42",
     submitRange: submit,
     resetGame: vi.fn(),
   }),
@@ -105,6 +107,7 @@ describe("GameIsland restored completion", () => {
     view.unmount();
     render(<GameIsland />);
     expect(updateStreak).not.toHaveBeenCalled();
+    expect(vi.mocked(useVictoryConfetti).mock.calls.at(-1)?.[1].disabled).toBe(true);
   });
   it("awards only an accepted submission made in this tab", async () => {
     state = { ...ready, isComplete: false, hasWon: false, ranges: [] };
@@ -113,6 +116,7 @@ describe("GameIsland restored completion", () => {
       fireEvent.click(screen.getByRole("button", { name: "Submit fixture range" }));
     });
     expect(updateStreak).toHaveBeenCalledExactlyOnceWith(true);
+    expect(vi.mocked(useVictoryConfetti).mock.calls.at(-1)?.[1].disabled).toBe(false);
   });
   it("does not award a rejected submission", async () => {
     submit.mockResolvedValueOnce(false);
@@ -122,6 +126,7 @@ describe("GameIsland restored completion", () => {
       fireEvent.click(screen.getByRole("button", { name: "Submit fixture range" }));
     });
     expect(updateStreak).not.toHaveBeenCalled();
+    expect(vi.mocked(useVictoryConfetti).mock.calls.at(-1)?.[1].disabled).toBe(true);
   });
   it("returns accepted and awards once when completion logging throws", async () => {
     state = { ...ready, isComplete: false, hasWon: false, ranges: [] };
@@ -135,5 +140,6 @@ describe("GameIsland restored completion", () => {
     });
     expect(submit).toHaveBeenCalledTimes(1);
     expect(updateStreak).toHaveBeenCalledExactlyOnceWith(true);
+    expect(vi.mocked(useVictoryConfetti).mock.calls.at(-1)?.[1].disabled).toBe(false);
   });
 });

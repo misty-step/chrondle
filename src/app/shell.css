@@ -1,0 +1,191 @@
+/* The harbor starts after a whole page, even when there are only a few lines.
+   The historical Classic layout wraps its mastbar inside its flex item. */
+:where(main, .flex-1):has(~ .harbor) {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.mastbar ~ main:has(~ .harbor) {
+  min-height: calc(100dvh - var(--mastbar-height));
+}
+
+.theme-switch {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  color: var(--mb-muted);
+}
+.theme-switch:is(:hover, :focus-visible) {
+  color: var(--mb-ink);
+  background: var(--surface-inset);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .theme-switch:active svg {
+    transform: scale(0.85);
+  }
+  .theme-switch:focus svg {
+    animation: turn-dial 180ms ease-out;
+  }
+}
+@keyframes turn-dial {
+  from {
+    transform: rotate(-25deg) scale(0.85);
+  }
+}
+
+.harbor {
+  width: 100%;
+  color: var(--mb-ink);
+  font: 400 14px/1.4 var(--mb-sans);
+}
+.colophon {
+  width: var(--sheet);
+  margin: 32px auto 0;
+  padding: clamp(20px, 3vw, 32px) 0 4px;
+  border-top: 3px double var(--mb-ink);
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 24px;
+}
+.colophon nav {
+  display: flex;
+  justify-content: space-between;
+  gap: clamp(24px, 9vw, 132px);
+}
+.colophon nav div,
+.colophon > div {
+  display: grid;
+  justify-items: start;
+}
+.colophon a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.colophon .wordmark {
+  font-size: clamp(36px, 4.5vw, 56px);
+}
+.colophon a:hover {
+  color: var(--tone);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.colophon .wordmark:hover {
+  text-decoration: none;
+}
+.colophon a:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 3px;
+}
+.colophon .imprint {
+  color: var(--mb-muted);
+  margin-bottom: 5px;
+}
+.fine-print {
+  display: flex;
+  gap: 18px;
+}
+.maker {
+  color: var(--mb-muted);
+}
+.maker a {
+  color: var(--mb-ink);
+}
+.seascape {
+  aspect-ratio: 3;
+  width: 100%;
+  min-height: 232px;
+  background: url(/harbor.webp) 45% 90% / cover no-repeat;
+  mask-image: linear-gradient(transparent, #000 22%);
+}
+.dark .seascape {
+  background-image: url(/night.webp);
+}
+@media (max-width: 740px) {
+  .colophon {
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .colophon > div,
+  .colophon nav {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .colophon > div {
+    align-items: center;
+  }
+}
+
+/* A plate from this game's print run and a moving point on a ruled timeline. */
+.opening-page {
+  width: var(--sheet);
+  max-width: 640px;
+  margin: clamp(32px, 12dvh, 144px) auto;
+  padding-block: 20px;
+  display: grid;
+  grid-template-columns: 34% 1fr;
+  align-items: center;
+  gap: clamp(18px, 3vw, 32px);
+  border-block: var(--crease);
+  color: var(--mb-ink);
+  font: 400 clamp(28px, 3vw, 38px) / 1.1 var(--mb-display);
+  text-align: left;
+}
+.edition > .opening-page {
+  width: 100%;
+}
+.opening-page .print {
+  aspect-ratio: 2.035;
+  box-shadow: 0 2px 0 var(--mb-line);
+}
+.opening-page small {
+  display: block;
+  margin-top: 6px;
+  font: 400 15px/1.4 var(--mb-sans);
+  color: var(--mb-muted);
+}
+.opening-rule {
+  display: block;
+  border-bottom: var(--crease);
+  background: repeating-linear-gradient(to right, var(--mb-line) 0 1px, transparent 1px 12px);
+  height: 6px;
+  margin: 18px 0 4px;
+}
+.opening-rule::before {
+  content: "";
+  display: block;
+  position: relative;
+  top: 1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sun);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening-rule::before {
+    animation: opening-travel 2.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes opening-travel {
+  from {
+    left: 0;
+  }
+  to {
+    left: calc(100% - 9px);
+  }
+}
+@media (max-width: 540px) {
+  .opening-page {
+    grid-template-columns: 1fr;
+    max-width: 350px;
+    margin-block: clamp(20px, 6dvh, 52px);
+  }
+}

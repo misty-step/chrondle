@@ -1,5 +1,6 @@
 "use client";
 
+import { illustration } from "@/lib/storyArt";
 import { useState, useEffect, useRef, useCallback, Fragment, type FormEvent } from "react";
 import Link from "next/link";
 import type { Command, TableView } from "@/table/game";
@@ -131,7 +132,7 @@ export function Table({ initialCode }: { initialCode: string }) {
         {room && (
           <div className="table-utility">
             <span className="imprint">Parlor · Private room</span>
-            <a href="/table">Leave table ↗</a>
+            <a href="/table">Leave table</a>
           </div>
         )}
         {error && (
@@ -210,7 +211,7 @@ export function Table({ initialCode }: { initialCode: string }) {
                 </div>
               )}
               <button className="ink-btn" disabled={busy}>
-                {joining ? "Join table" : "Create table"} →
+                {joining ? "Join table" : "Create table"}
               </button>
               {!initialCode && <ResumeSeat />}
             </form>
@@ -254,7 +255,7 @@ function ResumeSeat() {
     },
     () => "",
   );
-  return last ? <a href={invite(last)}>Return to table {last} →</a> : null;
+  return last ? <a href={invite(last)}>Return to table {last}</a> : null;
 }
 
 function Clock({ room }: { room: TableView }) {
@@ -340,6 +341,14 @@ function Round({
                 : winners.map((p) => p.name).join(" & ") +
                   (winners.length > 1 ? " tie!" : " wins!")}
             </h1>
+          )}
+          {room.story && (
+            <div
+              key={room.story}
+              className="story-engraving"
+              aria-hidden="true"
+              style={{ backgroundImage: "url(" + illustration(room.story) + ")" }}
+            />
           )}
           <section className="table-story">
             <div aria-live="polite" className="folio-meta">
@@ -539,7 +548,6 @@ function Round({
                 : finished
                   ? "Play again"
                   : "Start game"}{" "}
-            →
           </button>
         ) : (
           <p>
@@ -549,8 +557,8 @@ function Round({
         ))}
       {finished && (
         <div className="continuation">
-          <Link href="/classic">Play Classic →</Link>
-          <Link href="/order">Play Order →</Link>
+          <Link href="/classic">Play Classic</Link>
+          <Link href="/order">Play Order</Link>
         </div>
       )}
     </>

@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { UserCircle } from "@/components/kit/icons";
 
 interface AuthSkeletonProps {
   className?: string;
@@ -13,7 +14,7 @@ export function AuthSkeleton({ className }: AuthSkeletonProps) {
       role="status"
       aria-label="Loading authentication status"
     >
-      <div className="bg-muted h-8 w-8 rounded-full motion-safe:animate-pulse" />
+      <UserCircle size={20} aria-hidden="true" className="text-muted-foreground" />
       <span className="sr-only">Loading authentication status</span>
     </div>
   );

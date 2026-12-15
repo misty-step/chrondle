@@ -21,16 +21,16 @@ two chat:phaedrus/t3549u (relayed by Kaylee). Research:
 - Two daily puzzles share one home, in the way NYT Games pairs an easy game with
   a hard one.
   - **Order** is the high-solve game: most players finish it feeling good.
-  - **Classic** is the low-solve game: many players miss, and a hit feels earned.
+  - **Classic** rewards finding an exact year in as few guesses as possible. Anyone can finish.
 - Table is a separate free, same-room game for two to twelve friends. It never uses or changes daily progress. Duel stays retired.
 - Money is unchanged. Today's puzzles in both modes are free. The archive of
   past puzzles stays behind the existing subscription.
 
 ## The daily edition
 
-Open on a choice of games, even when returning. One person can play both dailies over breakfast. Passing the phone around should be fun too. Classic lets the room debate how much certainty to buy. Order teaches the same gesture friends will use in Table. Only Table deals private hands, on separate phones. Move among all three and the archives without losing a decision.
+Open on a choice of games, even when returning. One person can play both dailies over breakfast. Passing the phone around should be fun too. Classic lets the room narrow the date together. Order teaches the same gesture friends will use in Table. Only Table deals private hands, on separate phones. Move among all three and the archives without losing a decision.
 
-- Classic starts with a free story. Spend some of the score ceiling to turn another page. Revisit any paid clue freely. Type two dates or set a starting year and stretch the interval in one motion. Review a single binding bet before committing. A miss still earns the answer and the distance.
+- Classic takes one year per guess. Only an exact hit finishes the puzzle. Keep trying without a limit. A miss says earlier or later and joins the player's illustrated timeline.
 - Order starts with one dated story. Each placement pays its round number if right. With six events that means five decisions for fifteen possible points. Stop after each reveal until the player advances. A mistake corrects itself and never blocks the next play. Keep earlier arrangement sessions playable and their recorded results legible.
 - In Table the host chooses a race or a shared goal at the start of each match. Race the other players over five 45-second rounds, or pool points to reach three per player over five 60-second rounds. In both games everyone chooses privately. A wrong double matters. Show the split vote and the year together before the host deals again.
 - Show daily completion, the reset in local time and archive access in the same place. Keep the existing score histories, eligibility, subscription and account boundaries. Keep drafts on this device, scoped to player and puzzle. Past dates and Table never earn daily credit.
@@ -64,19 +64,13 @@ Open on a choice of games, even when returning. One person can play both dailies
 - P-14: Target: at least 85% of players who start Order place no more than one
   card wrong.
 
-## Classic (low-solve)
+## Classic
 
-- P-20: I read story clues and bet one year range, up to 250 years wide, as
-  today. I get one bet per day.
-- P-21: Before I reveal the next clue, the control shows what that clue will cost
-  me.
-- P-22: Before I lock in, I see my range, its width and the points I'd earn if it
-  contains the year. I confirm the bet with one deliberate step, which a mis-tap
-  cannot trigger.
-- P-23: Afterwards I see the year, whether my range contained it, and how my
-  score was built.
-- P-24: Target: 35% to 55% of players who submit a bet contain the year. Clue
-  difficulty and the scoring curve are tuned to stay in that band.
+- P-20: Enter one year, with BC or AD. No year zero.
+- P-21: Get only Earlier or Later on a miss. Read the year's other stories freely.
+- P-22: Keep all valid guesses on a growing timeline, and resume on return. Repeating a guess costs nothing.
+- P-23: Win on the exact year. See an unambiguous verdict, the year and the guess count. Fewer guesses is better.
+- P-24: Keep previously earned wins, misses and started range games intact. Archive play stays separate.
 
 ## After each puzzle
 
@@ -108,7 +102,7 @@ Open on a choice of games, even when returning. One person can play both dailies
 ## Fairness and privacy
 
 - P-50: Nothing in the interface hints at the answer. That rules out
-  auto-selected eras, proximity hints and inputs that change near the answer.
+  answer-based defaults, proximity hints and inputs that change near the answer. Only a submitted guess gives direction.
   Every Order card's year stays hidden until the card is placed.
 - P-51: Measurement stays anonymous, as `SPEC.md` describes. Three things are
   added: per-mode completion and solve booleans, so the two solve-rate targets
@@ -123,5 +117,5 @@ Open on a choice of games, even when returning. One person can play both dailies
 ## December follow-up
 
 - Open the cover and return home through Chrondle's own mark. Switch games and browse the archive as distinct tasks. Keep unfinished decisions when navigating. Choose System, Light or Dark and return to System at any time.
-- Keep the released games and existing completion rules while comparing new Classic interactions in independent playable studies. Try historical art after the reveal in each mode. Keep the official daily game isolated from the studies.
+- Play the unlimited version of Closer as Classic. Keep the practice boards isolated and make each verdict explicit.
 - Explore an event library shared by the three games. Every publishable fact should carry evidence, a date and its precision. Reuse an approved illustration when the same event turns up at another table. Prove new puzzle selection against fixtures and existing schedules before changing live generation.

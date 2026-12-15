@@ -5,6 +5,7 @@ import React, { useRef, useState } from "react";
 import { useRangeGame } from "@/hooks/useRangeGame";
 import { AppHeader } from "@/components/AppHeader";
 import { Footer } from "@/components/Footer";
+import { LoadingShell } from "@/components/LoadingShell";
 import { GameLayout } from "@/components/GameLayout";
 import { LiveAnnouncer } from "@/components/kit/LiveAnnouncer";
 import { useVictoryConfetti } from "@/hooks/useVictoryConfetti";
@@ -33,12 +34,13 @@ export function ClassicArchivePuzzleClient({
     gameState.status === "loading-progress";
   const targetYear = gameState.status === "ready" ? gameState.puzzle.targetYear : 0;
 
+  const [acceptedDraft, setAcceptedDraft] = useState<string | null>(null);
   useVictoryConfetti(confettiRef, {
     hasWon: gameState.status === "ready" ? gameState.hasWon : false,
     isGameComplete: gameState.status === "ready" ? gameState.isComplete : false,
     isMounted: true,
     guessCount: gameState.status === "ready" ? gameState.ranges.length : 0,
-    disabled: false,
+    disabled: acceptedDraft !== chrondle.draftId,
   });
 
   const [screenReaderLastRangeCount, setScreenReaderLastRangeCount] = useState(0);
@@ -59,11 +61,7 @@ export function ClassicArchivePuzzleClient({
   }
 
   if (isLoading || gameState.status !== "ready") {
-    return (
-      <div className="bg-background flex min-h-screen items-center justify-center">
-        <div className="text-body-secondary text-sm">Loading puzzle…</div>
-      </div>
-    );
+    return <LoadingShell intent="classic" message={`Loading puzzle #${puzzleNumber}…`} />;
   }
 
   const successAnnouncement =
@@ -87,7 +85,11 @@ export function ClassicArchivePuzzleClient({
         hasWon={gameState.hasWon}
         isLoading={isLoading}
         error={null}
-        onRangeCommit={chrondle.submitRange}
+        onRangeCommit={async (input) => {
+          const accepted = await chrondle.submitRange(input);
+          if (accepted && chrondle.draftId) setAcceptedDraft(chrondle.draftId);
+          return accepted;
+        }}
         confettiRef={confettiRef}
         isArchive={true}
         headerContent={

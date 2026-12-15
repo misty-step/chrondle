@@ -2,6 +2,9 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { Closer } from "./classic/Closer";
+import { loadTrail } from "@/lib/closer";
+import { LoadingShell } from "./LoadingShell";
 import { GameInstructions } from "@/components/GameInstructions";
 import { KeepPlaying } from "@/components/KeepPlaying";
 import { ClueBook } from "@/components/classic/ClueBook";
@@ -16,10 +19,7 @@ import { HistoricalContextCard } from "@/components/HistoricalContextCard";
 import { reportClassicSubmissionError } from "@/lib/classicSubmissionReporting";
 import { analytics, AnalyticsEvent } from "@/lib/analytics";
 
-// The classic range input is rendered by three routes (home, /classic,
-// /archive/puzzle/[id]). Pulling it through one dynamic boundary keeps it in a
-// single shared chunk instead of being inlined into each route bundle. SSR is
-// preserved (default), so the input is server-rendered with no loading flash.
+// Only load the old board to resume a previously started range.
 const RangeInput = dynamic(
   () => import("@/components/game/RangeInput").then((m) => ({ default: m.RangeInput })),
   { ssr: true },
@@ -83,6 +83,8 @@ export interface GameLayoutProps {
 }
 
 export function GameLayout(props: GameLayoutProps) {
+  if (props.isLoading || !props.gameState.puzzle)
+    return <LoadingShell inline message="Opening Classic…" intent="classic" />;
   return <ClassicSession key={props.draftId ?? props.gameState.puzzle?.puzzleNumber} {...props} />;
 }
 
@@ -115,9 +117,48 @@ function ClassicSession(props: GameLayoutProps) {
       : 0;
   });
 
+  const [resume, setResume] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [savedRange] = useState(() => Boolean(readDraft(props.draftId) || hintsRevealed));
   const targetYear = gameState.puzzle?.year ?? 0;
   const totalScore = gameState.totalScore ?? 0;
   const puzzleNumber = gameState.puzzle?.puzzleNumber;
+
+  const record = gameState.ranges.at(-1);
+  const exactWin = hasWon && record?.start === targetYear && record.end === targetYear;
+  const restored =
+    exactWin &&
+    loadTrail(
+      props.draftId && props.draftId + ".closer",
+      gameState.puzzle?.events.length ?? 0,
+      targetYear,
+    ).solved === targetYear;
+  const legacy = !pending && !confirmed && (isGameComplete ? !restored : resume || !!record);
+
+  async function solve(count: number) {
+    setPending(true);
+    try {
+      const accepted = await onRangeCommit({ start: targetYear, end: targetYear, hintsUsed: 0 });
+      if (!accepted) return false;
+      setConfirmed(true);
+      saveDraft(clueKey, null);
+      saveDraft(props.draftId, null);
+      try {
+        analytics.track(AnalyticsEvent.GUESS_SUBMITTED, { mode: "classic" });
+        analytics.track(AnalyticsEvent.GAME_COMPLETED, {
+          mode: "classic",
+          guessCount: count,
+          won: true,
+        });
+      } catch {
+        reportClassicSubmissionError("analytics");
+      }
+      return true;
+    } finally {
+      setPending(false);
+    }
+  }
 
   function reveal() {
     const next = hintsRevealed + 1;
@@ -165,10 +206,46 @@ function ClassicSession(props: GameLayoutProps) {
       {/* Optional header content */}
       {headerContent && <div>{headerContent}</div>}
 
-      <div className="play-sheet classic">
-        {!isGameComplete ? (
+      <div className="play-sheet classic" role={isArchive ? "main" : undefined}>
+        {!legacy && gameState.puzzle ? (
+          <>
+            <Closer
+              draftId={props.draftId}
+              events={gameState.puzzle.events}
+              answer={targetYear}
+              number={puzzleNumber}
+              archive={isArchive}
+              complete={confirmed || !!restored}
+              onSolve={solve}
+            >
+              <HistoricalContextCard context={gameState.puzzle.historicalContext} />
+              {!isArchive && (
+                <ReturnTomorrowCard
+                  timeString={countdown?.timeString ?? ""}
+                  mode="classic"
+                  currentStreak={currentStreak}
+                />
+              )}
+              <KeepPlaying currentMode="classic" />
+            </Closer>
+            {savedRange && !isGameComplete && !confirmed && (
+              <button
+                disabled={pending}
+                className="plain-action resume-range"
+                onClick={() => setResume(true)}
+              >
+                Resume saved range
+              </button>
+            )}
+          </>
+        ) : !isGameComplete ? (
           <div className="spread">
             <section className="reading">
+              {!record && (
+                <button className="plain-action" onClick={() => setResume(false)}>
+                  Play the new Classic
+                </button>
+              )}
               <GameInstructions />
               {gameState.puzzle ? (
                 <ClueBook

@@ -15,7 +15,7 @@ import { MODES, MODE_ORDER } from "@/lib/modes";
 import { playSound } from "@/lib/sound/soundEngine";
 
 const descriptions = {
-  classic: "Read the clues. Bet on a single year or cover a span of time.",
+  classic: "Find the year. Follow “earlier” or “later” until you’re right.",
   order: "Build a timeline, one story at a time. Each move is worth more.",
   table: "Gather friends to race each other or win together.",
 };
@@ -41,10 +41,7 @@ function Ticket({
         </span>
         <strong>{label}</strong>
         <span>{descriptions[mode]}</span>
-        <span className="ticket-action">
-          {action}
-          <span aria-hidden="true">→</span>
-        </span>
+        <span className="ticket-action">{action}</span>
       </span>
     </>
   );
@@ -91,7 +88,8 @@ export function GamesGallery() {
             hydrated && puzzle?.id && !auth.isLoading
               ? draftKey(mode, puzzle.id, auth.userId)
               : undefined;
-          const started = key && (readDraft(key) || readDraft(key + ".clues"));
+          const started =
+            key && (readDraft(key) || readDraft(key + ".clues") || readDraft(key + ".closer"));
           const action = (started ? "Resume " : "Play ") + MODES[mode].label;
           const info = MODES[mode];
           const done = statuses[mode] === "done";
@@ -127,9 +125,7 @@ export function GamesGallery() {
         <span className="imprint" translate="no">
           Next in {timeString}
         </span>
-        <Link href="/archive">
-          Browse the archive <span aria-hidden="true">↗</span>
-        </Link>
+        <Link href="/archive">Browse the archive</Link>
       </div>
     </main>
   );

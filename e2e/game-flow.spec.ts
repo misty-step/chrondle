@@ -1,32 +1,54 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("Classic game flow @happy-path", () => {
-  test("opens a playable Classic puzzle from the gallery", async ({ page }) => {
+  test("opens a single-year Classic puzzle from the gallery", async ({ page }) => {
     await page.goto("/?all=1");
     await page.getByRole("button", { name: /play classic/i }).click();
     await page.waitForURL(/\/classic/);
-    await expect(page.getByRole("textbox", { name: "Start year" })).toBeEditable({
+    await expect(page.getByRole("textbox", { name: "Year", exact: true })).toBeEditable({
       timeout: 15000,
     });
+    await expect(page.getByRole("textbox", { name: /start year|end year/i })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /review range/i })).toHaveCount(0);
   });
 
-  test("taking a hint preserves the draft and lowers its potential score", async ({ page }) => {
+  test("reading a clue and changing eras preserve a draft without costing a guess", async ({
+    page,
+  }) => {
     await page.goto("/classic");
-    const start = page.getByRole("textbox", { name: "Start year" });
-    const end = page.getByRole("textbox", { name: "End year" });
-    await expect(start).toBeEditable({ timeout: 15000 });
-    await start.fill("1950");
-    await end.fill("1950");
-    const potentialScore = page
-      .getByRole("region", { name: "Your range" })
-      .locator('[aria-live="polite"] strong');
-    await expect(potentialScore).toHaveText("100");
-
+    const year = page.getByRole("textbox", { name: "Year", exact: true });
+    await expect(year).toBeEditable({ timeout: 15000 });
+    await year.fill("490");
+    await page.getByRole("radio", { name: /^AD/ }).focus();
+    await page.keyboard.press("ArrowLeft");
+    const bc = page.getByRole("radio", { name: /^BC/ });
+    await expect(bc).toBeFocused();
+    await expect(bc).toBeChecked();
     await page.getByRole("button", { name: /next clue/i }).click();
+    await expect(year).toHaveValue("490");
+    await expect(page.getByRole("button", { name: "Guess", exact: true })).toBeEnabled();
+    const guesses = page.getByRole("list", { name: "Your guesses" }).getByRole("listitem");
+    await expect(guesses).toHaveCount(0);
+    await page.goto("/");
+    await page.getByRole("button", { name: "Resume Classic" }).click();
+    await expect(year).toHaveValue("490");
+    await expect(bc).toBeChecked();
+  });
 
-    await expect(potentialScore).toHaveText("85");
-    await expect(start).toHaveValue("1950");
-    await expect(end).toHaveValue("1950");
-    await expect(page.getByRole("button", { name: /review range/i })).toBeEnabled();
+  test("a guest can resume a past edition independently of today's draft", async ({ page }) => {
+    await page.goto("/classic");
+    const year = page.getByRole("textbox", { name: "Year", exact: true });
+    await year.fill("1820");
+    await page.goto("/archive");
+    const past = page.locator(".archive-list a").first();
+    await past.click();
+    await expect(year).toHaveValue("");
+    await year.fill("1704");
+    await page.goto("/archive");
+    await expect(past).toContainText("Resume");
+    await past.click();
+    await expect(year).toHaveValue("1704");
+    await page.goto("/classic");
+    await expect(year).toHaveValue("1820");
   });
 });

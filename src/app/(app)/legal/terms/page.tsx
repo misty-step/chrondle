@@ -58,8 +58,7 @@ export default function TermsPage() {
 
       <h2>7. Contact</h2>
       <p>
-        For any questions regarding these Terms, please contact us at:{" "}
-        <a href="mailto:hello@mistystep.io">hello@mistystep.io</a>.
+        <a href="mailto:hello@mistystep.io">Contact us</a> with any questions about these Terms.
       </p>
     </>
   );

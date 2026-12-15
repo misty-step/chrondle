@@ -1,34 +1,26 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { LoadingScreen } from "../LoadingScreen";
-import { LoadingExperience } from "../loading/LoadingExperience";
 import { LoadingShell } from "../LoadingShell";
 
 describe("Loading modules", () => {
-  it("LoadingExperience renders minimal loader and progress bar", () => {
-    const { container } = render(
-      <LoadingExperience
-        intent="generic"
-        stage="fetching"
-        message="Loading…"
-        subMessage="Please wait"
-      />,
-    );
+  it("continues the server's page immediately when the client takes over", () => {
+    const props = {
+      message: "Loading Order puzzle…",
+      subMessage: "Restoring your progress",
+      intent: "order",
+    } as const;
 
-    expect(screen.getByText("Loading…")).toBeInTheDocument();
-    // Progress bar exists
-    const bar = container.querySelector(".h-1\\.5");
-    expect(bar).toBeTruthy();
+    const { rerender, container } = render(<LoadingShell {...props} />);
+    const fallback = container.innerHTML;
+    rerender(<LoadingScreen {...props} />);
+    expect(container.innerHTML).toBe(fallback);
+    expect(screen.getByRole("status")).toHaveTextContent("Restoring your progress");
   });
 
-  it("LoadingScreen delays rendering unless ready", () => {
-    render(<LoadingScreen intent="generic" stage="fetching" message="Delayed" delayMs={0} />);
-    expect(screen.getByText("Delayed")).toBeInTheDocument();
-  });
-
-  it("LoadingShell renders on server-safe path", () => {
-    render(<LoadingShell intent="generic" stage="fetching" message="Shell" />);
-    expect(screen.getByText("Shell")).toBeInTheDocument();
+  it("honors a requested delay for very short operations", () => {
+    render(<LoadingScreen message="Delayed" delayMs={1000} />);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });

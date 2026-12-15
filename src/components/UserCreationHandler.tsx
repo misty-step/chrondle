@@ -5,6 +5,7 @@ import { useUser } from "@clerk/nextjs";
 import { useMutationWithRetry } from "@/hooks/useMutationWithRetry";
 import { anyPublicApi } from "@/lib/convexAnyApi";
 import { logger } from "@/lib/logger";
+import { LoadingShell } from "@/components/LoadingShell";
 
 interface AuthState {
   hasClerkUser: boolean;
@@ -96,18 +97,7 @@ export function UserCreationHandler({ authState, children }: UserCreationHandler
 
   // Show loading state during user creation
   if (userCreationLoading) {
-    return (
-      <div className="bg-background flex min-h-screen flex-col">
-        <div className="flex flex-grow items-center justify-center">
-          <div className="text-center">
-            <div className="text-muted-foreground mb-2 animate-pulse">
-              Setting up your account...
-            </div>
-            <div className="text-muted-foreground text-sm">This will only take a moment</div>
-          </div>
-        </div>
-      </div>
-    );
+    return <LoadingShell message="Setting up your account…" />;
   }
 
   // Normal rendering
