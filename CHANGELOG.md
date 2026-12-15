@@ -2,6 +2,12 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+# [1.18.0](https://github.com/misty-step/chrondle/compare/v1.17.0...v1.18.0) (2026-12-15)
+
+### Features
+
+- reimagine Classic, Order and Table as a daily edition ([109efa0](https://github.com/misty-step/chrondle/commit/109efa001224da7e3b1cd9aedb511b9567e2f051))
+
 # [1.17.0](https://github.com/misty-step/chrondle/compare/v1.16.0...v1.17.0) (2026-12-15)
 
 ### Bug Fixes
