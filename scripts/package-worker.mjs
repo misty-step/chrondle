@@ -25,6 +25,8 @@ writeFileSync(".release/wrangler.json", JSON.stringify({
   preview_urls: config.preview_urls,
   routes: config.routes,
   observability: config.observability,
+  durable_objects: config.durable_objects,
+  migrations: config.migrations,
   send_metrics: false,
   assets: { ...config.assets, directory: "assets" },
   vars: { ...config.vars, NEXT_PUBLIC_CONVEX_URL: JSON.parse(readFileSync("web/production.json", "utf8")).NEXT_PUBLIC_CONVEX_URL },

@@ -22,7 +22,7 @@ two chat:phaedrus/t3549u (relayed by Kaylee). Research:
   a hard one.
   - **Order** is the high-solve game: most players finish it feeling good.
   - **Classic** is the low-solve game: many players miss, and a hit feels earned.
-- Duel is not part of Chrondle.
+- Table is a separate free, same-room game for two to twelve friends. It never uses or changes daily progress. Duel stays retired.
 - Money is unchanged. Today's puzzles in both modes are free. The archive of
   past puzzles stays behind the existing subscription.
 
@@ -33,6 +33,12 @@ two chat:phaedrus/t3549u (relayed by Kaylee). Research:
   sign-in, tutorial or question comes before play.
 - P-02: I see one daily streak. A day counts when I finish at least one of the
   two puzzles. I also see the countdown to the next local midnight.
+
+## Table
+
+- P-03: We can share a short code or link with friends, join on individual phones without accounts and recover a seat after reloading.
+- P-04: We start together with two dated events. Everyone places each new story privately into a gap on our shared timeline. Once per game I can double my bet, risking a point if wrong.
+- P-05: We see where the event belongs, who chose each gap, and how our scores changed. After five stories we can play again in the same room.
 
 ## Order (high-solve)
 

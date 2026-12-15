@@ -1,0 +1,221 @@
+import {
+  MAX_SEATS,
+  classifyPresence,
+  isHostStale,
+  normalizeDisplayName,
+  selectMatchParticipants,
+  selectNextHost,
+} from "../../vendor/parlor/core";
+import { events, type EventCard } from "./events";
+
+export const lifetime = 6 * 60 * 60 * 1000;
+const roundTime = 45_000;
+type Player = {
+  playerId: string;
+  seatIndex: number;
+  name: string;
+  joinedAt: number;
+  lastSeenAt: number;
+  eligibleFromCycle: number;
+  score: number;
+  usedDouble: boolean;
+  pick?: { slot: number; double: boolean };
+};
+export type Room = {
+  code: string;
+  created: number;
+  host: string;
+  players: Player[];
+  cycle: number;
+  round: number;
+  closes: number;
+  phase: "lobby" | "picking" | "reveal" | "finished";
+  deck: EventCard[];
+};
+
+export class TableError extends Error {}
+function requireThat(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new TableError(message);
+}
+
+function draw(previous: EventCard[]) {
+  const pool = events.filter((card) => !previous.some((e) => e.year === card.year));
+  // Two well-separated anchors leave room for all three first guesses.
+  const take = (lo: number, count: number) =>
+    pool.splice(lo + Math.floor(Math.random() * count), 1)[0];
+  const third = Math.floor(pool.length / 3);
+  return [
+    take(0, third),
+    take(pool.length - third, third),
+    ...Array.from({ length: 5 }, () => take(0, pool.length)),
+  ];
+}
+
+function timeline(room: Room) {
+  return room.deck.slice(0, room.round + 1).sort((a, b) => a.year - b.year);
+}
+function gap(room: Room) {
+  return timeline(room).filter((card) => card.year < room.deck[room.round + 1].year).length;
+}
+function points(p: Player, correct: number) {
+  if (!p.pick) return 0;
+  return p.pick.slot === correct ? (p.pick.double ? 2 : 1) : p.pick.double ? -1 : 0;
+}
+
+function settle(room: Room) {
+  const correct = gap(room);
+  for (const p of room.players) p.score += points(p, correct);
+  room.phase = room.round === 5 ? "finished" : "reveal";
+}
+function advance(room: Room, now: number) {
+  room.round++;
+  room.phase = "picking";
+  room.closes = now + roundTime;
+  for (const p of room.players) delete p.pick;
+}
+
+export type Command = {
+  action: string;
+  token: string;
+  name?: string;
+  cycle?: number;
+  round?: number;
+  slot?: number;
+  double?: boolean;
+};
+
+export function apply(stored: Room | undefined, code: string, input: Command, now: number): Room {
+  const { action, token } = input;
+  requireThat(typeof token === "string" && /^[a-f0-9]{32}$/.test(token), "Invalid seat.");
+  const live = stored && now < stored.created + lifetime ? stored : undefined;
+  if (action === "create") requireThat(!live, "Code taken.");
+  const room: Room | undefined =
+    action === "create"
+      ? {
+          code,
+          created: now,
+          host: token,
+          players: [],
+          cycle: 0,
+          round: 0,
+          closes: 0,
+          phase: "lobby",
+          deck: [],
+        }
+      : live;
+  requireThat(room, "No table with this code. Check with your host.");
+  const waiting = room.phase === "lobby" || room.phase === "finished";
+  let me = room.players.find((p) => p.playerId === token);
+  if (!me) {
+    requireThat(action === "create" || action === "join", "Your seat has expired. Join again.");
+    requireThat(waiting, "A game is in progress. Join after the last reveal.");
+    const name = normalizeDisplayName(input.name);
+    requireThat(
+      name.ok && !/[\p{Cc}\p{Cf}]/u.test(name.value),
+      "Choose a name of 1 to 24 characters.",
+    );
+    if (room.phase === "lobby") room.players = room.players.filter((p) => !isHostStale(p, now));
+    requireThat(room.players.length < MAX_SEATS, "This table is full.");
+    requireThat(
+      !room.players.some((p) => p.name.toLowerCase() === name.value.toLowerCase()),
+      "That name is taken.",
+    );
+    let seatIndex = 0;
+    while (room.players.some((p) => p.seatIndex === seatIndex)) seatIndex++;
+    me = {
+      name: name.value,
+      playerId: token,
+      seatIndex,
+      joinedAt: now,
+      lastSeenAt: now,
+      eligibleFromCycle: room.cycle + 1,
+      score: 0,
+      usedDouble: false,
+    };
+    room.players.push(me);
+  }
+  me.lastSeenAt = now;
+  const host = room.players.find((p) => p.playerId === room.host);
+  if (!host || isHostStale(host, now)) {
+    const next = selectNextHost({
+      members: room.players.filter((p) => classifyPresence(p, now) === "present"),
+      now,
+    });
+    if (next.ok) room.host = next.value.playerId;
+  }
+  if (room.phase === "picking" && now >= room.closes) settle(room);
+  if (["create", "join", "sync"].includes(action)) return room;
+  requireThat(
+    room.cycle === input.cycle && room.round === input.round,
+    "The game moved on. Check the latest story.",
+  );
+  if (action === "start") {
+    requireThat(waiting && token === room.host, "Only the host can start a new game.");
+    const roster = selectMatchParticipants({
+      members: room.players,
+      cycle: room.cycle + 1,
+      minPlayers: 2,
+      now,
+    });
+    requireThat(roster.ok, "You need two connected players.");
+    room.players = roster.value.map((p) => ({ ...p, score: 0, usedDouble: false }));
+    room.cycle++;
+    room.round = 0;
+    room.deck = draw(room.deck);
+    advance(room, now);
+  } else if (action === "next") {
+    requireThat(room.phase === "reveal" && token === room.host, "Wait for the host to advance.");
+    advance(room, now);
+  } else if (action === "place") {
+    requireThat(room.phase === "picking" && !me.pick, "The choice is closed.");
+    const slot = input.slot;
+    requireThat(
+      typeof slot === "number" && Number.isInteger(slot) && slot >= 0 && slot <= room.round + 1,
+      "Pick a gap on the timeline.",
+    );
+    requireThat(
+      typeof input.double === "boolean" && !(input.double && me.usedDouble),
+      "Your double has already been played.",
+    );
+    me.pick = { slot, double: input.double };
+    if (input.double) me.usedDouble = true;
+    if (room.players.every((p) => p.pick)) settle(room);
+  } else throw new TableError("Unknown action.");
+  return room;
+}
+
+// One private projection per caller. Tokens, the deck, and other open bets never leave the Worker.
+export function view(room: Room, token: string, now: number) {
+  const me = room.players.find((p) => p.playerId === token);
+  requireThat(me, "Your seat has expired. Join again.");
+  const reveal = room.phase === "reveal" || room.phase === "finished";
+  const current = room.deck[room.round + 1];
+  const correct = reveal ? gap(room) : null;
+  return {
+    code: room.code,
+    cycle: room.cycle,
+    round: room.round,
+    phase: room.phase,
+    remaining: Math.max(0, room.closes - now),
+    story: current?.story,
+    timeline: timeline(room),
+    year: reveal ? current.year : null,
+    correct,
+    host: room.host === token,
+    pick: me.pick,
+    usedDouble: me.usedDouble,
+    players: room.players.map((p) => ({
+      name: p.name,
+      seat: p.seatIndex,
+      score: p.score,
+      present: classifyPresence(p, now) === "present",
+      me: p === me,
+      host: p.playerId === room.host,
+      locked: Boolean(p.pick),
+      playing: p.eligibleFromCycle <= room.cycle,
+      pick: reveal ? p.pick : undefined,
+      delta: correct === null ? 0 : points(p, correct),
+    })),
+  };
+}
+export type TableView = ReturnType<typeof view>;

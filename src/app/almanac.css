@@ -1,0 +1,399 @@
+/* One sheet of the almanac across Classic, Order and Table. */
+html.light {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+html:root,
+html:root.dark,
+html:root.light {
+  --bg: var(--mb-canvas);
+  --text: var(--mb-ink);
+  --muted: var(--mb-muted);
+  --neutral: var(--mb-muted);
+  --border: var(--mb-line);
+  --surface-primary: var(--mb-canvas);
+  --surface-elevated: var(--mb-surface);
+  --surface-elevated-hover: color-mix(in srgb, var(--mb-ink) 5%, var(--mb-surface));
+  --surface-inset: color-mix(in srgb, var(--mb-ink) 5%, var(--mb-canvas));
+  --mode-classic-bg: light-dark(#e1e7dc, #152722);
+  --mode-order-bg: light-dark(#eee0c9, #302213);
+  --mode-classic-accent: light-dark(#18523c, #89c8ac);
+  --mode-order-accent: light-dark(#925014, #f0b671);
+  --mode-classic-text: var(--mb-ink);
+  --mode-order-text: var(--mb-ink);
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+}
+.font-display,
+h1,
+h2,
+.font-heading {
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+:where(.almanac, .table-page) :is(button, a, input):focus-visible {
+  outline: 3px solid var(--mb-accent-text);
+  outline-offset: 4px;
+}
+:where(.almanac, .table-page) :is(button, a) {
+  cursor: pointer;
+  transition:
+    background-color 140ms,
+    color 140ms,
+    transform 160ms;
+}
+:where(.almanac, .table-page) :is(button, a):active {
+  transform: scale(0.98);
+}
+:where(.almanac, .table-page) button:disabled {
+  cursor: default;
+}
+.almanac,
+.table-page {
+  width: min(calc(100% - 40px), 840px);
+  margin: auto;
+  padding: clamp(16px, 4vh, 44px) 0 64px;
+  color: var(--mb-ink);
+  font: 400 17px/1.45 var(--mb-sans);
+  overflow-wrap: anywhere;
+}
+.folio-rule,
+.folio-meta,
+.folio-no,
+.index-entry small,
+.table-bar,
+.scorecard small {
+  font: 400 12px/1.4 var(--mb-mono);
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+.folio-rule,
+.table-bar,
+.folio-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+.folio-rule {
+  min-height: 44px;
+  border-block: 1px solid var(--mb-ink);
+}
+.folio-rule a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.folio-rule a:hover {
+  color: var(--mb-accent-text);
+}
+.almanac-mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: clamp(36px, 6vh, 70px) 0;
+}
+.almanac-mast h1,
+.table-page h1 {
+  font: 400 clamp(72px, 15vw, 166px)/0.96 var(--mb-display);
+  letter-spacing: -0.045em;
+}
+.almanac-mast h1 span,
+.table-page em,
+.table-story .folio-meta {
+  color: var(--mb-accent-text);
+}
+.almanac-mast p {
+  font: 400 clamp(23px, 3.6vw, 40px)/1.14 var(--mb-display);
+  margin-top: 12px;
+}
+.chrono-dial {
+  flex: none;
+  width: clamp(86px, 25vw, 230px);
+}
+.almanac-index {
+  border-block: 1px solid var(--mb-ink);
+}
+.index-entry {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 44px 1fr auto 42px;
+  text-align: left;
+  gap: 12px;
+  align-items: center;
+  padding: 20px 8px;
+  color: var(--mb-ink);
+}
+.index-entry + .index-entry {
+  border-top: var(--mb-hairline);
+}
+.index-entry.classic {
+  --tone: var(--mode-classic-accent);
+}
+.index-entry.order {
+  --tone: var(--mode-order-accent);
+}
+.index-entry.table-entry {
+  --tone: var(--mb-accent-text);
+}
+.index-entry:hover {
+  background: var(--mb-surface);
+}
+.index-entry strong {
+  display: block;
+  font: 400 44px/1.1 var(--mb-display);
+  margin-bottom: 4px;
+}
+.index-entry > span:first-child,
+.index-entry > span:last-child {
+  color: var(--tone);
+}
+.index-entry > span:last-child {
+  font-size: 30px;
+  text-align: right;
+}
+.index-entry small,
+.index-entry span span {
+  color: var(--mb-muted);
+}
+.table-page {
+  max-width: 680px;
+}
+.table-start {
+  max-width: 510px;
+  margin: auto;
+}
+.table-cover {
+  padding: 44px 0 22px;
+}
+.table-cover .chrono-dial {
+  float: right;
+  margin-left: 12px;
+  width: 23%;
+}
+.table-cover h1,
+.table-page .result {
+  font-size: clamp(54px, 11vw, 82px);
+  margin: 12px 0 20px;
+}
+.table-enter {
+  display: grid;
+  gap: 18px;
+  border-top: var(--mb-hairline);
+  padding-top: 24px;
+}
+.table-enter label {
+  font-weight: 600;
+}
+.table-enter span {
+  float: right;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--mb-muted);
+}
+.table-enter input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--mb-muted);
+  border-radius: 8px;
+  background: var(--mb-surface);
+  font-weight: 400;
+}
+.ink-btn,
+.press,
+.gap {
+  min-height: 46px;
+  padding: 8px 18px;
+  border-radius: 99px;
+  font: 500 16px/1.25 var(--mb-sans);
+}
+.ink-btn {
+  color: var(--mb-cta-fg);
+  background: var(--mb-cta-bg);
+  width: 100%;
+  min-height: 52px;
+}
+.ink-btn:hover:enabled {
+  background: var(--mb-accent-text);
+  color: var(--mb-surface);
+}
+.ink-btn:disabled {
+  opacity: 0.66;
+}
+.press,
+.gap {
+  background: var(--mb-surface);
+  border: var(--mb-hairline);
+}
+.gap[aria-pressed="true"],
+.gap:enabled:hover,
+.press:hover {
+  color: var(--mb-accent-text);
+  border-color: currentColor;
+}
+.gap[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.table-bar {
+  padding: 12px 0;
+  border-bottom: var(--mb-hairline);
+}
+.table-bar b {
+  font-size: 28px;
+  letter-spacing: 0.08em;
+}
+.table-story {
+  padding: 18px 0;
+}
+.table-story h2,
+.scorecard h2 {
+  font: 400 clamp(30px, 5vw, 38px)/1.1 var(--mb-display);
+  margin: 8px 0;
+}
+.table-story strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.chronicle {
+  position: relative;
+}
+.chronicle::before {
+  content: "";
+  position: absolute;
+  left: 24px;
+  top: 8px;
+  bottom: 8px;
+  border-left: var(--mb-hairline);
+  z-index: -1;
+}
+.chronicle p {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin: 12px 0;
+  font-size: 16px;
+}
+.chronicle b {
+  flex: none;
+  white-space: nowrap;
+  background: var(--mb-canvas);
+  padding: 5px;
+  font: 500 16px/1.22 var(--mb-mono);
+}
+.chronicle .inserted,
+.inserted b {
+  color: var(--mb-accent-text);
+  font-weight: 600;
+}
+.gap {
+  min-width: 158px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.lock-row {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+  margin-top: 12px;
+  background: var(--mb-canvas);
+  border-top: var(--mb-hairline);
+}
+.lock-row div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.lock-row input {
+  accent-color: var(--mb-accent-text);
+  height: 20px;
+  width: 20px;
+}
+.lock-row .ink-btn {
+  width: auto;
+  min-width: 110px;
+}
+.scorecard {
+  margin: 24px 0;
+}
+.scorecard div {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 14px;
+  align-items: center;
+  min-height: 50px;
+  border-top: var(--mb-hairline);
+}
+.scorecard small {
+  color: var(--mb-muted);
+  font-size: 11px;
+}
+.scorecard span small {
+  display: block;
+}
+.scorecard b {
+  font: 500 18px var(--mb-mono);
+}
+.table-error {
+  padding: 12px 0;
+  color: var(--mb-accent-text);
+}
+@media (max-width: 600px) {
+  .almanac-mast h1 {
+    font-size: 17vw;
+  }
+  .almanac-mast p em {
+    display: block;
+  }
+  .almanac-mast .chrono-dial {
+    width: 27vw;
+  }
+  .index-entry {
+    grid-template-columns: 22px 1fr auto;
+    gap: 6px;
+    padding: 17px 0;
+  }
+  .index-entry strong {
+    font-size: 36px;
+  }
+  .index-entry small {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .index-entry > span:last-child {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .index-entry span span {
+    font-size: 15px;
+  }
+  .folio-rule,
+  .folio-meta,
+  .index-entry small {
+    font-size: 11px;
+  }
+  .table-cover {
+    padding-top: 30px;
+  }
+  .table-cover h1 {
+    font-size: 12vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.almanac, .table-page) :is(button, a) {
+    transition: none;
+  }
+  :where(.almanac, .table-page) :is(button, a):active {
+    transform: none;
+  }
+}

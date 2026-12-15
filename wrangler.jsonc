@@ -9,6 +9,8 @@
   "preview_urls": false,
   "send_metrics": false,
   "observability": { "enabled": true },
+  "migrations": [{ "tag": "table-v1", "new_sqlite_classes": ["ChrondleTable"] }],
+  "durable_objects": { "bindings": [{ "name": "CHRONDLE_TABLE", "class_name": "ChrondleTable" }] },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS",
@@ -20,6 +22,7 @@
       "workers_dev": false,
       "preview_urls": false,
       "routes": [{ "pattern": "chrondle-preview.mistystep.io", "custom_domain": true }],
+      "durable_objects": { "bindings": [{ "name": "CHRONDLE_TABLE", "class_name": "ChrondleTable" }] },
       "vars": {
         "NEXT_PUBLIC_CONVEX_URL": "https://chrondle-backend-preview.mistystep.io",
         "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_aGVhbHRoeS1kb2UtMjMuY2xlcmsuYWNjb3VudHMuZGV2JA",
@@ -33,6 +36,7 @@
       // Backends intentionally match the live Caddy origin (prod Convex
       // deployment + prod-scoped Clerk keys): staging proves the
       // new web runtime against the real contracts.
+      "durable_objects": { "bindings": [{ "name": "CHRONDLE_TABLE", "class_name": "ChrondleTable" }] },
       "vars": {
         "NEXT_PUBLIC_CONVEX_URL": "https://fleet-goldfish-183.convex.cloud",
         "NEXT_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
@@ -48,6 +52,7 @@
         { "pattern": "chrondle.app", "custom_domain": true },
         { "pattern": "www.chrondle.app", "custom_domain": true },
       ],
+      "durable_objects": { "bindings": [{ "name": "CHRONDLE_TABLE", "class_name": "ChrondleTable" }] },
       "vars": {
         "NEXT_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
       },

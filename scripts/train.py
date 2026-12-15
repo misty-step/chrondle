@@ -119,6 +119,9 @@ def stage(source, target, config, public):
                     rules=[{"type": "CompiledWasm", "globs": ["**/*.wasm"], "fallthrough": True}],
                     send_metrics=False, assets={**config["assets"], "directory": "assets"},
                     vars={**config.get("vars", {}), "NEXT_PUBLIC_CONVEX_URL": public["NEXT_PUBLIC_CONVEX_URL"]})
+    for key in ("durable_objects", "migrations"):
+        if key in config:
+            expected[key] = config[key]
     if packaged != expected or not re.fullmatch(r"worker/[\w.-]+\.m?js", packaged["main"]):
         raise RuntimeError("Artifact config differs from trusted source contract")
     if any(p.parts[0] not in ("worker", "assets", "wrangler.json") for p in map(Path, hashes(source))):
