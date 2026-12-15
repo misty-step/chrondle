@@ -69,4 +69,5 @@ export class ChrondleTable extends DurableObject {
   }
 }
 
-export default { fetch: tableRequest };
+const service = { fetch: tableRequest };
+export default service;
