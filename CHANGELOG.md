@@ -2,6 +2,12 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+# [1.22.0](https://github.com/misty-step/chrondle/compare/v1.21.0...v1.22.0) (2026-12-15)
+
+### Features
+
+- illustrate daily events once and reuse their prints at Table ([#411](https://github.com/misty-step/chrondle/issues/411)) ([e0dd39a](https://github.com/misty-step/chrondle/commit/e0dd39ad0ff3bb091c7ba9126e9c05930f184007))
+
 # [1.21.0](https://github.com/misty-step/chrondle/compare/v1.20.0...v1.21.0) (2026-12-15)
 
 ### Features
