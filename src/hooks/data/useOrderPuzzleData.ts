@@ -15,6 +15,7 @@ interface ConvexOrderEvent {
 
 interface ConvexOrderPuzzle {
   _id: string;
+  id?: Id<"orderPuzzles">;
   date: string;
   puzzleNumber: number;
   events: ConvexOrderEvent[];
@@ -140,7 +141,7 @@ export function useOrderPuzzleData(
 
 function normalizePuzzle(convexPuzzle: ConvexOrderPuzzle): OrderPuzzle {
   return {
-    id: convexPuzzle._id as Id<"orderPuzzles">,
+    id: convexPuzzle.id ?? (convexPuzzle._id as Id<"orderPuzzles">),
     date: convexPuzzle.date,
     puzzleNumber: convexPuzzle.puzzleNumber,
     events: convexPuzzle.events.map((event) => ({

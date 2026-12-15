@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { draftKey } from "@/lib/edition";
+import { arrangements, type Placement } from "@/lib/order/placements";
 import { useAuthState } from "@/hooks/data/useAuthState";
 import { useOrderPuzzleData } from "@/hooks/data/useOrderPuzzleData";
 import { useOrderProgress } from "@/hooks/data/useOrderProgress";
@@ -27,6 +29,8 @@ import type { Toast } from "@/hooks/use-toast";
 interface UseOrderGameReturn {
   /** Current game state (loading, ready, completed, error) */
   gameState: OrderGameState;
+  draftId: string;
+  finish: (moves: Placement[]) => Promise<boolean>;
   /** Move an event from one position to another */
   reorderEvents: (fromIndex: number, toIndex: number) => void;
   /** Submit current ordering as an attempt; returns the attempt with feedback */
@@ -128,16 +132,6 @@ export function useOrderGame(
       allAttempts: OrderAttempt[],
       score: AttemptScore,
     ): Promise<[boolean, null] | [null, MutationError]> => {
-      // DEBUG: Log submission context
-      logger.info("[persistToServer] Starting submission", {
-        isAuthenticated: auth.isAuthenticated,
-        userId: auth.userId,
-        puzzleId: puzzle.puzzle?.id,
-        attemptCount: allAttempts.length,
-        finalOrdering: finalAttempt.ordering,
-        feedback: finalAttempt.feedback,
-      });
-
       const authCheck = checkSubmissionAuth(
         {
           isAuthenticated: auth.isAuthenticated,
@@ -224,6 +218,35 @@ export function useOrderGame(
   // Submit Attempt
   // =========================================================================
 
+  const draftId = draftKey("order", puzzle.puzzle?.id ?? "loading", auth.userId);
+  const saving = useRef(false);
+  const finish = useCallback(
+    async (moves: Placement[]) => {
+      if (gameState.status !== "ready" || saving.current || gameState.attempts.length) return false;
+      saving.current = true;
+      setIsSubmitting(true);
+      setLastError(null);
+      try {
+        const history = arrangements(gameState.puzzle.events, moves);
+        const [saved, error] = await persistToServer(
+          history[history.length - 1],
+          history,
+          calculateAttemptScore(history),
+        );
+        if (!saved) {
+          setLastError(error);
+          return false;
+        }
+        session.finishTimeline(history);
+        return true;
+      } finally {
+        saving.current = false;
+        setIsSubmitting(false);
+      }
+    },
+    [gameState, persistToServer, session],
+  );
+
   const clearError = useCallback(() => {
     setLastError(null);
   }, []);
@@ -291,12 +314,14 @@ export function useOrderGame(
   return useMemo(
     () => ({
       gameState,
+      finish,
+      draftId,
       reorderEvents,
       submitAttempt,
       isSubmitting,
       lastError,
       clearError,
     }),
-    [gameState, reorderEvents, submitAttempt, isSubmitting, lastError, clearError],
+    [gameState, finish, draftId, reorderEvents, submitAttempt, isSubmitting, lastError, clearError],
   );
 }

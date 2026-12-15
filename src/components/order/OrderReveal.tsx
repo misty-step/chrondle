@@ -7,10 +7,13 @@ import { ANIMATION_DURATIONS, msToSeconds } from "@/lib/animationConstants";
 import { ReturnTomorrowCard } from "@/components/game/ReturnTomorrowCard";
 import { TimelineReveal } from "@/components/order/TimelineReveal";
 import { useCountdown } from "@/hooks/useCountdown";
-import type { AttemptScore, OrderEvent } from "@/types/orderGameState";
+import { placementResult } from "@/lib/order/placements";
+import { PlacementResult } from "./PlacementResult";
+import type { AttemptScore, OrderEvent, OrderAttempt } from "@/types/orderGameState";
 
 interface OrderRevealProps {
   score: AttemptScore;
+  attempts?: OrderAttempt[];
   puzzleNumber: number;
   onShare?: () => void;
   /** Whether this is an archive puzzle (hides countdown) */
@@ -52,7 +55,21 @@ function getArchivalDisplay(attempts: number): {
   };
 }
 
-export function OrderReveal({
+export function OrderReveal(props: OrderRevealProps) {
+  const result = props.attempts && props.events && placementResult(props.events, props.attempts);
+  if (result && props.events)
+    return (
+      <PlacementResult
+        result={result}
+        events={props.events}
+        puzzleNumber={props.puzzleNumber}
+        isArchive={props.isArchive}
+      />
+    );
+  return <ArrangementResult {...props} />;
+}
+
+function ArrangementResult({
   score,
   puzzleNumber,
   onShare,

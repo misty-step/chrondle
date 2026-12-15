@@ -19,6 +19,7 @@ import { logger } from "@/lib/logger";
 import { buildShareHeader, buildShareText, CHRONDLE_URL } from "./format";
 
 export interface ClassicShareOptions {
+  edition?: "daily" | "archive";
   missDistance?: number | null;
   missDirection?: "earlier" | "later" | null;
 }
@@ -80,6 +81,17 @@ export function generateClassicShareText(
     const primaryRange = getPrimaryRange(ranges);
     if (!primaryRange) {
       return "Chrondle share text generation failed";
+    }
+
+    if (options.edition && puzzleNumber) {
+      const path = options.edition === "archive" ? "/archive/puzzle/" + puzzleNumber : "/classic";
+      const count = Math.min(6, Math.max(1, 1 + (primaryRange.hintsUsed ?? 0)));
+      const marks = "▪️".repeat(count - 1) + (hasWon ? "🟩" : "🟥") + "⬜".repeat(6 - count);
+      return [
+        buildShareHeader("Classic", puzzleNumber),
+        marks + " " + totalScore + "/100",
+        CHRONDLE_URL + path,
+      ].join("\n");
     }
 
     const funnelLine = `🔻 ${ranges.map(widthOf).join(" → ")}y`;

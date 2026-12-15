@@ -3,7 +3,9 @@
 import { useState, useEffect, useRef, useCallback, Fragment, type FormEvent } from "react";
 import Link from "next/link";
 import type { Command, TableView } from "@/table/game";
-import { Chronometer } from "@/components/Chronometer";
+import { useClientSnapshot } from "@/hooks/useClientSnapshot";
+import { AppHeader } from "@/components/AppHeader";
+import { playSound } from "@/lib/sound/soundEngine";
 
 const key = (code: string) => "chrondle.table." + code;
 const invite = (code: string) => "/table?room=" + code;
@@ -17,17 +19,21 @@ function gapLabel(room: TableView, i: number) {
 
 export function Table({ initialCode }: { initialCode: string }) {
   const [code, setCode] = useState(initialCode);
+  const [joining, setJoining] = useState(Boolean(initialCode));
   const [name, setName] = useState("");
   const [room, setRoom] = useState<TableView>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [offline, setOffline] = useState(false);
   const [link, setLink] = useState("");
+  const activeRequest = useRef(false);
   const request = useRef(0);
   const token = useRef("");
   const send = useCallback(async (target: string, cmd: Omit<Command, "token">) => {
-    const id = ++request.current;
     const sync = cmd.action === "sync";
+    if (activeRequest.current) return;
+    activeRequest.current = !sync;
+    const id = ++request.current;
     if (!sync) {
       setBusy(true);
       setError("");
@@ -43,7 +49,7 @@ export function Table({ initialCode }: { initialCode: string }) {
       if (id !== request.current) return;
       setOffline(false);
       if (!res.ok) {
-        if (sync && res.status === 409) {
+        if ((sync || cmd.action === "join") && res.status === 409) {
           sessionStorage.removeItem(key(target));
           setRoom(undefined);
         }
@@ -52,6 +58,7 @@ export function Table({ initialCode }: { initialCode: string }) {
       }
       if (!sync) {
         sessionStorage.setItem(key(data.code), token.current);
+        sessionStorage.setItem("chrondle.lastTable", data.code);
         window.history.replaceState(null, "", invite(data.code));
         setCode(data.code);
       }
@@ -62,7 +69,10 @@ export function Table({ initialCode }: { initialCode: string }) {
         else setError("Couldn’t connect. Check your connection and try again.");
       }
     } finally {
-      if (id === request.current) setBusy(false);
+      if (id === request.current) {
+        activeRequest.current = false;
+        setBusy(false);
+      }
     }
   }, []);
 
@@ -95,14 +105,18 @@ export function Table({ initialCode }: { initialCode: string }) {
 
   function enter(e: FormEvent) {
     e.preventDefault();
-    token.current = crypto.randomUUID().replaceAll("-", "");
-    void send(code, { action: code ? "join" : "create", name });
+    playSound("lock");
+    const target = joining ? code : "";
+    token.current =
+      (target && sessionStorage.getItem(key(target))) || crypto.randomUUID().replaceAll("-", "");
+    void send(target, { action: target ? "join" : "create", name });
   }
   async function copy() {
     if (!room) return;
     const url = window.location.origin + invite(room.code);
     try {
       await navigator.clipboard.writeText(url);
+      playSound("chime");
       setLink("Copied");
     } catch {
       setLink(url);
@@ -110,89 +124,151 @@ export function Table({ initialCode }: { initialCode: string }) {
   }
 
   return (
-    <main className="table-page">
-      <header className="folio-rule">
-        <Link href="/?all=1">← Chrondle</Link>
-        {room ? <a href="/table">Leave table</a> : <span>Powered by Parlor</span>}
-      </header>
-      {error && (
-        <p className="table-error" role="alert">
-          {error}
-        </p>
-      )}
-      {offline && <p role="status">Reconnecting…</p>}
-      {!room ? (
-        <section className="table-start">
-          <div className="table-cover">
-            <Chronometer />
-            <p className="folio-meta">2–12 players · Five stories</p>
-            <h1>
-              Chrondle <em>Table</em>
-            </h1>
-            <p>
-              Build a timeline with friends. Pick where each story belongs before the year is
-              revealed.
-            </p>
+    <>
+      <AppHeader mode="table" />
+      <main className="table-page together">
+        {room && (
+          <div className="table-utility">
+            <span className="imprint">Parlor · Private room</span>
+            <a href="/table">Leave table ↗</a>
           </div>
-          <form onSubmit={enter} className="table-enter">
-            <div>
-              <label htmlFor="table-name">Your name</label>
-              <input
-                id="table-name"
-                required
-                maxLength={24}
-                autoComplete="off"
-                placeholder="A nickname"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
+        )}
+        {error && (
+          <p className="table-error" role="alert">
+            {error}
+          </p>
+        )}
+        {offline && <p role="status">Reconnecting…</p>}
+        {!room ? (
+          <section className="spread table-start">
+            <div className="reading">
+              <div className="print vignette" aria-hidden="true" />
+              <p className="imprint">Parlor · 2–12 players · Five stories</p>
+              <h1 className="question">
+                Chrondle <em>Table</em>
+              </h1>
+              <p className="directions">
+                Everyone plays on their own phone. Find a story’s place in time, then see where your
+                friends put it.
+              </p>
+              <p className="directions">
+                Race for the most points or pool your bets to win together. No accounts needed.
+              </p>
             </div>
-            <div>
-              <label htmlFor="table-code">Room code</label>
-              <span id="host-hint">Leave blank to host</span>
-              <input
-                id="table-code"
-                aria-describedby="host-hint"
-                maxLength={4}
-                minLength={4}
-                autoComplete="off"
-                autoCapitalize="characters"
-                placeholder="ABCD"
-                value={code}
-                onChange={(e) => setCode(e.target.value.trim().toUpperCase())}
-              />
-            </div>
-            <button className="ink-btn" disabled={busy}>
-              {code ? "Join table" : "Create table"} →
-            </button>
-          </form>
-        </section>
-      ) : (
-        <>
-          <div className="table-bar">
-            <span>
-              Table <b>{room.code}</b>
-            </span>
-            {room.phase === "lobby" ? (
-              <button className="press" onClick={copy}>
-                {link === "Copied" ? "Link copied" : "Copy invite"}
+            <form onSubmit={enter} className="table-enter instrument">
+              <div className="switch">
+                <button
+                  type="button"
+                  aria-pressed={!joining}
+                  onClick={() => {
+                    setJoining(false);
+                    setError("");
+                    playSound("toggle");
+                  }}
+                >
+                  Host
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={joining}
+                  onClick={() => {
+                    setJoining(true);
+                    setError("");
+                    playSound("toggle");
+                  }}
+                >
+                  Join
+                </button>
+              </div>
+              <div>
+                <label htmlFor="table-name">Your name</label>
+                <input
+                  id="table-name"
+                  required
+                  maxLength={24}
+                  autoComplete="off"
+                  placeholder="A nickname"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+              {joining && (
+                <div>
+                  <label htmlFor="table-code">Room code</label>
+                  <input
+                    id="table-code"
+                    required
+                    maxLength={4}
+                    minLength={4}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    placeholder="ABCD"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.trim().toUpperCase())}
+                  />
+                </div>
+              )}
+              <button className="ink-btn" disabled={busy}>
+                {joining ? "Join table" : "Create table"} →
               </button>
-            ) : (
-              <span>Story {room.round} / 5</span>
-            )}
-          </div>
-          {room.phase === "lobby" && link.startsWith("http") && <p>{link}</p>}
-          <Round
-            key={room.cycle + "-" + room.round}
-            room={room}
-            busy={busy}
-            act={(options) =>
-              void send(room.code, { ...options, cycle: room.cycle, round: room.round })
-            }
-          />
-        </>
-      )}
-    </main>
+              {!initialCode && <ResumeSeat />}
+            </form>
+          </section>
+        ) : (
+          <>
+            <div className="table-bar">
+              <span>
+                Table <b>{room.code}</b>
+              </span>
+              {room.phase === "lobby" ? (
+                <button className="press" onClick={copy}>
+                  {link === "Copied" ? "Link copied" : "Copy invite"}
+                </button>
+              ) : (
+                <span>Story {room.round} / 5</span>
+              )}
+            </div>
+            {room.phase === "lobby" && link.startsWith("http") && <p>{link}</p>}
+            <Round
+              key={room.cycle + "-" + room.round}
+              room={room}
+              busy={busy}
+              act={(options) =>
+                void send(room.code, { ...options, cycle: room.cycle, round: room.round })
+              }
+            />
+          </>
+        )}
+      </main>
+    </>
+  );
+}
+
+function ResumeSeat() {
+  const last = useClientSnapshot(
+    () => {
+      const code = sessionStorage.getItem("chrondle.lastTable");
+      return code && sessionStorage.getItem(key(code)) ? code : "";
+    },
+    () => "",
+  );
+  return last ? <a href={invite(last)}>Return to table {last} →</a> : null;
+}
+
+function Clock({ room }: { room: TableView }) {
+  const [ms, set] = useState(room.remaining);
+  useEffect(() => {
+    const deadline = Date.now() + room.remaining;
+    const update = () => set(Math.max(0, deadline - Date.now()));
+    update();
+    const timer = window.setInterval(update, 200);
+    return () => clearInterval(timer);
+  }, [room.remaining]);
+  return (
+    <div className="table-clock" data-urgent={ms < 10000}>
+      <progress aria-label="Time remaining" max={room.duration || 45000} value={ms} />
+      <strong>{Math.ceil(ms / 1000)}s</strong>
+    </div>
   );
 }
 
@@ -205,6 +281,7 @@ function Round({
   busy: boolean;
   act: (cmd: Omit<Command, "token">) => void;
 }) {
+  const [rules, setRules] = useState<"race" | "team">(room.rules ?? "race");
   const [slot, setSlot] = useState<number | null>(null);
   const [double, setDouble] = useState(false);
   const { players, phase, host, timeline } = room;
@@ -218,30 +295,52 @@ function Round({
   const winners = roster.filter((p) => p.score === roster[0].score);
   const present = players.filter((p) => p.present).length;
   const selected = room.pick?.slot ?? slot;
+  const team = room.rules === "team";
+  const total = roster.reduce((n, p) => n + p.score, 0);
+  const goal = roster.length * 3;
+  const mine = players.find((p) => p.me);
+  const delta = mine?.delta ?? 0;
+  const wasPicking = useRef(picking);
+  useEffect(() => {
+    if (wasPicking.current && !picking) playSound(delta > 0 ? "chime" : "miss");
+    wasPicking.current = picking;
+  }, [picking, delta]);
 
   return (
     <>
       {lobby ? (
         <section className="table-cover">
-          <p className="folio-meta">Join at chrondle.app/table</p>
-          <h1>
+          <p className="imprint">Share the invite or enter the code at chrondle.app/table</p>
+          <h1 className="question">
             Gather <em>round.</em>
           </h1>
           <p>
-            Each story gives you 45 seconds. Everyone picks a gap in secret. Score one per hit. Once
-            a game, play your double for two points or lose one if you miss.
+            Pick a gap in secret. A hit earns one point. Once per game, double for two points and
+            risk losing one if you miss.
           </p>
         </section>
       ) : (
         <>
+          {team && (
+            <div className="team-total">
+              <span>
+                Together · {total} / {goal} pts
+              </span>
+              <progress max={goal} value={Math.max(0, total)} aria-label="Team progress" />
+            </div>
+          )}
           {finished && (
-            <h1 className="result" role="status">
-              {winners.map((p) => p.name).join(" & ")}{" "}
-              <em>{winners.length > 1 ? "tie" : "wins"}!</em>
+            <h1 className="question" role="status">
+              {team
+                ? total >= goal
+                  ? "You won together!"
+                  : "Short by " + (goal - total) + (goal - total === 1 ? " point" : " points")
+                : winners.map((p) => p.name).join(" & ") +
+                  (winners.length > 1 ? " tie!" : " wins!")}
             </h1>
           )}
           <section className="table-story">
-            <p aria-live="polite" className="folio-meta">
+            <div aria-live="polite" className="folio-meta">
               {picking
                 ? room.pick
                   ? "Locked · " +
@@ -250,12 +349,30 @@ function Round({
                     players.length +
                     " ready"
                   : "Choose a gap"
-                : "Revealed · " + room.year}
-              {picking && <strong>{Math.ceil(room.remaining / 1000)}s</strong>}
-            </p>
+                : "Revealed · " + room.year + " AD"}
+              {picking && <Clock room={room} />}
+            </div>
             <h2>{room.story}</h2>
+            {!picking && (
+              <p className="verdict" role="status">
+                {mine?.playing && (
+                  <strong>
+                    {!mine.pick
+                      ? "Time ran out"
+                      : delta > 0
+                        ? "Right! +" + delta + (delta === 1 ? " pt" : " pts")
+                        : delta < 0
+                          ? "Missed double · −1 pt"
+                          : "Miss · 0 pts"}
+                  </strong>
+                )}
+                <span>
+                  {roster.filter((p) => p.delta > 0).length} of {roster.length} got it
+                </span>
+              </p>
+            )}
           </section>
-          <div className="chronicle">
+          <div className="timeline">
             {Array.from({ length: timeline.length + 1 }, (_, i) => (
               <Fragment key={i}>
                 {picking ? (
@@ -263,7 +380,10 @@ function Round({
                     className="gap"
                     disabled={busy || !!room.pick}
                     aria-pressed={selected === i}
-                    onClick={() => setSlot(i)}
+                    onClick={() => {
+                      playSound("press");
+                      setSlot(i);
+                    }}
                   >
                     {selected === i ? "✓ " : "＋ "}
                     {gapLabel(room, i)}
@@ -275,6 +395,18 @@ function Round({
                       {room.story}
                     </p>
                   )
+                )}
+                {!picking && roster.some((p) => p.pick?.slot === i) && (
+                  <div className="votes">
+                    {roster
+                      .filter((p) => p.pick?.slot === i)
+                      .map((p) => (
+                        <span key={p.seat} data-hit={p.delta > 0}>
+                          {p.name}
+                          {p.pick?.double ? " ×2" : ""}
+                        </span>
+                      ))}
+                  </div>
                 )}
                 {timeline[i] && (
                   <p>
@@ -293,7 +425,10 @@ function Round({
                   type="checkbox"
                   disabled={room.usedDouble}
                   checked={double}
-                  onChange={(e) => setDouble(e.target.checked)}
+                  onChange={(e) => {
+                    playSound("toggle");
+                    setDouble(e.target.checked);
+                  }}
                 />
                 <label htmlFor="table-double">
                   {room.usedDouble ? "Double used" : "Double · +2 / −1"}
@@ -302,7 +437,10 @@ function Round({
               <button
                 className="ink-btn"
                 disabled={busy || slot === null}
-                onClick={() => act({ action: "place", slot: slot ?? undefined, double })}
+                onClick={() => {
+                  playSound("lock");
+                  act({ action: "place", slot: slot ?? undefined, double });
+                }}
               >
                 Lock in
               </button>
@@ -352,12 +490,45 @@ function Round({
             </div>
           ))}
       </section>
+      {(lobby || finished) && host && (
+        <fieldset className="rules">
+          <legend className="imprint">Choose the rules</legend>
+          <div className="switch">
+            <button
+              aria-pressed={rules === "race"}
+              onClick={() => {
+                setRules("race");
+                playSound("toggle");
+              }}
+            >
+              Race
+            </button>
+            <button
+              aria-pressed={rules === "team"}
+              onClick={() => {
+                setRules("team");
+                playSound("toggle");
+              }}
+            >
+              Together
+            </button>
+          </div>
+          <p>
+            {rules === "team"
+              ? "60 seconds per story. Pool your points and reach three per player to win."
+              : "45 seconds per story. Highest score wins. Ties share the victory."}
+          </p>
+        </fieldset>
+      )}
       {!picking &&
         (host ? (
           <button
             className="ink-btn"
             disabled={busy || ((lobby || finished) && present < 2)}
-            onClick={() => act({ action: phase === "reveal" ? "next" : "start" })}
+            onClick={() => {
+              playSound("deal");
+              act({ action: phase === "reveal" ? "next" : "start", rules });
+            }}
           >
             {phase === "reveal"
               ? "Next story"
@@ -374,6 +545,12 @@ function Round({
             {lobby ? "start" : finished ? "deal again" : "continue"}.
           </p>
         ))}
+      {finished && (
+        <div className="continuation">
+          <Link href="/classic">Play Classic →</Link>
+          <Link href="/order">Play Order →</Link>
+        </div>
+      )}
     </>
   );
 }

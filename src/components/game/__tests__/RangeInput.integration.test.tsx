@@ -56,6 +56,7 @@ describe("RangeInput", () => {
     render(<RangeInput onCommit={onCommit} hintsUsed={2} />);
     chooseEra("Start", "BC");
     enterRange("20", "30");
+    expect(screen.getByText("50")).toBeInTheDocument();
     fireEvent.click(submit());
     await waitFor(() =>
       expect(onCommit).toHaveBeenCalledWith({ start: -20, end: 30, hintsUsed: 2 }),

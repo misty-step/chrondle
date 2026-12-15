@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getConvexClient } from "@/lib/convexServer";
 import { ArchiveErrorBoundary } from "@/components/ArchiveErrorBoundary";
-import { ClassicArchivePuzzleClient } from "@/components/classic/ClassicArchivePuzzleClient";
+import { ClassicEntry } from "@/components/archive/ArchiveEntry";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -24,7 +24,7 @@ export default async function ArchiveClassicPuzzlePage(props: PageProps) {
 
   return (
     <ArchiveErrorBoundary>
-      <ClassicArchivePuzzleClient puzzleNumber={puzzleNumber} />
+      <ClassicEntry puzzleNumber={puzzleNumber} />
     </ArchiveErrorBoundary>
   );
 }

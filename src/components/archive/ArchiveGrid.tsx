@@ -11,13 +11,17 @@
  */
 
 import Link from "next/link";
-import { Card } from "@/components/kit/Card";
-import { Check } from "@/components/kit/icons";
+import { readLocalGameState } from "@/lib/gameDataStore";
+import { readSession } from "@/hooks/lib/orderSessionHelpers";
+import type { Id } from "convex/_generated/dataModel";
+import { draftKey, readDraft } from "@/lib/edition";
+import { useState } from "react";
 import { getLocalDateString } from "@/lib/time/dailyDate";
 import { formatDate } from "@/lib/displayFormatting";
 import { useClientSnapshot } from "@/hooks/useClientSnapshot";
 
 interface PuzzleData {
+  id?: string;
   puzzleNumber: number;
   date?: string;
   firstHint: string;
@@ -25,6 +29,7 @@ interface PuzzleData {
 }
 
 interface ArchiveGridProps {
+  guest?: boolean;
   puzzles: PuzzleData[];
   /** Base path for puzzle links. Default: "/archive/puzzle" for Classic */
   linkPrefix?: string;
@@ -34,16 +39,18 @@ interface ArchiveGridProps {
 
 export function ArchiveGrid({
   puzzles,
+  guest = false,
   linkPrefix = "/archive/puzzle",
   mode = "classic",
 }: ArchiveGridProps) {
+  const [unplayed, filter] = useState(false);
   const localDate = useClientSnapshot(getLocalDateString, () => "");
   const visiblePuzzles =
     localDate === ""
       ? null
       : puzzles.filter((p) => {
           if (!p.date) return true;
-          return p.date <= localDate;
+          return p.date < localDate;
         });
 
   // Gate rendering until client-side filtering is complete
@@ -51,56 +58,50 @@ export function ArchiveGrid({
     return null;
   }
 
-  const accentBg = mode === "order" ? "bg-order-accent" : "bg-classic-accent";
-  const accentText = mode === "order" ? "text-order-accent" : "text-classic-accent";
-  const accentBorder = mode === "order" ? "border-l-order-accent" : "border-l-classic-accent";
-  const accentBorderFaded =
-    mode === "order" ? "border-l-order-accent/80" : "border-l-classic-accent/80";
-  const completedTint = mode === "order" ? "bg-order-accent/5" : "bg-classic-accent/5";
-
+  const rows = visiblePuzzles.map((puzzle) => {
+    if (!guest || !puzzle.id) return { ...puzzle, started: false };
+    const key = draftKey(mode, puzzle.id, null);
+    const done =
+      mode === "order"
+        ? readSession(puzzle.id as Id<"orderPuzzles">, [])?.completedAt != null
+        : readLocalGameState(puzzle.id)?.isComplete;
+    return {
+      ...puzzle,
+      isCompleted: Boolean(done),
+      started: Boolean(readDraft(key) || readDraft(key + ".clues")),
+    };
+  });
+  const editions = unplayed ? rows.filter((p) => !p.isCompleted) : rows;
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-      {visiblePuzzles.map((puzzle) => {
-        const href = `${linkPrefix}/${puzzle.puzzleNumber}`;
-
-        return (
-          <Link key={puzzle.puzzleNumber} href={href}>
-            <Card
-              className={`border-border bg-surface-elevated shadow-elevation-1 hover:shadow-elevation-2 h-36 cursor-pointer overflow-hidden border-l-[3px] p-3 transition-all duration-150 hover:translate-y-[-2px] sm:h-[10rem] sm:p-4 ${
-                puzzle.isCompleted ? `${accentBorder} ${completedTint}` : accentBorderFaded
-              }`}
-            >
-              <div className="flex h-full flex-col gap-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`inline-flex size-6 items-center justify-center rounded ${accentBg} text-xs font-bold text-white`}
-                    >
-                      {puzzle.puzzleNumber}
-                    </span>
-                    {puzzle.date && (
-                      <span className="text-muted-foreground/80 font-mono text-xs">
-                        {formatDate(puzzle.date)}
-                      </span>
-                    )}
-                  </div>
-                  {puzzle.isCompleted ? (
-                    <span className="bg-feedback-success flex size-5 items-center justify-center rounded-full text-white">
-                      <Check className="size-3" />
-                    </span>
-                  ) : null}
-                </div>
-
-                <p className="text-foreground font-event flex-1 overflow-hidden text-base italic">
-                  <span className="line-clamp-3">{puzzle.firstHint}</span>
-                </p>
-
-                <div className={`mt-auto text-xs font-medium ${accentText}`}>Play puzzle →</div>
-              </div>
-            </Card>
+    <>
+      <div className="archive-filter">
+        <input
+          id="archive-unplayed"
+          type="checkbox"
+          checked={unplayed}
+          onChange={(e) => filter(e.target.checked)}
+        />
+        <label htmlFor="archive-unplayed">Hide completed puzzles on this page</label>
+      </div>
+      <div className={"archive-list " + mode}>
+        {editions.map((puzzle) => (
+          <Link
+            key={puzzle.puzzleNumber}
+            href={linkPrefix + "/" + puzzle.puzzleNumber}
+            prefetch={false}
+          >
+            <span>
+              <b>{puzzle.puzzleNumber}</b>
+              {puzzle.date && <time dateTime={puzzle.date}>{formatDate(puzzle.date)}</time>}
+            </span>
+            <p>{puzzle.firstHint}</p>
+            <span className="imprint">
+              {puzzle.isCompleted ? "✓ Review" : puzzle.started ? "Resume →" : "Play →"}
+            </span>
           </Link>
-        );
-      })}
-    </div>
+        ))}
+        {!editions.length && unplayed && <p>You’ve finished this page.</p>}
+      </div>
+    </>
   );
 }

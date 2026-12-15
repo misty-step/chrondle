@@ -34,6 +34,17 @@ describe("Chrondle Table", () => {
     expect(() => play(locked, host, "place", { slot: 3, double: false })).toThrow();
     expect(() => play(locked, host, "place", { slot: 1, double: false, round: 0 })).toThrow();
   });
+  it("lets the host choose a new pace only between games and keeps old rooms intact", () => {
+    const race = play(lobby(), host, "start");
+    delete race.rules;
+    expect(view(race, host, 100)).toMatchObject({ rules: "race", remaining: 45000 });
+    expect(play(race, guest, "sync", { rules: "team" }, 45100).phase).toBe("reveal");
+    const team = play(lobby(), host, "start", { rules: "team" });
+    expect(play(team, guest, "sync", { rules: "race" }, 45100).phase).toBe("picking");
+    const ended = play(team, host, "sync", {}, 60100);
+    expect(ended.phase).toBe("reveal");
+    expect(view(play(ended, host, "next", {}, 60200), host, 60200).remaining).toBe(60000);
+  });
   it("enforces anonymous room boundaries and host authority", () => {
     const room = lobby();
     expect(() => play(room, guest, "start")).toThrow();

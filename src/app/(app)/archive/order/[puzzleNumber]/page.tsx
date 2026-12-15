@@ -1,44 +1,19 @@
 import { notFound } from "next/navigation";
 import { ArchiveErrorBoundary } from "@/components/ArchiveErrorBoundary";
-import { ArchiveOrderPuzzleClient } from "@/components/order/ArchiveOrderPuzzleClient";
-import { logger } from "@/lib/logger";
-import { fetchOrderPuzzleByNumber, getConvexClient } from "@/lib/convexServer";
+import { OrderEntry } from "@/components/archive/ArchiveEntry";
 
-interface ArchiveOrderPuzzlePageProps {
+export default async function ArchiveOrderPuzzlePage({
+  params,
+}: {
   params: Promise<{ puzzleNumber: string }>;
-}
-
-export default async function ArchiveOrderPuzzlePage(props: ArchiveOrderPuzzlePageProps) {
-  const params = await props.params;
-  const parsedNumber = Number(params.puzzleNumber);
-  if (!Number.isFinite(parsedNumber)) {
-    notFound();
-  }
-
-  const client = getConvexClient();
-
-  // If Convex client unavailable (missing env var), let client-side handle it
-  if (!client) {
-    logger.warn(
-      "[ArchiveOrderPuzzlePage] Convex client unavailable - missing NEXT_PUBLIC_CONVEX_URL",
-    );
-    notFound();
-  }
-
-  const convexPuzzle = await fetchOrderPuzzleByNumber(client, parsedNumber);
-
-  if (!convexPuzzle) {
-    logger.warn("[ArchiveOrderPuzzlePage] Puzzle not found", { puzzleNumber: parsedNumber });
-    notFound();
-  }
-
+}) {
+  const puzzleNumber = Number((await params).puzzleNumber);
+  if (!Number.isSafeInteger(puzzleNumber) || puzzleNumber < 1) notFound();
   return (
     <ArchiveErrorBoundary>
-      <ArchiveOrderPuzzleClient puzzleNumber={parsedNumber} initialPuzzle={convexPuzzle} />
+      <OrderEntry puzzleNumber={puzzleNumber} />
     </ArchiveErrorBoundary>
   );
 }
 
-export const metadata = {
-  title: "Chrondle - Order Archive",
-};
+export const metadata = { title: "Chrondle - Order Archive" };

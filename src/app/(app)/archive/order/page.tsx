@@ -16,6 +16,7 @@ import { api, getConvexClient } from "@/lib/convexServer";
 import { authenticateConvexClient } from "@/lib/convexAuth";
 
 interface PuzzleCardData {
+  id?: string;
   index: number;
   puzzleNumber: number;
   date?: string;
@@ -121,6 +122,7 @@ async function OrderArchivePageContent({
 
   const paginatedData: PuzzleCardData[] = validPuzzles.map((puzzle: any) => ({
     index: (puzzle?.puzzleNumber || 1) - 1,
+    id: puzzle?._id,
     puzzleNumber: puzzle?.puzzleNumber || 0,
     date: puzzle?.date,
     firstHint: (puzzle?.events && puzzle.events[0]?.text) || "Historical event puzzle",
@@ -141,14 +143,14 @@ async function OrderArchivePageContent({
   return (
     <UserCreationHandler authState={authState}>
       <div className="bg-background flex min-h-screen flex-col">
-        <AppHeader currentStreak={0} />
+        <AppHeader isArchive mode="order" />
 
-        <main className="mx-auto w-full max-w-2xl flex-grow px-4 py-6 sm:px-6 sm:py-8">
+        <main className="archive-page mx-auto w-full max-w-4xl flex-grow px-4 py-6 sm:px-6 sm:py-8">
           <div className="mb-8">
             <h1 className="font-heading text-foreground mb-2 text-3xl font-bold text-balance sm:text-4xl">
               Order Mode Archive
             </h1>
-            <p className="text-muted-foreground text-lg">Explore and play past Order puzzles</p>
+            <p className="text-muted-foreground text-lg">Choose an edition of Order.</p>
           </div>
 
           {/* Navigation */}
@@ -212,7 +214,12 @@ async function OrderArchivePageContent({
           ) : (
             <>
               {/* Archive grid - filters by local date to hide future puzzles */}
-              <ArchiveGrid puzzles={paginatedData} linkPrefix="/archive/order" mode="order" />
+              <ArchiveGrid
+                guest={!clerkUser}
+                puzzles={paginatedData}
+                linkPrefix="/archive/order"
+                mode="order"
+              />
 
               {/* Pagination controls */}
               {totalPages > 1 && (

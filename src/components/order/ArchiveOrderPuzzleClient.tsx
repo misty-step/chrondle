@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
+import { ArchiveNav } from "@/components/archive/ArchiveNav";
 import type { OrderPuzzle, ReadyState } from "@/types/orderGameState";
 import { useOrderGame } from "@/hooks/useOrderGame";
 import { useToast } from "@/hooks/use-toast";
@@ -18,20 +18,19 @@ import { ArchiveErrorBoundary } from "@/components/ArchiveErrorBoundary";
 
 interface ArchiveOrderPuzzleClientProps {
   puzzleNumber: number;
-  initialPuzzle: OrderPuzzle;
+  last?: number;
+  initialPuzzle?: OrderPuzzle;
 }
 
 export function ArchiveOrderPuzzleClient({
   puzzleNumber,
   initialPuzzle,
+  last,
 }: ArchiveOrderPuzzleClientProps): React.ReactElement {
   const { addToast } = useToast();
   const { share, shareMethod } = useWebShare();
-  const { gameState, reorderEvents, submitAttempt, isSubmitting, lastError } = useOrderGame(
-    puzzleNumber,
-    initialPuzzle,
-    addToast,
-  );
+  const { gameState, draftId, finish, reorderEvents, submitAttempt, isSubmitting, lastError } =
+    useOrderGame(puzzleNumber, initialPuzzle, addToast);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   if (gameState.status === "loading-puzzle") {
@@ -86,17 +85,11 @@ export function ArchiveOrderPuzzleClient({
     return (
       <div className="bg-background flex min-h-screen flex-col">
         <AppHeader puzzleNumber={gameState.puzzle.puzzleNumber} isArchive={true} mode="order" />
-        <main className="flex-1 py-16">
+        <main className="flex-1 py-6">
           <LayoutContainer className="flex max-w-3xl flex-col gap-6">
-            <div className="mb-4">
-              <Link
-                href="/archive/order"
-                className="text-muted-foreground hover:text-body-primary text-sm"
-              >
-                ← Back to Order Archive
-              </Link>
-            </div>
+            <ArchiveNav order puzzleNumber={puzzleNumber} last={last} />
             <OrderReveal
+              attempts={gameState.attempts}
               score={gameState.score}
               puzzleNumber={gameState.puzzle.puzzleNumber}
               onShare={handleShare}
@@ -124,17 +117,12 @@ export function ArchiveOrderPuzzleClient({
           className="flex-1 py-6"
           style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }}
         >
-          <LayoutContainer className="flex w-full max-w-5xl flex-col gap-6">
-            <div className="mb-4">
-              <Link
-                href="/archive/order"
-                className="text-muted-foreground hover:text-body-primary text-sm"
-              >
-                ← Back to Order Archive
-              </Link>
-            </div>
+          <LayoutContainer className="flex w-full max-w-[1120px] flex-col gap-6">
+            <ArchiveNav order puzzleNumber={puzzleNumber} last={last} />
             <OrderGameBoard
               gameState={gameState as ReadyState}
+              finish={finish}
+              draftId={draftId}
               reorderEvents={reorderEvents}
               submitAttempt={submitAttempt}
               isSubmitting={isSubmitting}

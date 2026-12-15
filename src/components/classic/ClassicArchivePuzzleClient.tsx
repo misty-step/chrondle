@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import React, { useEffect, useRef, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { ArchiveNav } from "@/components/archive/ArchiveNav";
+import React, { useRef, useState } from "react";
 import { useRangeGame } from "@/hooks/useRangeGame";
 import { AppHeader } from "@/components/AppHeader";
 import { Footer } from "@/components/Footer";
@@ -12,26 +11,18 @@ import { useVictoryConfetti } from "@/hooks/useVictoryConfetti";
 import { useScreenReaderAnnouncements } from "@/hooks/useScreenReaderAnnouncements";
 import { formatYear } from "@/lib/displayFormatting";
 import { ConfettiRef } from "@/components/magicui/confetti";
-import { fetchTotalPuzzles } from "@/lib/puzzleData";
 import { ArchivePuzzleUnavailable } from "@/components/ArchivePuzzleUnavailable";
-import { logger } from "@/lib/logger";
 
 interface ClassicArchivePuzzleClientProps {
   puzzleNumber: number;
+  last?: number;
 }
 
-export function ClassicArchivePuzzleClient({ puzzleNumber }: ClassicArchivePuzzleClientProps) {
-  const router = useRouter();
+export function ClassicArchivePuzzleClient({
+  puzzleNumber,
+  last,
+}: ClassicArchivePuzzleClientProps) {
   const confettiRef = useRef<ConfettiRef>(null);
-  const [totalPuzzles, setTotalPuzzles] = useState<number | null>(null);
-
-  // Preload total count (used for prev/next bounds)
-  useEffect(() => {
-    fetchTotalPuzzles()
-      .then((count) => setTotalPuzzles(count))
-      .catch((err) => logger.error("[ClassicArchive] Failed to fetch total puzzle count", err));
-  }, []);
-
   // Use the game hook - fetches archive puzzle by number client-side
   const chrondle = useRangeGame(puzzleNumber);
   const gameState = chrondle.gameState;
@@ -56,16 +47,6 @@ export function ClassicArchivePuzzleClient({ puzzleNumber }: ClassicArchivePuzzl
     lastRangeCount: screenReaderLastRangeCount,
     setLastRangeCount: setScreenReaderLastRangeCount,
   });
-
-  const handleNavigate = useCallback(
-    (direction: "prev" | "next") => {
-      if (!totalPuzzles) return;
-      const newId = direction === "prev" ? puzzleNumber - 1 : puzzleNumber + 1;
-      if (newId < 1 || newId > totalPuzzles) return;
-      router.push(`/archive/puzzle/${newId}`);
-    },
-    [puzzleNumber, totalPuzzles, router],
-  );
 
   if (gameState.status === "error") {
     return (
@@ -94,6 +75,7 @@ export function ClassicArchivePuzzleClient({ puzzleNumber }: ClassicArchivePuzzl
   return (
     <div className="bg-background flex min-h-screen flex-col">
       <GameLayout
+        draftId={chrondle.draftId}
         gameState={{
           puzzle: { ...gameState.puzzle, year: gameState.puzzle.targetYear },
           guesses: gameState.guesses,
@@ -110,33 +92,8 @@ export function ClassicArchivePuzzleClient({ puzzleNumber }: ClassicArchivePuzzl
         isArchive={true}
         headerContent={
           <>
-            <AppHeader currentStreak={0} />
-            <div className="mx-auto max-w-2xl px-0 py-4">
-              <div className="flex items-center justify-between">
-                <Link
-                  href="/archive"
-                  className="text-muted-foreground hover:text-foreground text-sm"
-                >
-                  ← Back to Archive
-                </Link>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleNavigate("prev")}
-                    disabled={totalPuzzles ? puzzleNumber <= 1 : true}
-                    className="text-body-primary/80 hover:text-body-primary text-sm disabled:opacity-40"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    onClick={() => handleNavigate("next")}
-                    disabled={totalPuzzles ? puzzleNumber >= totalPuzzles : true}
-                    className="text-body-primary/80 hover:text-body-primary text-sm disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            </div>
+            <AppHeader isArchive puzzleNumber={puzzleNumber} />
+            <ArchiveNav puzzleNumber={puzzleNumber} last={last} />
           </>
         }
       />

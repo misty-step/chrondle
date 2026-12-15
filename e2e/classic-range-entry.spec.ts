@@ -13,10 +13,10 @@ test.describe("Classic direct range entry @happy-path", () => {
     await start.fill("1900");
     await expect(end).toHaveValue("");
     await end.fill("1949");
-    await expect(page.getByText("50 years wide")).toBeVisible();
-    await expect(page.getByText("96 pts if correct")).toBeVisible();
+    await expect(page.getByText("50 years wide", { exact: true })).toBeVisible();
+    await expect(page.getByText("96 pts if correct", { exact: true })).toBeVisible();
     await end.fill("1949x");
-    await expect(page.getByRole("button", { name: /lock in range/i })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /review range/i })).toBeDisabled();
     await expect(start).toHaveValue("1900");
   });
 
@@ -39,9 +39,14 @@ test.describe("Classic direct range entry @happy-path", () => {
     await page.getByRole("textbox", { name: "Start year" }).fill("1900");
     await page.getByRole("textbox", { name: "End year" }).fill("1949");
     await page.getByRole("textbox", { name: "End year" }).press("Enter");
-    const submit = page.getByRole("button", { name: /lock in range/i });
+    const submit = page.getByRole("button", { name: /review range/i });
     await expect(submit).toBeFocused();
     await submit.click();
+    await expect(page.getByRole("dialog")).toContainText("1900–1949 AD");
+    await page.getByRole("button", { name: /edit range/i }).click();
+    await expect(page.getByRole("textbox", { name: "End year" })).toHaveValue("1949");
+    await submit.click();
+    await page.getByRole("button", { name: /lock in range/i }).click();
     await expect(page.getByTestId("results-focus-anchor")).toBeFocused({ timeout: 10000 });
     await expect(page.getByRole("button", { name: /dismiss stamp/i })).toHaveCount(0);
   });

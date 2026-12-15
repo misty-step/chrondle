@@ -17,6 +17,7 @@ import { LoadingShell } from "@/components/LoadingShell";
 import { logger } from "@/lib/logger";
 
 interface PuzzleCardData {
+  id?: string;
   index: number;
   puzzleNumber: number;
   date?: string;
@@ -247,6 +248,7 @@ async function ArchivePageContent({ searchParams }: ArchivePageProps): Promise<R
     // Safely construct puzzle card data with fallbacks
     return {
       index: (puzzle?.puzzleNumber || 1) - 1, // 0-based index for compatibility
+      id: puzzle?._id,
       puzzleNumber: puzzle?.puzzleNumber || 0,
       date: puzzle?.date,
       firstHint: (puzzle?.events && puzzle.events[0]) || "Historical event puzzle",
@@ -270,14 +272,14 @@ async function ArchivePageContent({ searchParams }: ArchivePageProps): Promise<R
   return (
     <UserCreationHandler authState={authState}>
       <div className="bg-background flex min-h-screen flex-col">
-        <AppHeader currentStreak={0} />
+        <AppHeader isArchive mode="classic" />
 
-        <main className="mx-auto w-full max-w-2xl flex-grow px-4 py-6 sm:px-6 sm:py-8">
+        <main className="archive-page mx-auto w-full max-w-4xl flex-grow px-4 py-6 sm:px-6 sm:py-8">
           <div className="mb-8">
             <h1 className="font-heading text-foreground mb-2 text-3xl font-bold text-balance sm:text-4xl">
               Puzzle Archive
             </h1>
-            <p className="text-muted-foreground text-lg">Explore and play past Chrondle puzzles</p>
+            <p className="text-muted-foreground text-lg">Choose an edition of Classic.</p>
           </div>
 
           {/* Navigation */}
@@ -366,7 +368,7 @@ async function ArchivePageContent({ searchParams }: ArchivePageProps): Promise<R
           ) : (
             <>
               {/* Archive grid - filters by local date to hide future puzzles */}
-              <ArchiveGrid puzzles={paginatedData} />
+              <ArchiveGrid guest={!clerkUser} puzzles={paginatedData} />
 
               {/* Pagination controls */}
               {totalPages > 1 && (

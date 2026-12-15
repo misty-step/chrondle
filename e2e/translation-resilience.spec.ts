@@ -148,7 +148,7 @@ test.describe("Translated pages keep the game alive @translation", () => {
     await expectSettledRange(page);
 
     await expect(page.getByText(/something went wrong/i)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /lock in range|submit range/i })).toBeEnabled();
+    await expect(page.getByRole("button", { name: /review range|submit range/i })).toBeEnabled();
     expect(problems).toEqual([]);
   });
 
@@ -181,20 +181,11 @@ for (const viewport of [
       const problems = collectPageProblems(page);
       await openTranslatedClassic(page, baseURL!, TRANSLATION_LATENCY_MS);
 
-      await page.getByRole("combobox", { name: "Select game mode" }).click();
-      await page.getByRole("option", { name: /order/i }).click();
+      await page.getByRole("link", { name: /^order$/i }).click();
       await page.waitForURL(/\/order$/);
-
-      // The playable board, not a loading or error state: heading, at least two
-      // reorderable events and the enabled Check Order action.
-      await expect(page.getByRole("heading", { name: "Order Mode" })).toBeVisible({
-        timeout: 30000,
-      });
-      const events = page.getByRole("main").getByRole("list").first().getByRole("listitem");
-      await expect(events.nth(1)).toBeVisible();
-      expect(await events.count()).toBeGreaterThanOrEqual(2);
-      await expect(events.first().getByRole("button", { name: /move .* down/i })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Check Order" })).toBeEnabled();
+      const gaps = page.getByRole("region", { name: "Timeline" }).getByRole("button");
+      await expect(gaps).toHaveCount(2, { timeout: 30000 });
+      await expect(gaps.first()).toBeEnabled();
       await expect(page.getByText(/Preparing your Order session|Loading Order puzzle/)).toHaveCount(
         0,
       );

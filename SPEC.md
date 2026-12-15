@@ -11,11 +11,25 @@ Chrondle is a daily history puzzle: players use historical clues to guess a year
 
 Curious players can enjoy a short, fair daily challenge that builds their sense of history, with answers earned through play rather than leaked by the interface.
 
+## Daily edition and archives
+
+The cover always shows Classic, Order and Table. The two solo games follow the player's local date, with a count of today's finished games and a countdown to local midnight. The existing streak still counts Classic wins. The cover distinguishes unfinished drafts from completed games. Cross-links on each result offer the other daily game and Table.
+
+The archive lists only earlier dates. Previous and Next stay inside the archive. A direct numbered link for today offers the corresponding daily game. A future link offers the archive without opening a board. A past result can be reviewed. A filter hides completed puzzles on the current page. Unfinished choices stay on this device, keyed by game, puzzle and player. Account and subscription rules are unchanged.
+
+Sound starts off. The speaker switches on synthesized cues for contact, clue turns, locks, misses, hits and completed games. The browser remembers this preference. A theme override travels with the player across modes in the current session. Reduced motion follows the device preference.
+
+## Order
+
+A dated story anchors the timeline. Place each of the other five events into an earlier, later or intermediate gap. Each reveal shows the date and puts that event in its correct place. The player decides when to continue. Hits pay one through five points in sequence, misses pay zero, and ties in year allow either order. The receipt includes all six dates and a spoiler-free share grid.
+
+Previously submitted whole-board attempts and unfinished arrangements retain their original rules. New games store the five choices as verifiable arrangements plus the corrected timeline under the existing play contract. Reopening a result reconstructs its points from the choices. Historical scores stay intact.
+
 ## Table
 
-Home offers /table in addition to daily solo play. A Parlor room code and a guest seat on each phone connect two through twelve players. Reloading recovers that seat in the same tab. A host starts a match with the present roster. A stale host hands off to a present player. Rooms expire after six hours.
+A Parlor room code or link and one guest seat per phone connect two through twelve players. Reloading recovers that seat in the same tab. The host starts a match with the present roster. A stale host hands off to a present player. Rooms expire after six hours.
 
-Five simultaneous placements add to two dated anchors. Players get 45 seconds per story. One point for the correct gap, zero for a miss. One optional double per game scores two for a hit or loses one for a miss. A timeout scores zero. Guesses and the year stay hidden until everyone commits or time runs out. The host advances after the reveal. Tied leaders share the win. A rematch keeps the room and resets scores. Table never touches daily puzzle data, streaks, archive access or account identity.
+Five stories join two dated anchors. Race allows 45 seconds per story, and tied leaders share the win. Together allows 60 seconds and asks the room to score three points per player in total. Both award one point for the correct gap. Once per match each player can double for two on a hit or lose one on a miss. Timeouts score zero. Votes and the year stay hidden until everyone commits or time runs out. A reveal shows the split by gap and each player's score change. The host advances. A rematch keeps the room and resets the scores and doubles. Older rooms default to Race. Table never changes daily progress, streaks, archives or account identity.
 
 ## Retired Duel mode
 
@@ -149,7 +163,10 @@ Five simultaneous placements add to two dated anchors. Players get 45 seconds pe
   input cannot be committed. Deliberately locking a valid range accepts one
   classic attempt and emits `guess_submitted`; rejected commits do not. Anonymous
   play stays local; signed-in play uses authenticated persistence. While I type,
-  a live readout shows the range, its width and the points it would earn. Browser
+  a live readout shows the range, its width and the points it would earn.
+  The ruler adjusts width from the first date. Measurements skip year zero.
+  The existing scoring limit uses signed endpoints. A review step permits edits
+  until the player locks the bet. The result shows the clue and width costs. Browser
   page translation never rewrites those numbers (they are `translate="no"`), never
   leaves them stale after fast typing, and never crashes the game.
 - US-004: After an accepted commit I see the result, score and earned answer,

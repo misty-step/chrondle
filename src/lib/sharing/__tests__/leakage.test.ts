@@ -108,6 +108,17 @@ describe("share text spoiler-safety (no year/era/derivable-hint leakage)", () =>
     });
   });
 
+  it("shares a spoiler-free daily or archive ticket with a direct path", () => {
+    for (const edition of ["daily", "archive"] as const) {
+      const text = generateClassicShareText([range(1776, 1776, 2)], 70, true, 123, { edition });
+      expect(text.split("\n")).toEqual([
+        "Chrondle Classic #123",
+        "▪️▪️🟩⬜⬜⬜ 70/100",
+        "https://chrondle.app" + (edition === "daily" ? "/classic" : "/archive/puzzle/123"),
+      ]);
+      assertNoForbiddenYears(text);
+    }
+  });
   describe("order", () => {
     it("win: attempt grid carries no year information", () => {
       const text = generateOrderShareText({

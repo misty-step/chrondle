@@ -45,13 +45,13 @@ describe("ArchiveGrid", () => {
       expect(screen.queryByText("135")).not.toBeInTheDocument();
     });
 
-    // Today and past puzzles should remain
-    expect(screen.getByText("134")).toBeInTheDocument();
+    // Only past puzzles should remain
+    expect(screen.queryByText("134")).not.toBeInTheDocument();
     expect(screen.getByText("133")).toBeInTheDocument();
     expect(screen.getByText("132")).toBeInTheDocument();
   });
 
-  it("shows puzzles with today's date", async () => {
+  it("keeps today in the daily games", async () => {
     mockGetLocalDateString.mockReturnValue("2025-12-24");
     render(<ArchiveGrid puzzles={basePuzzles} />);
 
@@ -59,9 +59,9 @@ describe("ArchiveGrid", () => {
       expect(screen.queryByText("135")).not.toBeInTheDocument();
     });
 
-    // Puzzle dated 2025-12-24 (today) should be visible
-    expect(screen.getByText("134")).toBeInTheDocument();
-    expect(screen.getByText("Today puzzle")).toBeInTheDocument();
+    // Today has one canonical game.
+    expect(screen.queryByText("134")).not.toBeInTheDocument();
+    expect(screen.queryByText("Today puzzle")).not.toBeInTheDocument();
   });
 
   it("shows puzzles without dates (legacy data)", async () => {
@@ -83,7 +83,7 @@ describe("ArchiveGrid", () => {
   });
 
   it("uses correct link prefix for classic mode", async () => {
-    mockGetLocalDateString.mockReturnValue("2025-12-24");
+    mockGetLocalDateString.mockReturnValue("2025-12-25");
     const puzzles = [
       { puzzleNumber: 134, date: "2025-12-24", firstHint: "Test", isCompleted: false },
     ];
@@ -95,7 +95,7 @@ describe("ArchiveGrid", () => {
   });
 
   it("uses custom link prefix for order mode", async () => {
-    mockGetLocalDateString.mockReturnValue("2025-12-24");
+    mockGetLocalDateString.mockReturnValue("2025-12-25");
     const puzzles = [
       { puzzleNumber: 134, date: "2025-12-24", firstHint: "Test", isCompleted: false },
     ];
@@ -107,7 +107,7 @@ describe("ArchiveGrid", () => {
   });
 
   it("shows completion checkmark for completed puzzles", async () => {
-    mockGetLocalDateString.mockReturnValue("2025-12-24");
+    mockGetLocalDateString.mockReturnValue("2025-12-25");
     const puzzles = [
       { puzzleNumber: 134, date: "2025-12-24", firstHint: "Completed", isCompleted: true },
       { puzzleNumber: 133, date: "2025-12-23", firstHint: "Not completed", isCompleted: false },

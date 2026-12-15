@@ -183,3 +183,13 @@ export function isAmbiguousYear(year: number): boolean {
   // Years 1-1000 could reasonably be either BC or AD in historical context
   return year >= 1 && year <= 1000;
 }
+
+/** Adjacent years 1 BC and 1 AD are one year apart. */
+export function yearDistance(a: number, b: number): number {
+  return Math.abs(a - b) - (a * b < 0 ? 1 : 0);
+}
+
+export function shiftYear(start: number, offset: number): number {
+  const raw = start + offset;
+  return start < 0 && raw >= 0 ? raw + 1 : start > 0 && raw <= 0 ? raw - 1 : raw;
+}

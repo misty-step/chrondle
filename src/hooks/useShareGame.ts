@@ -8,6 +8,7 @@ import type { RangeGuess } from "@/types/range";
 export type ShareStatus = "idle" | "success" | "error";
 
 interface UseShareGameOptions {
+  edition?: "daily" | "archive";
   onSuccess?: () => void;
   onError?: () => void;
   missDistance?: number | null;
@@ -28,6 +29,7 @@ export function useShareGame(
   const shareText = generateClassicShareText(ranges, totalScore, hasWon, puzzleNumber, {
     missDistance,
     missDirection,
+    ...(options?.edition && { edition: options.edition }),
   });
 
   // Reset status after delay

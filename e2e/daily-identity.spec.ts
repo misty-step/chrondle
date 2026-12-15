@@ -94,3 +94,36 @@ test.describe("Daily identity @daily-identity", () => {
     expect(headerNumber).toBe(galleryNumber);
   });
 });
+
+test.describe("Past editions", () => {
+  test.use({ timezoneId: "America/Los_Angeles" });
+  for (const mode of ["Classic", "Order"] as const) {
+    test(mode + " only offers local past dates as archives @daily-identity", async ({ page }) => {
+      await page.clock.setFixedTime(frozenEveningInLA().instant);
+      await page.goto("/");
+      const today = await readGalleryPuzzleNumber(page, mode);
+      const index = mode === "Classic" ? "/archive" : "/archive/order";
+      const base = mode === "Classic" ? "/archive/puzzle/" : "/archive/order/";
+      await page.goto(index);
+      await expect(page.locator(".archive-list a").first()).toHaveAttribute(
+        "href",
+        base + (today - 1),
+        { timeout: 15000 },
+      );
+      await page.locator(".archive-list a").first().click();
+      await expect(page.getByRole("navigation", { name: "Archive puzzles" })).toBeVisible({
+        timeout: 15000,
+      });
+      await expect(page.getByRole("link", { name: "Next", exact: true })).toHaveCount(0);
+      await page.goto(base + today);
+      await expect(page.getByRole("heading", { name: "This is today’s puzzle" })).toBeVisible({
+        timeout: 15000,
+      });
+      await page.goto(base + (today + 1));
+      await expect(page.getByRole("heading", { name: "Outside the archive" })).toBeVisible({
+        timeout: 15000,
+      });
+      await expect(page.locator(".gap, .instrument")).toHaveCount(0);
+    });
+  }
+});

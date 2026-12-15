@@ -1,5 +1,6 @@
 "use client";
 
+import { draftKey } from "@/lib/edition";
 import { useMemo, useEffect, useRef, useDeferredValue } from "react";
 import { usePuzzleData } from "@/hooks/data/usePuzzleData";
 import { useAuthState } from "@/hooks/data/useAuthState";
@@ -18,6 +19,7 @@ import { logger } from "@/lib/logger";
  */
 export interface UseRangeGameReturn extends UseGameActionsReturn {
   gameState: GameState;
+  draftId?: string;
 }
 
 /**
@@ -166,8 +168,12 @@ export function useRangeGame(puzzleNumber?: number): UseRangeGameReturn {
     () => ({
       gameState,
       ...actions,
+      draftId:
+        puzzle.puzzle && !auth.isLoading
+          ? draftKey("classic", puzzle.puzzle.id, auth.userId)
+          : undefined,
     }),
-    [gameState, actions],
+    [gameState, actions, puzzle.puzzle, auth.isLoading, auth.userId],
   );
 }
 
