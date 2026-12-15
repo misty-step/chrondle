@@ -1,4 +1,3 @@
-import { printId } from "../lib/storyArt";
 import {
   MAX_SEATS,
   classifyPresence,
@@ -45,6 +44,16 @@ export function draw(previous: EventCard[], events: readonly EventCard[]) {
   // One random event per year, then deal distinct years. Never mutate a shared
   // pool or reserve inventory that belongs to a future daily puzzle.
   const skip = new Set(previous.map((card) => card.year));
+  // While the illustrated collection is young, keep every fresh year and
+  // allow only as many repeats as needed to make a rematch playable.
+  const fresh = new Set(events.filter((c) => c.year && !skip.has(c.year)).map((c) => c.year));
+  let needed = 7 - fresh.size;
+  if (needed > 0) {
+    const available = [...skip].filter((y) => events.some((c) => c.year === y));
+    while (needed-- > 0 && available.length) {
+      skip.delete(available.splice(Math.floor(Math.random() * available.length), 1)[0]);
+    }
+  }
   const years = new Map<number, EventCard[]>();
   for (const card of events) {
     if (!card.year || skip.has(card.year)) continue;
@@ -224,8 +233,8 @@ export function view(room: Room, token: string, now: number) {
     phase: room.phase,
     remaining: Math.max(0, room.closes - now),
     story: current?.story,
-    print: current ? printId(current.year, current.story) : undefined,
-    timeline: timeline(room).map(({ year, story }) => ({ year, story })),
+    print: current?.print,
+    timeline: timeline(room).map(({ year, story, print }) => ({ year, story, print })),
     year: reveal ? current.year : null,
     correct,
     host: room.host === token,

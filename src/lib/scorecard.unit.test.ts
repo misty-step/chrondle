@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { cardContent, classicCard } from "./scorecard";
-import { editionKey, illustration, printId } from "./storyArt";
+import { editionKey, illustration } from "./storyArt";
 
 describe("Share receipts", () => {
   it("keeps all fifteen clue counts without sharing the solution", () => {
@@ -32,11 +32,13 @@ describe("Event illustrations", () => {
   it("reuses only an exact, registered print and never draws a fallback", () => {
     const story = "The expedition leaves port.";
     const id = "e046684ba29825293da5";
-    const index = { [editionKey(1910, story)]: id };
-    expect(printId(1910, " " + story, index)).toBe(id);
-    expect(illustration(id)).toBe('url("/events/e046684ba29825293da5.webp")');
-    expect(illustration(printId(1911, story, index))).toBeUndefined();
-    expect(illustration(printId(1910, "A second expedition leaves port.", index))).toBeUndefined();
+    const index: Record<string, string> = { [editionKey(1910, story)]: id };
+    expect(index[editionKey(1910, " " + story)]).toBe(id);
+    expect(illustration(id)).toBe('url("/api/prints/e046684ba29825293da5")');
+    expect(illustration(index[editionKey(1911, story)])).toBeUndefined();
+    expect(
+      illustration(index[editionKey(1910, "A second expedition leaves port.")]),
+    ).toBeUndefined();
     expect(illustration("data:image/svg+xml")).toBeUndefined();
   });
 });

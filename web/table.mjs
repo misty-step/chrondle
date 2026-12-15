@@ -52,7 +52,7 @@ export class ChrondleTable extends DurableObject {
       const prior = await this.ctx.storage.get("room");
       if (prior && prior.host === input.token && ["lobby", "finished"].includes(prior.phase)) {
         try {
-          cards = await library(this.env.LIBRARY_ORIGIN, Date.now());
+          cards = await library(this.env, Date.now());
         } catch {
           return { error: "The library is unavailable. Your table is saved. Try again." };
         }
@@ -83,5 +83,32 @@ export class ChrondleTable extends DurableObject {
   }
 }
 
-const service = { fetch: tableRequest };
+async function readPrint(request, env) {
+  const path = new URL(request.url).pathname;
+  const match = /^\/api\/prints\/([a-f0-9]{16}|[a-f0-9]{20})$/.exec(path);
+  if (!match || request.method !== "GET") return new Response(null, { status: 404 });
+  const id = match[1];
+  const lookup = id.length === 16;
+  const item = await env.PRINTS.get((lookup ? "lookup/" : "art/") + id);
+  if (!item)
+    return new Response(null, {
+      status: lookup ? 204 : 404,
+      headers: { "Cache-Control": "no-store" },
+    });
+  return new Response(item.body, {
+    headers: {
+      "Content-Type": lookup ? "text/plain" : "image/jpeg",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "public, max-age=31536000, immutable",
+    },
+  });
+}
+
+const service = {
+  fetch(request, env) {
+    return new URL(request.url).pathname === "/api/table"
+      ? tableRequest(request, env)
+      : readPrint(request, env);
+  },
+};
 export default service;

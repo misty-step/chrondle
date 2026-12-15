@@ -433,7 +433,11 @@ function Round({
                 {timeline[i] && (
                   <p>
                     <b>{year(timeline[i].year)}</b>
-                    <StoryImage story={timeline[i].story} year={timeline[i].year} />
+                    <StoryImage
+                      story={timeline[i].story}
+                      print={timeline[i].print}
+                      year={timeline[i].year}
+                    />
                     {timeline[i].story}
                   </p>
                 )}

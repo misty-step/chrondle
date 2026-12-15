@@ -4,26 +4,36 @@ import { draw } from "./game";
 
 describe("Shared library deals", () => {
   it("deals published IDs without touching the two daily reservations or exposing the current calendar", () => {
-    const event = (id: string, year: number, text = id) => ({ id, year, text });
+    const card = (year: number, date = "2026-12-13", story = "Archived") => ({
+      year,
+      date,
+      story,
+      print: String(Math.abs(year)).padStart(20, "0"),
+    });
     const cards = publishedCards(
       [
-        { date: "2026-12-15", events: [event("today", 12)] },
-        { date: "2026-12-14", events: [event("still today somewhere", 22)] },
-        {
-          date: "2026-12-13",
-          events: [
-            event("archived", -33),
-            event("archived", -33),
-            event("current Classic", 44),
-            event("invalid", 0),
-            event("leak", 55, "The 1969 landing"),
-          ],
-        },
+        card(11, "2026-12-15"),
+        card(22, "2026-12-14"),
+        card(-33),
+        card(-33),
+        card(44),
+        card(55),
+        card(66, undefined, "The 1969 landing"),
+        card(0),
       ],
       [{ date: "2026-12-16", targetYear: 44 }],
+      [{ date: "2026-12-15", events: [{ year: 55 }] }],
       Date.parse("2026-12-15T04:00Z"),
     );
-    expect(cards).toEqual([{ id: "archived", year: -33, story: "archived" }]);
+    expect(cards).toEqual([{ print: card(-33).print, year: -33, story: "Archived" }]);
+  });
+
+  it("fills a rematch with every available fresh year while the library grows", () => {
+    const cards = Array.from({ length: 8 }, (_, i) => ({ year: i + 1, story: "Story" }));
+    const hand = draw([], cards);
+    const next = draw(hand, cards);
+    expect(next).toHaveLength(7);
+    expect(new Set([...hand, ...next].map((c) => c.year)).size).toBe(8);
   });
 
   it("draws unique years even with duplicate dates, and excludes the entire previous hand", () => {

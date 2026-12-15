@@ -1,0 +1,13 @@
+{
+  "name": "chrondle-press",
+  "main": "press.mjs",
+  "account_id": "b069014f6a46558ea9146fb6c4ff8f6c",
+  "compatibility_date": "2026-09-17",
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "observability": { "enabled": true },
+  "vars": { "LIBRARY_ORIGIN": "https://chrondle-backend.mistystep.io" },
+  "r2_buckets": [{ "binding": "PRINTS", "bucket_name": "chrondle-event-prints" }],
+  "triggers": { "crons": ["7,22,37,52 * * * *"] }
+}
