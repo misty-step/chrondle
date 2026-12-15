@@ -24,11 +24,8 @@ export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
   const puzzle = usePreloadedQuery(preloadedPuzzle);
   const { addToast } = useToast();
   const { share, shareMethod } = useWebShare();
-  const { gameState, reorderEvents, submitAttempt, isSubmitting, lastError } = useOrderGame(
-    undefined,
-    puzzle,
-    addToast,
-  );
+  const { gameState, draftId, finish, reorderEvents, submitAttempt, isSubmitting, lastError } =
+    useOrderGame(undefined, puzzle, addToast);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const loadError = gameState.status === "error" ? gameState.error : null;
   const retryLoad = useCallback(() => {
@@ -92,8 +89,9 @@ export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
 
     return (
       <GameModeLayout mode="order" puzzleNumber={gameState.puzzle.puzzleNumber} isArchive={false}>
-        <LayoutContainer className="flex max-w-4xl flex-col gap-6">
+        <LayoutContainer className="flex max-w-[1120px] flex-col gap-6">
           <OrderReveal
+            attempts={gameState.attempts}
             score={gameState.score}
             puzzleNumber={gameState.puzzle.puzzleNumber}
             onShare={handleShare}
@@ -113,9 +111,11 @@ export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
 
   return (
     <GameModeLayout mode="order" puzzleNumber={gameState.puzzle.puzzleNumber} isArchive={false}>
-      <LayoutContainer className="flex w-full max-w-4xl flex-col gap-6">
+      <LayoutContainer className="flex w-full max-w-[1120px] flex-col gap-6">
         <OrderGameBoard
           gameState={gameState as ReadyState}
+          finish={finish}
+          draftId={draftId}
           reorderEvents={reorderEvents}
           submitAttempt={submitAttempt}
           isSubmitting={isSubmitting}

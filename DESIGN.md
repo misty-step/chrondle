@@ -1,7 +1,11 @@
-# The history almanac
+# The daily edition
 
-Chrondle is a pocket almanac at breakfast and a table game after dinner. Its dial is a cut of astronomical clockwork, with an offset vermilion hand and engraved ticks. A date belongs next to a solved event only.
+A Misty Step pocket history game. Imagine holding three illustrated tickets printed on the same sheet. The cover is also the game selector. Give each game one place, one gesture and one sound.
 
-Use Manaburn’s actual Instrument Serif, IBM Plex Sans and IBM Plex Mono, vellum and slate surfaces, hairlines and press motion. Classic keeps forest ink and Order keeps bronze. Table uses vermilion. Match the system until someone chooses a theme. Keep text clear at large sizes, the controls thumb-sized and movement optional.
+Use the real Manaburn faces and ink roles. Instrument Serif carries the name, stories and big reveals. Set directions in IBM Plex Sans and scores, labels and dates in IBM Plex Mono. Use the system's paper or slate until the player chooses otherwise. Let the ink do the work with sharp rules, generous margins and a single vermilion mark. Draw original landscape prints for Classic in forest, Order in bronze and Table in vermilion. The scenes stay the same every day. Nothing decorative can tell you which era to pick.
 
-On the home page, pair the dial with the masthead. Set each mode like an index entry on the same sheet. At the table, put the undated story first, followed by a chronological spine, with tappable gaps between dated entries. Keep each choice private through lock-in. On reveal, print the story in its true place and explain each score. Leave enough time for friends to argue before the next event.
+The first decision belongs in the first viewport. On a desk, put the story to the left and the instrument to the right. On a phone, stack them with short distances and generous targets. Classic uses a marked ruler, a page turn and a final check. Order and Table share a chronological spine with gaps large enough to tap. Pin a revealed story to its proper place and keep the vote legible. Leave the pace of the reveal to the player or host. Return to any game from the masthead.
+
+Buttons travel into the paper and spring back. Make the decision visible on key, touch and pointer. Sound starts silent and stays optional. Use a dry knock for contact, a rustle to deal, a ratchet to change a stake, a low wooden note for a miss and a small rising chord for a win. Stop on mute. Keep every cue understandable in silence, without motion and with keyboard focus alone.
+
+Keep the date of play distinct from the answer. Put an archive label and a path back to the collection on past puzzles. Celebrate the earned date and show how the score was built before asking for another game.

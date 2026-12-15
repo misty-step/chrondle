@@ -11,7 +11,7 @@
  * loading skeleton on first render.
  */
 
-import { useState, useEffect, useCallback, useRef, useMemo, useDeferredValue, lazy } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo, lazy } from "react";
 import { useRangeGame } from "@/hooks/useRangeGame";
 import { isReady, getPuzzle } from "@/types/gameState";
 import { useStreak } from "@/hooks/useStreak";
@@ -46,16 +46,13 @@ export function GameIsland() {
   const confettiRef = useRef<ConfettiRef>(null);
 
   // Core game hook - fetches puzzle by local date, no preload
-  const { gameState, submitRange, resetGame } = useRangeGame();
-
-  // Defer non-critical state values for better performance
-  const deferredGameState = useDeferredValue(gameState);
+  const { gameState, submitRange, resetGame, draftId } = useRangeGame();
 
   // Derive display state from gameState
   // Use getPuzzle() to show puzzle during auth/progress loading (no flash)
   const gameLogic = useMemo(() => {
     const ready = isReady(gameState);
-    const deferredReady = isReady(deferredGameState);
+
     const puzzle = getPuzzle(gameState);
 
     return {
@@ -83,15 +80,15 @@ export function GameIsland() {
       // Error state
       error: gameState.status === "error" ? gameState.error : null,
 
-      // Completion state (use deferred for non-critical)
-      isGameComplete: deferredReady ? deferredGameState.isComplete : false,
-      hasWon: deferredReady ? deferredGameState.hasWon : false,
+      // Derive completion and the visible puzzle from the same snapshot.
+      isGameComplete: ready ? gameState.isComplete : false,
+      hasWon: ready ? gameState.hasWon : false,
 
       // Actions
       submitRange,
       resetGame,
     };
-  }, [gameState, deferredGameState, submitRange, resetGame]);
+  }, [gameState, submitRange, resetGame]);
 
   // Puzzle info for header - show as soon as puzzle is available (not just when ready)
   const puzzle = getPuzzle(gameState);
@@ -193,10 +190,11 @@ export function GameIsland() {
 
       {!gameLogic.error && (
         <GameLayout
+          draftId={draftId}
           gameState={gameLogic.gameState}
           isGameComplete={gameLogic.isGameComplete}
           hasWon={gameLogic.hasWon}
-          isLoading={gameLogic.isLoading}
+          isLoading={!isReady(gameState)}
           error={gameLogic.error}
           onRangeCommit={submitAcceptedRange}
           countdown={countdown}

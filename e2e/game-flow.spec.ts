@@ -19,15 +19,14 @@ test.describe("Classic game flow @happy-path", () => {
     await end.fill("1950");
     const potentialScore = page
       .getByRole("region", { name: "Your range" })
-      .getByText(/pts if correct/)
-      .locator("strong");
+      .locator('[aria-live="polite"] strong');
     await expect(potentialScore).toHaveText("100");
 
-    await page.getByRole("button", { name: /take hint/i }).click();
+    await page.getByRole("button", { name: /next clue/i }).click();
 
     await expect(potentialScore).toHaveText("85");
     await expect(start).toHaveValue("1950");
     await expect(end).toHaveValue("1950");
-    await expect(page.getByRole("button", { name: /lock in range/i })).toBeEnabled();
+    await expect(page.getByRole("button", { name: /review range/i })).toBeEnabled();
   });
 });

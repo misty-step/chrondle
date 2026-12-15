@@ -3,7 +3,6 @@
 import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
-import { SessionThemeProvider } from "@/components/SessionThemeProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ClientErrorObserver } from "@/components/ClientErrorObserver";
 import { UserCreationProvider } from "@/components/UserCreationProvider";
@@ -112,9 +111,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <MigrationProvider>
           <ClerkProvider publishableKey={clerkKey} dynamic>
             <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
-              <UserCreationProvider>
-                <SessionThemeProvider>{children}</SessionThemeProvider>
-              </UserCreationProvider>
+              <UserCreationProvider>{children}</UserCreationProvider>
             </ConvexProviderWithClerk>
           </ClerkProvider>
         </MigrationProvider>

@@ -9,7 +9,8 @@ import {
 import { events, type EventCard } from "./events";
 
 export const lifetime = 6 * 60 * 60 * 1000;
-const roundTime = 45_000;
+type Rules = "race" | "team";
+const duration = (room: Room) => (room.rules === "team" ? 60_000 : 45_000);
 type Player = {
   playerId: string;
   seatIndex: number;
@@ -31,6 +32,7 @@ export type Room = {
   closes: number;
   phase: "lobby" | "picking" | "reveal" | "finished";
   deck: EventCard[];
+  rules?: Rules;
 };
 
 export class TableError extends Error {}
@@ -70,12 +72,13 @@ function settle(room: Room) {
 function advance(room: Room, now: number) {
   room.round++;
   room.phase = "picking";
-  room.closes = now + roundTime;
+  room.closes = now + duration(room);
   for (const p of room.players) delete p.pick;
 }
 
 export type Command = {
   action: string;
+  rules?: Rules;
   token: string;
   name?: string;
   cycle?: number;
@@ -159,6 +162,7 @@ export function apply(stored: Room | undefined, code: string, input: Command, no
     });
     requireThat(roster.ok, "You need two connected players.");
     room.players = roster.value.map((p) => ({ ...p, score: 0, usedDouble: false }));
+    room.rules = input.rules === "team" ? "team" : "race";
     room.cycle++;
     room.round = 0;
     room.deck = draw(room.deck);
@@ -193,6 +197,8 @@ export function view(room: Room, token: string, now: number) {
   const correct = reveal ? gap(room) : null;
   return {
     code: room.code,
+    rules: room.rules ?? "race",
+    duration: duration(room),
     cycle: room.cycle,
     round: room.round,
     phase: room.phase,

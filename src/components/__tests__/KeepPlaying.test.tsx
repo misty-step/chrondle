@@ -38,8 +38,9 @@ describe("KeepPlaying (today's checklist)", () => {
 
     expect(screen.queryByRole("link", { name: /classic/i })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /order/i })).toHaveAttribute("href", "/order");
-    expect(screen.getByRole("link", { name: /order/i })).toHaveTextContent("Not played today");
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /order/i })).toHaveTextContent("Still to finish");
+    expect(screen.getByRole("link", { name: /Table/ })).toHaveAttribute("href", "/table");
+    expect(screen.getAllByRole("link")).toHaveLength(2);
     expect(screen.queryByRole("link", { name: /duel/i })).not.toBeInTheDocument();
   });
 
@@ -47,7 +48,8 @@ describe("KeepPlaying (today's checklist)", () => {
     render(<KeepPlaying currentMode="order" />);
 
     expect(screen.getByRole("link", { name: /classic/i })).toHaveTextContent("Done today");
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /Table/ })).toHaveAttribute("href", "/table");
+    expect(screen.getAllByRole("link")).toHaveLength(2);
     expect(screen.queryByRole("link", { name: /duel/i })).not.toBeInTheDocument();
   });
 
@@ -60,6 +62,6 @@ describe("KeepPlaying (today's checklist)", () => {
 
     const classicChip = screen.getByRole("link", { name: /classic/i });
     expect(classicChip).not.toHaveTextContent("Done today");
-    expect(classicChip).not.toHaveTextContent("Not played today");
+    expect(classicChip).not.toHaveTextContent("Still to finish");
   });
 });

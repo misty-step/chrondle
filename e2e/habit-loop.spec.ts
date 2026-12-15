@@ -83,6 +83,7 @@ async function winClassicPuzzle(page: Page, targetYear: number) {
   await endEra.getByRole("radio", { name: era }).click();
   await endInput.blur();
 
+  await page.getByRole("button", { name: /review range/i }).click();
   const submitButton = page.getByRole("button", { name: /lock in|submit range/i });
   await expect(submitButton).toBeEnabled();
   await submitButton.click();
@@ -91,15 +92,15 @@ async function winClassicPuzzle(page: Page, targetYear: number) {
 }
 
 test.describe("Entry @habit-loop", () => {
-  test("returning visitor reaches their preferred mode with zero extra taps", async ({
+  test("returning visitors see both dailies even with a legacy cookie", async ({
     page,
     context,
   }) => {
     await context.addCookies([{ name: "chrondle_mode", value: "order", url: BASE_URL }]);
 
     await page.goto("/");
-    await page.waitForURL(/\/order/);
-    expect(new URL(page.url()).pathname).toBe("/order");
+    await expect(page.getByRole("button", { name: /Play Order/ })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/");
   });
 
   test("the gallery stays reachable via /?all despite a mode preference", async ({
@@ -141,7 +142,7 @@ test.describe("Completion return hook @habit-loop", () => {
 
     // KEEP PLAYING reads as today's checklist for the other modes
     const keepPlaying = page.getByRole("region", { name: /play another mode/i });
-    await expect(keepPlaying).toContainText(/keep playing — today/i);
+    await expect(keepPlaying.getByRole("link", { name: /Table/ })).toBeVisible();
     await expect(keepPlaying.getByRole("link", { name: /order/i })).toContainText(
       /not played today/i,
     );

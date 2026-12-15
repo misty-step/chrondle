@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { GameInstructions } from "@/components/GameInstructions";
 import { KeepPlaying } from "@/components/KeepPlaying";
-import { HintIndicator } from "@/components/game/HintIndicator";
+import { ClueBook } from "@/components/classic/ClueBook";
+import { readDraft, saveDraft } from "@/lib/edition";
 import { Confetti, ConfettiRef } from "@/components/magicui/confetti";
 import { GameComplete } from "@/components/modals/GameComplete";
 import { validateGameLayoutProps } from "@/lib/propValidation";
@@ -25,6 +26,7 @@ const RangeInput = dynamic(
 );
 
 export interface GameLayoutProps {
+  draftId?: string;
   // Core game state
   gameState: {
     puzzle: {
@@ -80,12 +82,11 @@ export interface GameLayoutProps {
   currentStreak?: number;
 }
 
-interface GameLayoutSessionState {
-  sessionKey: string;
-  hintsRevealed: number;
+export function GameLayout(props: GameLayoutProps) {
+  return <ClassicSession key={props.draftId ?? props.gameState.puzzle?.puzzleNumber} {...props} />;
 }
 
-export function GameLayout(props: GameLayoutProps) {
+function ClassicSession(props: GameLayoutProps) {
   // Validate props in development
   validateGameLayoutProps(props);
 
@@ -103,35 +104,27 @@ export function GameLayout(props: GameLayoutProps) {
     currentStreak,
   } = props;
 
-  const sessionKey = `${gameState.puzzle?.year ?? "none"}:${gameState.puzzle?.puzzleNumber ?? "daily"}:${isGameComplete ? "complete" : "active"}`;
-  const [sessionState, setSessionState] = useState<GameLayoutSessionState>(() => ({
-    sessionKey,
-    hintsRevealed: 0,
-  }));
-  const currentSessionState =
-    sessionState.sessionKey === sessionKey
-      ? sessionState
-      : {
-          sessionKey,
-          hintsRevealed: 0,
-        };
-
-  const hintsRevealed = currentSessionState.hintsRevealed;
+  const clueKey = props.draftId && props.draftId + ".clues";
+  const [hintsRevealed, setHints] = useState(() => {
+    const saved = readDraft(clueKey);
+    return typeof saved === "number" &&
+      Number.isInteger(saved) &&
+      saved > 0 &&
+      saved < Math.min(7, gameState.puzzle?.events.length ?? 0)
+      ? saved
+      : 0;
+  });
 
   const targetYear = gameState.puzzle?.year ?? 0;
   const totalScore = gameState.totalScore ?? 0;
   const puzzleNumber = gameState.puzzle?.puzzleNumber;
 
-  // Handler for revealing hints
-  const handleRevealHint = (hintIndex: number) => {
-    analytics.track(AnalyticsEvent.HINT_VIEWED, { mode: "classic", hintNumber: hintIndex + 1 });
-    // hintIndex is 0-based (0-5 for hints 2-6)
-    // hintsRevealed should become hintIndex + 1
-    setSessionState({
-      ...currentSessionState,
-      hintsRevealed: hintIndex + 1,
-    });
-  };
+  function reveal() {
+    const next = hintsRevealed + 1;
+    setHints(next);
+    saveDraft(clueKey, next);
+    analytics.track(AnalyticsEvent.HINT_VIEWED, { mode: "classic", hintNumber: next });
+  }
 
   // After the one-shot guess is locked in, move focus to the results
   // summary - the next useful continuation point once RangeInput itself
@@ -144,6 +137,7 @@ export function GameLayout(props: GameLayoutProps) {
     submittedHere.current = true;
     const accepted = await onRangeCommit(range);
     if (accepted === true) {
+      saveDraft(clueKey, null);
       try {
         analytics.track(AnalyticsEvent.GUESS_SUBMITTED, { mode: "classic" });
         analytics.track(AnalyticsEvent.GAME_COMPLETED, {
@@ -160,7 +154,7 @@ export function GameLayout(props: GameLayoutProps) {
   useEffect(() => {
     if (isGameComplete && !wasGameComplete.current) {
       resultsRef.current?.focus();
-      if (submittedHere.current && hasWon) playSound("success");
+      if (submittedHere.current) playSound(hasWon ? "success" : "miss");
       submittedHere.current = false;
     }
     wasGameComplete.current = isGameComplete;
@@ -171,105 +165,61 @@ export function GameLayout(props: GameLayoutProps) {
       {/* Optional header content */}
       {headerContent && <div>{headerContent}</div>}
 
-      {/* Main game content */}
-      <div className="relative flex-1 px-4 sm:px-6">
-        <div className="mx-auto w-full max-w-2xl space-y-6 sm:space-y-8">
-          {/* Active Game: Header */}
-          {!isGameComplete && <GameInstructions />}
-
-          {/* Completed Game: Full-width Instructions */}
-          {isGameComplete && (
-            <GameInstructions
-              isGameComplete={isGameComplete}
-              hasWon={hasWon}
-              targetYear={targetYear}
-            />
-          )}
-
-          {/* Historical Events Hints - Minimal reveal system */}
-          {!isGameComplete && gameState.puzzle && (
-            <div className="space-y-5">
-              {/* The Puzzle Event - Hero Display */}
-              <div className="border-border bg-surface-elevated rounded-2xl border p-5 sm:p-8">
-                <p className="text-muted-foreground mb-3 text-sm font-medium">
-                  Clue 1 of {gameState.puzzle.events.length}
-                </p>
-                <div className="font-display text-foreground text-2xl leading-snug font-medium tracking-tight sm:text-3xl">
-                  {gameState.puzzle.events[0]}
-                </div>
-              </div>
-
-              {/* Additional Revealed Hints */}
-              {hintsRevealed > 0 && (
-                <div className="space-y-3">
-                  {gameState.puzzle.events.slice(1, hintsRevealed + 1).map((hint, index) => (
-                    <div
-                      key={index}
-                      className="border-border bg-surface-elevated rounded-xl border p-4 sm:p-5"
-                    >
-                      <div className="text-muted-foreground mb-1.5 text-sm font-medium">
-                        Clue {index + 2}
-                      </div>
-                      <div className="text-foreground font-body text-base leading-relaxed sm:text-lg">
-                        {hint}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+      <div className="play-sheet classic">
+        {!isGameComplete ? (
+          <div className="spread">
+            <section className="reading">
+              <div className="print vignette" aria-hidden="true" />
+              <GameInstructions />
+              {gameState.puzzle ? (
+                <ClueBook
+                  events={gameState.puzzle.events}
+                  disabled={isLoading}
+                  paid={hintsRevealed}
+                  reveal={reveal}
+                />
+              ) : (
+                <p role="status">Opening the puzzle…</p>
               )}
-
-              {/* Minimal Hint Indicator */}
-              <HintIndicator
-                hintsRevealed={hintsRevealed}
-                totalHints={gameState.puzzle.events.length}
-                onRevealHint={() => handleRevealHint(hintsRevealed)}
-                disabled={isGameComplete || isLoading}
-              />
-            </div>
-          )}
-
-          {/* Range Input - After hints so user can adjust based on information */}
-          {!isGameComplete && (
+            </section>
             <RangeInput
               onCommit={handleRangeCommit}
               disabled={isLoading}
-              className=""
+              draftId={props.draftId}
               hintsUsed={hintsRevealed}
-              isOneGuessMode={true}
+              isOneGuessMode
             />
-          )}
-
-          {/* Game Complete Summary */}
-          {isGameComplete && (
-            <>
-              <div
-                ref={resultsRef}
-                tabIndex={-1}
-                data-testid="results-focus-anchor"
-                className="outline-none"
-              >
-                <GameComplete
-                  ranges={gameState.ranges}
-                  totalScore={totalScore}
-                  hasWon={hasWon}
-                  puzzleNumber={puzzleNumber}
-                  targetYear={targetYear}
-                  totalHints={gameState.puzzle?.events.length}
-                  events={gameState.puzzle?.events}
-                />
-              </div>
-              <HistoricalContextCard context={gameState.puzzle?.historicalContext} />
-              {!isArchive && (
-                <ReturnTomorrowCard
-                  timeString={countdown?.timeString ?? ""}
-                  mode="classic"
-                  currentStreak={currentStreak}
-                />
-              )}
-              <KeepPlaying currentMode="classic" />
-            </>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="results">
+            <div
+              ref={resultsRef}
+              tabIndex={-1}
+              data-testid="results-focus-anchor"
+              className="outline-none"
+            >
+              <GameInstructions isGameComplete hasWon={hasWon} targetYear={targetYear} />
+              <GameComplete
+                ranges={gameState.ranges}
+                totalScore={totalScore}
+                hasWon={hasWon}
+                puzzleNumber={puzzleNumber}
+                targetYear={targetYear}
+                isArchive={isArchive}
+                events={gameState.puzzle?.events}
+              />
+            </div>
+            <HistoricalContextCard context={gameState.puzzle?.historicalContext} />
+            {!isArchive && (
+              <ReturnTomorrowCard
+                timeString={countdown?.timeString ?? ""}
+                mode="classic"
+                currentStreak={currentStreak}
+              />
+            )}
+            <KeepPlaying currentMode="classic" />
+          </div>
+        )}
       </div>
 
       {/* Optional footer content */}

@@ -5,7 +5,13 @@ import { useTodaysPuzzle } from "@/hooks/useTodaysPuzzle";
 import { useTodaysOrderPuzzle } from "@/hooks/useTodaysOrderPuzzle";
 import { GamesGallery } from "../GamesGallery";
 
-// --- Mocks ---
+vi.mock("@/hooks/data/useAuthState", () => ({
+  useAuthState: () => ({ userId: null, isLoading: false }),
+}));
+vi.mock("@/hooks/useTodayModeStatus", () => ({
+  useTodayModeStatus: () => ({ classic: "todo", order: "todo" }),
+}));
+vi.mock("@/hooks/useStreak", () => ({ useStreak: () => ({ streakData: { currentStreak: 0 } }) }));
 
 const mockPush = vi.fn();
 

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import { PlacementBoard } from "./PlacementBoard";
+import type { Placement } from "@/lib/order/placements";
 import { OrderEventList } from "@/components/order/OrderEventList";
 import { OrderInstructions } from "@/components/order/OrderInstructions";
 import { AttemptHistory } from "@/components/order/AttemptFeedback";
@@ -11,13 +13,32 @@ import type { MutationError } from "@/observability/mutationErrorAdapter";
 
 interface OrderGameBoardProps {
   gameState: ReadyState;
+  draftId: string;
+  finish: (moves: Placement[]) => Promise<boolean>;
   reorderEvents: (fromIndex: number, toIndex: number) => void;
   submitAttempt: () => Promise<OrderAttempt | null>;
   isSubmitting: boolean;
   lastError?: MutationError | null;
 }
 
-export function OrderGameBoard({
+export function OrderGameBoard(props: OrderGameBoardProps) {
+  const { puzzle, currentOrder, attempts } = props.gameState;
+  if (attempts.length || currentOrder.some((id, i) => id !== puzzle.events[i]?.id))
+    return <ArrangementBoard {...props} />;
+  return (
+    <PlacementBoard
+      key={props.draftId}
+      draftId={props.draftId}
+      events={puzzle.events}
+      finish={props.finish}
+      busy={props.isSubmitting}
+      error={props.lastError?.message}
+    />
+  );
+}
+
+// A player partway through the old game finishes under its original rules.
+function ArrangementBoard({
   gameState,
   reorderEvents,
   submitAttempt,

@@ -1,11 +1,19 @@
 "use client";
 
 import React, { useId, useRef, useState } from "react";
+import { readDraft, saveDraft } from "@/lib/edition";
+import { playSound } from "@/lib/sound/soundEngine";
 import { Button } from "@/components/ui/button";
 import { EraToggle } from "@/components/kit/EraToggle";
 import { SCORING_CONSTANTS, computeScoreBreakdown } from "@/lib/scoring";
 import { GAME_CONFIG } from "@/lib/constants";
-import { convertToInternalYear, convertFromInternalYear, type Era } from "@/lib/eraUtils";
+import {
+  yearDistance,
+  shiftYear,
+  convertToInternalYear,
+  convertFromInternalYear,
+  type Era,
+} from "@/lib/eraUtils";
 import { formatYearRange, formatYearStandard } from "@/lib/displayFormatting";
 import { cn } from "@/lib/utils";
 import type { HintCount } from "@/types/range";
@@ -16,6 +24,7 @@ interface RangeInputProps {
     end: number;
     hintsUsed: number;
   }) => void | boolean | Promise<void | boolean>;
+  draftId?: string;
   minYear?: number;
   maxYear?: number;
   disabled?: boolean;
@@ -60,6 +69,7 @@ function parseYear(draft: YearDraft, minYear: number, maxYear: number): number |
 
 export function RangeInput({
   onCommit,
+  draftId,
   minYear = GAME_CONFIG.MIN_YEAR,
   maxYear = GAME_CONFIG.MAX_YEAR,
   disabled = false,
@@ -70,6 +80,7 @@ export function RangeInput({
   onChange,
 }: RangeInputProps) {
   const id = useId();
+  const review = useRef<HTMLDialogElement>(null);
   const endRef = useRef<HTMLInputElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
   const submittingRef = useRef(false);
@@ -77,7 +88,14 @@ export function RangeInput({
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const controlled = value !== undefined && onChange !== undefined;
   const key = `${minYear}:${maxYear}:${controlled ? value.join(":") : "internal"}`;
-  const [storedDraft, setDraft] = useState(() => createDraft(key, controlled ? value : undefined));
+  const [storedDraft, setDraft] = useState(() => {
+    const saved = readDraft(draftId) as Partial<RangeDraft> | null;
+    const validField = (field?: YearDraft) =>
+      field && typeof field.text === "string" && ["AD", "BC"].includes(field.era);
+    if (!controlled && saved?.key === key && validField(saved.start) && validField(saved.end))
+      return saved as RangeDraft;
+    return createDraft(key, controlled ? value : undefined);
+  });
   const draft =
     storedDraft.key === key ? storedDraft : createDraft(key, controlled ? value : undefined);
   const start = parseYear(draft.start, minYear, maxYear);
@@ -85,8 +103,10 @@ export function RangeInput({
   const hasRange = start !== null && end !== null;
   const rangeStart = hasRange ? Math.min(start, end) : 0;
   const rangeEnd = hasRange ? Math.max(start, end) : 0;
-  const width = hasRange ? rangeEnd - rangeStart + 1 : 0;
-  const tooWide = width > SCORING_CONSTANTS.W_MAX;
+  const width = hasRange ? yearDistance(rangeStart, rangeEnd) + 1 : 0;
+  // Stored bets use the existing signed-coordinate scoring limit.
+  const maxWidth = SCORING_CONSTANTS.W_MAX - (rangeStart * rangeEnd < 0 ? 1 : 0);
+  const tooWide = width > maxWidth;
   const valid = hasRange && !tooWide;
   const hints = Math.min(Math.max(Math.floor(hintsUsed), 0), 6) as HintCount;
   const possibleScore = valid
@@ -103,9 +123,31 @@ export function RangeInput({
       next.key = `${minYear}:${maxYear}:${range.join(":")}`;
       onChange(range);
     }
+    saveDraft(draftId, next.start.text || next.end.text ? next : null);
     setDraft(next);
     setSubmissionError(null);
   };
+
+  // The scale is relative to a date the player supplied. A wider bet can
+  // never drift towards the answer. Cross-era scoring follows the shared scorer.
+  const direction = start !== null && end !== null && end < start ? -1 : 1;
+  const limit = start === null ? 0 : start + direction * (SCORING_CONSTANTS.W_MAX - 1);
+  const capacity =
+    start === null
+      ? SCORING_CONSTANTS.W_MAX
+      : 1 + yearDistance(start, Math.max(minYear, Math.min(maxYear, limit || -direction)));
+  function resize(span: number) {
+    if (start === null) return;
+    const next = shiftYear(start, direction * (span - 1));
+    if (next < minYear || next > maxYear || Math.abs(start - next) >= SCORING_CONSTANTS.W_MAX)
+      return;
+    updateField("end", {
+      text: String(Math.abs(next)),
+      era: next < 0 ? "BC" : "AD",
+      touched: false,
+    });
+    if (span === 1 || span % 5 === 0) playSound("tick", { volume: 0.45 });
+  }
 
   const commitRange = async () => {
     if (!valid || inactive || submittingRef.current) return;
@@ -118,6 +160,7 @@ export function RangeInput({
         setSubmissionError("We couldn’t confirm your guess was saved. Try again.");
         return;
       }
+      saveDraft(draftId, null);
       if (controlled) onChange([0, 0]);
       setDraft(createDraft(`${minYear}:${maxYear}:${controlled ? "0:0" : "internal"}`));
     } catch {
@@ -129,18 +172,15 @@ export function RangeInput({
   };
 
   return (
-    <section
-      aria-labelledby={`${id}-title`}
-      className={cn("border-border bg-surface-elevated rounded-2xl border p-5 sm:p-6", className)}
-    >
-      <h3 id={`${id}-title`} className="font-display text-foreground text-xl font-semibold">
+    <section aria-labelledby={`${id}-title`} className={cn("instrument", className)}>
+      <h3 id={`${id}-title`} className="instrument-title">
         Your range
       </h3>
       <p id={`${id}-help`} className="text-muted-foreground mt-1 text-sm leading-relaxed">
-        Enter two years. Use the same year for an exact guess.
+        Type two years or set one and slide to widen.
       </p>
 
-      <div className="mt-5 grid grid-cols-2 gap-4 sm:gap-6">
+      <div className="years">
         {(["start", "end"] as const).map((field) => {
           const entry = draft[field];
           const invalid =
@@ -200,6 +240,36 @@ export function RangeInput({
         })}
       </div>
 
+      {isOneGuessMode && (
+        <div className="ruler">
+          <input
+            type="range"
+            aria-label="Range width in years"
+            min={1}
+            max={Math.max(1, capacity)}
+            disabled={inactive || start === null || capacity <= 1}
+            value={Math.min(capacity, width || 1)}
+            aria-valuetext={width === 1 ? "Exact year" : width + " years"}
+            onChange={(e) => resize(Number(e.target.value))}
+          />
+          <div className="scale">
+            {[1, 10, 50, 100, 250].map((span) => (
+              <button
+                key={span}
+                type="button"
+                disabled={inactive || !start || span > capacity}
+                aria-pressed={width === span}
+                onClick={() => {
+                  playSound("press");
+                  resize(span);
+                }}
+              >
+                {span === 1 ? "Exact" : span + "y"}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {/* Page translators (Chrome / Google Translate) rewrite text nodes
           asynchronously. Two rules keep this readout honest and crash-free:
           - Every changing number (range, width, points) sits in its own
@@ -239,13 +309,13 @@ export function RangeInput({
             </div>
             {tooWide && (
               <p role="alert" className="text-feedback-error mt-2 text-sm">
-                {`Narrow your range to ${SCORING_CONSTANTS.W_MAX} years or fewer.`}
+                {`Narrow your range to ${maxWidth} years or fewer.`}
               </p>
             )}
           </>
         ) : (
           <p className="text-muted-foreground text-sm leading-relaxed">
-            {`Up to ${SCORING_CONSTANTS.W_MAX} years wide. Narrower ranges earn more points.`}
+            {`Up to ${SCORING_CONSTANTS.W_MAX} years wide. Narrower scores more.`}
           </p>
         )}
       </div>
@@ -253,15 +323,53 @@ export function RangeInput({
       <Button
         ref={submitRef}
         type="button"
-        onClick={commitRange}
+        onClick={() => {
+          if (isOneGuessMode) {
+            playSound("press");
+            review.current?.showModal();
+          } else void commitRange();
+        }}
         disabled={!valid || inactive}
         soundCue={false}
-        className="bg-feedback-success text-feedback-success-foreground hover:bg-feedback-success-hover mt-5 h-12 w-full rounded-xl text-base font-semibold tracking-normal normal-case"
+        className="ink-btn mt-4 w-full"
       >
-        {isSubmitting ? "Saving guess…" : isOneGuessMode ? "Lock in range" : "Submit range"}
+        {isSubmitting ? "Saving guess…" : isOneGuessMode ? "Review range →" : "Submit range"}
       </Button>
       {isOneGuessMode && (
-        <p className="text-muted-foreground mt-2 text-center text-xs">One guess. Make it count.</p>
+        <dialog className="bet-dialog" ref={review} aria-labelledby={id + "-review"}>
+          <p className="imprint">One guess · Final check</p>
+          <h2 id={id + "-review"} translate="no">
+            {valid ? formatYearRange(rangeStart, rangeEnd) : "Check your years"}
+          </h2>
+          <p translate="no">
+            {width === 1 ? "Exact year" : width + " years wide"} · {possibleScore} pts if correct
+          </p>
+          <p>Once you lock in, the year is revealed and your guess is final.</p>
+          <div>
+            <button
+              type="button"
+              className="press"
+              onClick={() => {
+                playSound("press");
+                review.current?.close();
+              }}
+            >
+              Edit range
+            </button>
+            <button
+              type="button"
+              className="ink-btn"
+              disabled={!valid || inactive}
+              onClick={() => {
+                review.current?.close();
+                playSound("lock");
+                void commitRange();
+              }}
+            >
+              Lock in range
+            </button>
+          </div>
+        </dialog>
       )}
       {submissionError && (
         <p role="alert" className="text-feedback-error mt-3 text-sm">

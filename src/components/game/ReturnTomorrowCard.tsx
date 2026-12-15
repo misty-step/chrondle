@@ -55,12 +55,18 @@ export function ReturnTomorrowCard({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
           <p className="text-body-primary text-lg font-semibold">
-            {streak > 0 ? `${streak}-day streak` : "Come back tomorrow"}
+            {mode === "order"
+              ? "Next timeline"
+              : streak > 0
+                ? `${streak}-day streak`
+                : "Come back tomorrow"}
           </p>
           <p className="text-muted-foreground text-sm">
-            {streak > 0
-              ? `Win tomorrow's puzzle to make it ${streak + 1}.`
-              : "Win tomorrow's puzzle to start a streak."}
+            {mode === "order"
+              ? "A new set of stories at midnight."
+              : streak > 0
+                ? `Win tomorrow's puzzle to make it ${streak + 1}.`
+                : "Win tomorrow's puzzle to start a streak."}
           </p>
           <p className="text-muted-foreground mt-1 text-sm">
             New puzzle in{" "}

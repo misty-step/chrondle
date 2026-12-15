@@ -96,6 +96,7 @@ describe("useOrderGame", () => {
     setOrdering: vi.fn(),
     addAttempt: vi.fn(),
     markCompleted: vi.fn(),
+    finishTimeline: vi.fn(),
     resetSession: vi.fn(),
   };
 

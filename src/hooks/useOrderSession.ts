@@ -21,6 +21,7 @@ interface UseOrderSessionReturn {
   addAttempt: (attempt: OrderAttempt) => void;
   markCompleted: (score: AttemptScore) => void;
   resetSession: (ordering: string[]) => void;
+  finishTimeline: (attempts: OrderAttempt[]) => void;
 }
 
 // =============================================================================
@@ -153,6 +154,21 @@ export function useOrderSession(
     [updateState],
   );
 
+  const finishTimeline = useCallback(
+    (attempts: OrderAttempt[]) => {
+      const next = {
+        ordering: attempts[attempts.length - 1].ordering,
+        attempts,
+        completedAt: Date.now(),
+        score: { attempts: attempts.length },
+      };
+      if (writeTimer.current) clearTimeout(writeTimer.current);
+      if (shouldPersist && puzzleId) persistSession(puzzleId, next);
+      setStoredState({ sessionKey, state: next });
+    },
+    [puzzleId, sessionKey, shouldPersist],
+  );
+
   const resetSession = useCallback(
     (ordering: string[]) => {
       const resetState: OrderSessionState = {
@@ -177,7 +193,8 @@ export function useOrderSession(
       addAttempt,
       markCompleted,
       resetSession,
+      finishTimeline,
     }),
-    [state, setOrdering, addAttempt, markCompleted, resetSession],
+    [state, setOrdering, addAttempt, markCompleted, resetSession, finishTimeline],
   );
 }
