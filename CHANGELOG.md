@@ -2,6 +2,16 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+# [1.17.0](https://github.com/misty-step/chrondle/compare/v1.16.0...v1.17.0) (2026-12-15)
+
+### Bug Fixes
+
+- stop translated pages crashing on React removeChild (CHRONDLE-E) ([#399](https://github.com/misty-step/chrondle/issues/399)) ([2286331](https://github.com/misty-step/chrondle/commit/2286331b0d1a45af8e9e4fbb4da40d78d83b0d41))
+
+### Features
+
+- bring Parlor tables and an almanac design to Chrondle ([#405](https://github.com/misty-step/chrondle/issues/405)) ([9499c69](https://github.com/misty-step/chrondle/commit/9499c69db90b39663725c1f65dab20fbacc1bf54))
+
 # [1.16.0](https://github.com/misty-step/chrondle/compare/v1.15.0...v1.16.0) (2026-11-19)
 
 ### Features
