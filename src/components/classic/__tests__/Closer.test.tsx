@@ -1,4 +1,3 @@
-import { illustration } from "@/lib/storyArt";
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { cleanup, screen, render, fireEvent, waitFor } from "@testing-library/react";
@@ -107,6 +106,10 @@ describe("Closer", () => {
       text: "",
       solved: undefined,
     });
-    expect(illustration(clues[0])).not.toEqual(illustration(clues[1]));
+    render(<Closer answer={1} events={clues} draftId={key} />);
+    expect(screen.getByText(clues[0])).toBeVisible();
+    fireEvent.click(screen.getByText("Next clue"));
+    expect(screen.getByText(clues[1])).toBeVisible();
+    expect(document.querySelector("[data-print]")).toBeNull();
   });
 });

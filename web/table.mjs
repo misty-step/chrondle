@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { parseRoomCode, roomCodeFromBytes } from "../vendor/parlor/core.ts";
+import { library } from "../src/table/events.ts";
 import { apply, view, lifetime, TableError } from "../src/table/game.ts";
 
 const answer = (body, status = 200) =>
@@ -44,11 +45,24 @@ async function tableRequest(request, env) {
 
 export class ChrondleTable extends DurableObject {
   async play(code, input) {
+    // Fetch outside the storage transaction. apply() rechecks host, cycle and
+    // phase inside it. Never let the client nominate cards or change a deal.
+    let cards;
+    if (input.action === "start") {
+      const prior = await this.ctx.storage.get("room");
+      if (prior && prior.host === input.token && ["lobby", "finished"].includes(prior.phase)) {
+        try {
+          cards = await library(this.env.LIBRARY_ORIGIN, Date.now());
+        } catch {
+          return { error: "The library is unavailable. Your table is saved. Try again." };
+        }
+      }
+    }
     return this.ctx.storage.transaction(async (tx) => {
       const prior = await tx.get("room");
       const now = Date.now();
       try {
-        const room = apply(prior, code, input, now);
+        const room = apply(prior, code, input, now, cards);
         if (input.action === "create") await tx.setAlarm(room.created + lifetime);
         const projected = view(room, input.token, now);
         await tx.put("room", room);

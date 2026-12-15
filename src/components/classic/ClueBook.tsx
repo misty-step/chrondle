@@ -7,11 +7,13 @@ import { SCORING_CONSTANTS } from "@/lib/scoring";
 
 export function ClueBook({
   events,
+  year,
   paid,
   disabled,
   reveal,
 }: {
   events: string[];
+  year: number;
   paid: number;
   disabled: boolean;
   reveal: () => void;
@@ -20,7 +22,7 @@ export function ClueBook({
   const current = selected ?? paid;
   return (
     <>
-      <StoryImage story={events[current]} className="story-engraving vignette" />
+      <StoryImage year={year} story={events[current]} className="story-engraving vignette" />
       <div className="book-line imprint">
         <span>
           Clue {current + 1} of {events.length}

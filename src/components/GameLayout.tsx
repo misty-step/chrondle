@@ -249,6 +249,7 @@ function ClassicSession(props: GameLayoutProps) {
               <GameInstructions />
               {gameState.puzzle ? (
                 <ClueBook
+                  year={targetYear}
                   events={gameState.puzzle.events}
                   disabled={isLoading}
                   paid={hintsRevealed}

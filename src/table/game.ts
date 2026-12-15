@@ -1,3 +1,4 @@
+import { printId } from "../lib/storyArt";
 import {
   MAX_SEATS,
   classifyPresence,
@@ -6,7 +7,7 @@ import {
   selectMatchParticipants,
   selectNextHost,
 } from "../../vendor/parlor/core";
-import { events, type EventCard } from "./events";
+import type { EventCard } from "./events";
 
 export const lifetime = 6 * 60 * 60 * 1000;
 type Rules = "race" | "team";
@@ -40,8 +41,21 @@ function requireThat(condition: unknown, message: string): asserts condition {
   if (!condition) throw new TableError(message);
 }
 
-function draw(previous: EventCard[]) {
-  const pool = events.filter((card) => !previous.some((e) => e.year === card.year));
+export function draw(previous: EventCard[], events: readonly EventCard[]) {
+  // One random event per year, then deal distinct years. Never mutate a shared
+  // pool or reserve inventory that belongs to a future daily puzzle.
+  const skip = new Set(previous.map((card) => card.year));
+  const years = new Map<number, EventCard[]>();
+  for (const card of events) {
+    if (!card.year || skip.has(card.year)) continue;
+    const group = years.get(card.year) ?? [];
+    group.push(card);
+    years.set(card.year, group);
+  }
+  const pool = [...years.values()]
+    .map((group) => group[Math.floor(Math.random() * group.length)])
+    .sort((a, b) => a.year - b.year);
+  requireThat(pool.length >= 7, "Waiting for more stories. Try again in a moment.");
   // Two well-separated anchors leave room for all three first guesses.
   const take = (lo: number, count: number) =>
     pool.splice(lo + Math.floor(Math.random() * count), 1)[0];
@@ -87,7 +101,13 @@ export type Command = {
   double?: boolean;
 };
 
-export function apply(stored: Room | undefined, code: string, input: Command, now: number): Room {
+export function apply(
+  stored: Room | undefined,
+  code: string,
+  input: Command,
+  now: number,
+  library: readonly EventCard[] = [],
+): Room {
   const { action, token } = input;
   requireThat(typeof token === "string" && /^[a-f0-9]{32}$/.test(token), "Invalid seat.");
   const live = stored && now < stored.created + lifetime ? stored : undefined;
@@ -165,7 +185,7 @@ export function apply(stored: Room | undefined, code: string, input: Command, no
     room.rules = input.rules === "team" ? "team" : "race";
     room.cycle++;
     room.round = 0;
-    room.deck = draw(room.deck);
+    room.deck = draw(room.deck, library);
     advance(room, now);
   } else if (action === "next") {
     requireThat(room.phase === "reveal" && token === room.host, "Wait for the host to advance.");
@@ -204,7 +224,8 @@ export function view(room: Room, token: string, now: number) {
     phase: room.phase,
     remaining: Math.max(0, room.closes - now),
     story: current?.story,
-    timeline: timeline(room),
+    print: current ? printId(current.year, current.story) : undefined,
+    timeline: timeline(room).map(({ year, story }) => ({ year, story })),
     year: reveal ? current.year : null,
     correct,
     host: room.host === token,

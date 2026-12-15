@@ -1,43 +1,56 @@
-// The deck lives only on the server. Years are unique, so every gap is unambiguous.
-export type EventCard = { year: number; story: string };
-export const events: EventCard[] = [
-  { year: 1066, story: "William of Normandy defeats Harold at Hastings." },
-  { year: 1215, story: "King John seals Magna Carta at Runnymede." },
-  { year: 1295, story: "Marco Polo returns to Venice after decades abroad." },
-  { year: 1324, story: "Mansa Musa visits Cairo on his pilgrimage to Mecca." },
-  { year: 1405, story: "Zheng He sails on his first expedition across the Indian Ocean." },
-  { year: 1453, story: "Ottoman troops enter Constantinople." },
-  { year: 1519, story: "Magellan’s fleet leaves Spain to sail around the globe." },
-  { year: 1588, story: "The Spanish Armada sets sail against England." },
-  { year: 1603, story: "Tokugawa Ieyasu becomes shogun of Japan." },
-  { year: 1610, story: "Galileo spots four moons orbiting Jupiter." },
-  { year: 1636, story: "The colony of Massachusetts votes to found what becomes Harvard." },
-  { year: 1666, story: "A bakery fire on Pudding Lane spreads across London." },
-  { year: 1687, story: "Isaac Newton publishes the Principia." },
-  { year: 1752, story: "Britain skips eleven days to adopt the Gregorian calendar." },
-  { year: 1776, story: "The United States declares independence." },
-  { year: 1789, story: "A crowd in Paris storms the Bastille." },
-  { year: 1804, story: "Haiti declares independence from France." },
-  { year: 1815, story: "Napoleon loses the Battle of Waterloo." },
-  { year: 1822, story: "Champollion announces his breakthrough reading Egyptian hieroglyphs." },
-  { year: 1844, story: "A telegraph message travels from Washington to Baltimore." },
-  { year: 1859, story: "Darwin publishes On the Origin of Species." },
-  { year: 1869, story: "The Suez Canal opens to shipping." },
-  { year: 1876, story: "Alexander Graham Bell receives a US patent for the telephone." },
-  { year: 1889, story: "The Eiffel Tower opens to visitors." },
-  { year: 1896, story: "Athens hosts the first modern Olympic Games." },
-  { year: 1903, story: "The Wright brothers fly their powered aircraft at Kitty Hawk." },
-  { year: 1912, story: "The Titanic sinks on its maiden voyage." },
-  { year: 1928, story: "Alexander Fleming notices a mold killing bacteria." },
-  { year: 1930, story: "Uruguay hosts and wins the first football World Cup." },
-  { year: 1947, story: "India gains independence from Britain." },
-  { year: 1953, story: "Tenzing Norgay and Edmund Hillary reach the summit of Everest." },
-  { year: 1957, story: "Sputnik 1 begins orbiting Earth." },
-  { year: 1969, story: "Apollo 11 lands on the Moon." },
-  { year: 1977, story: "Both Voyager probes launch into space." },
-  { year: 1989, story: "Border crossings through the Berlin Wall open." },
-  { year: 1994, story: "Nelson Mandela becomes president of South Africa." },
-  { year: 2004, story: "Athens hosts the Summer Olympics again." },
-  { year: 2012, story: "The Curiosity rover lands on Mars." },
-  { year: 2021, story: "The James Webb Space Telescope launches from French Guiana." },
-];
+// Private to the Table worker. The same event IDs and printed text live in the
+// daily archive. Fetch only when dealing, never on a player's turn or a reload.
+export type EventCard = { year: number; story: string; id?: string };
+type Edition = { date: string; events: { id: string; text: string; year: number }[] };
+type Classic = { date: string; targetYear: number };
+const day = 86_400_000;
+const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
+
+export function publishedCards(archive: Edition[], classic: Classic[], now: number) {
+  // Yesterday may still be live west of UTC. Keep the entire Classic buffer out.
+  const cutoff = iso(now - 2 * day);
+  const protectedYears = new Set(classic.filter((p) => p.date > cutoff).map((p) => p.targetYear));
+  const seen = new Set<string>();
+  const cards: EventCard[] = [];
+  for (const puzzle of archive) {
+    if (!puzzle.date || puzzle.date > cutoff) continue;
+    for (const { id, year, text } of puzzle.events) {
+      if (!id || seen.has(id) || !Number.isSafeInteger(year) || !year || protectedYears.has(year))
+        continue;
+      if (!text?.trim() || text.length > 180 || /\b\d{3,4}\s*(?:BC|AD|CE|BCE)?\b/i.test(text))
+        continue;
+      seen.add(id);
+      cards.push({ id, year, story: text });
+    }
+  }
+  return cards;
+}
+
+let cached: { expires: number; cards: EventCard[] } | undefined;
+export async function library(origin: string, now: number) {
+  if (cached && now < cached.expires) return cached.cards;
+  async function query<T>(path: string, args: Record<string, unknown>): Promise<T[]> {
+    const res = await fetch(new URL("/api/query", origin), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path, args: [args] }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) throw new Error("Library unavailable");
+    const data = (await res.json()) as { value?: { puzzles: T[] } };
+    if (!data.value?.puzzles) throw new Error("Library unavailable");
+    return data.value.puzzles;
+  }
+  const [archive, classic] = await Promise.all([
+    query<Edition>("orderPuzzles:getArchiveOrderPuzzles", {
+      page: 1,
+      pageSize: 400,
+      maxDate: iso(now - 2 * day),
+    }),
+    query<Classic>("puzzles:getArchivePuzzles", { page: 1, pageSize: 40 }),
+  ]);
+  const cards = publishedCards(archive, classic, now);
+  if (new Set(cards.map((c) => c.year)).size < 14) throw new Error("Insufficient published years");
+  cached = { cards, expires: Math.min(now + 3600000, (Math.floor(now / day) + 1) * day) };
+  return cards;
+}

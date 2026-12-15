@@ -101,7 +101,7 @@ export function GameComplete({
           <ol>
             {events.map((event, i) => (
               <li key={i}>
-                <StoryImage story={event} />
+                <StoryImage year={targetYear} story={event} />
                 <small>{i + 1}</small>
                 <span>{event}</span>
               </li>

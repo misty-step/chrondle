@@ -45,7 +45,7 @@ export function PlacementResult({
           return (
             <p key={event.id}>
               <b>{formatYearStandard(event.year)}</b>
-              <StoryImage story={event.text} />
+              <StoryImage story={event.text} year={event.year} />
               {event.text}
               <small>{!i ? "Anchor" : points[i - 1] ? "Hit" : "Miss"}</small>
             </p>

@@ -67,7 +67,7 @@ export function TimelineReveal({ events }: TimelineRevealProps) {
             <div className="bg-primary/30 mt-2 h-px w-3 flex-shrink-0" />
 
             {/* Event text */}
-            <StoryImage story={event.text} />
+            <StoryImage story={event.text} year={event.year} />
             <p className="text-body-secondary flex-1 text-sm leading-snug">{event.text}</p>
           </motion.div>
         ))}

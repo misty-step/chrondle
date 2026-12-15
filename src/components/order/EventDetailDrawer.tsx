@@ -36,7 +36,7 @@ export function EventDetailDrawer({ open, onOpenChange, event }: EventDetailDraw
             <Drawer.Title className="font-display mb-4 text-lg font-semibold">
               Event Details
             </Drawer.Title>
-            <StoryImage story={event.text} className="story-engraving vignette" />
+            <StoryImage story={event.text} year={event.year} className="story-engraving vignette" />
             <p
               id="drawer-description"
               className="font-event text-body-primary text-xl leading-relaxed"
