@@ -12,7 +12,7 @@ concurrency:
 jobs:
   release:
     name: Semantic Release
-    runs-on: [self-hosted, hetzner-ci, chrondle-ci]
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
       issues: write
