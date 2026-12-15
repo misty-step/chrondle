@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Archive } from "@/components/kit/icons";
+import { Wordmark } from "./Wordmark";
 import { AuthButtons } from "@/components/AuthButtons";
 import { AdminButton } from "@/components/AdminButton";
 import { ThemeToggle } from "@/components/kit/ThemeToggle";
@@ -36,13 +36,7 @@ function Controls({ table = false }: { table?: boolean }) {
 export function CoverBar() {
   return (
     <header className="mastbar">
-      <a className="maker imprint" href="https://mistystep.io">
-        <svg width="31" height="24" viewBox="0 0 31 24" fill="currentColor" aria-hidden="true">
-          <path d="M0 21 12 3l3 5-9 13zm9 0L21 2l10 19h-6l-5-10-6 10z" />
-          <circle cx="5" cy="5" r="3" fill="var(--mb-accent)" />
-        </svg>
-        Misty Step
-      </a>
+      <span className="edition-name imprint">The daily edition</span>
       <Controls />
     </header>
   );
@@ -57,8 +51,8 @@ export function AppHeader({
 }: AppHeaderProps) {
   return (
     <header className="mastbar play-bar">
-      <Link className="wordmark" href="/?all=1">
-        Chrondle<span>.</span>
+      <Link className="wordmark" href="/?all=1" aria-label="Chrondle">
+        <Wordmark />
         {isDebugMode && <small> Debug</small>}
       </Link>
       <nav aria-label="Game navigation">
@@ -79,9 +73,10 @@ export function AppHeader({
           href={mode === "order" ? "/archive/order" : "/archive"}
           title="Browse puzzle archive"
           aria-label="Browse puzzle archive"
+          aria-current={isArchive ? "page" : undefined}
+          onClick={() => playSound("whoosh")}
           className="archive-link"
         >
-          <Archive className="size-4" aria-hidden="true" />
           <span>Archive</span>
         </NavbarButton>
       </nav>

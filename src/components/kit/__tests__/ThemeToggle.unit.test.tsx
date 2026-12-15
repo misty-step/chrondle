@@ -18,16 +18,17 @@ describe("ThemeToggle", () => {
         <ThemeToggle />
       </SessionThemeProvider>,
     );
-    const button = screen.getByRole("button", { name: "Switch to dark theme" });
-
+    const picker = screen.getByRole("combobox", { name: "Theme" });
+    expect(picker).toHaveValue("system");
     await user.tab();
-    await user.keyboard("[Enter]");
+    expect(picker).toHaveFocus();
+    await user.selectOptions(picker, "dark");
     expect(document.documentElement).toHaveClass("dark");
-    expect(button).toHaveFocus();
-    expect(button).toHaveAccessibleName("Switch to light theme");
-
-    await user.keyboard("[Space]");
+    expect(picker).toHaveFocus();
+    await user.selectOptions(picker, "light");
     expect(document.documentElement).toHaveClass("light");
-    expect(button).toHaveFocus();
+    await user.selectOptions(picker, "system");
+    expect(picker).toHaveValue("system");
+    expect(picker).toHaveFocus();
   });
 });

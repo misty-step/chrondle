@@ -1,83 +1,58 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Envelope } from "@/components/kit/icons";
 import { useCopyEmail } from "@/hooks/useCopyEmail";
-import { LayoutContainer } from "@/components/LayoutContainer";
-import { cn } from "@/lib/utils";
-
-const footerLinkClasses =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm transition-colors hover:text-foreground focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none";
+import { Wordmark } from "./Wordmark";
 
 export function Footer() {
-  const { hasCopied, copy } = useCopyEmail("hello@mistystep.io");
-
+  const { hasCopied, copy, email } = useCopyEmail("hello@mistystep.io");
   return (
-    <footer className="bg-background border-border text-muted-foreground relative z-10 w-full border-t py-6">
-      <LayoutContainer>
-        <div className="flex flex-col items-center justify-between gap-3 md:flex-row md:gap-6">
-          <div className="flex flex-wrap items-center justify-center gap-x-3">
-            <Link
-              href="/"
-              className={cn(footerLinkClasses, "font-display text-foreground text-xl")}
-            >
-              Chrondle
-            </Link>
-            <Link
-              href="/changelog"
-              className={cn(footerLinkClasses, "text-sm tabular-nums")}
-              title="View changelog"
-            >
+    <footer className="harbor">
+      <div className="colophon">
+        <div>
+          <Link href="/?all=1" className="wordmark" aria-label="Chrondle">
+            <Wordmark />
+          </Link>
+          <a
+            className="maker"
+            href="https://mistystep.io"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg width="23" height="18" viewBox="0 0 31 24" fill="currentColor" aria-hidden="true">
+              <path d="M0 21 12 3l3 5-9 13zm9 0L21 2l10 19h-6l-5-10-6 10z" />
+              <circle cx="5" cy="5" r="3" fill="var(--sun)" />
+            </svg>
+            A Misty Step project
+          </a>
+        </div>
+        <nav aria-label="Footer navigation">
+          <div>
+            <span className="imprint">The game</span>
+            <Link href="/archive">Puzzle archive</Link>
+            <Link href="/changelog" title="View changelog">
               Changelog · v{process.env.NEXT_PUBLIC_APP_VERSION}
             </Link>
-            <span className="font-body text-xs">© {new Date().getFullYear()}</span>
           </div>
-
-          <nav
-            aria-label="Footer navigation"
-            className="font-body flex flex-wrap items-center justify-center gap-x-5 text-sm"
-          >
-            <a
-              href="https://mistystep.io"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={footerLinkClasses}
-            >
-              A Misty Step project
-            </a>
-
+          <div>
+            <span className="imprint">Get in touch</span>
+            <a href={"mailto:" + email}>{email}</a>
             <button
               type="button"
               onClick={() => void copy()}
-              className={cn(
-                footerLinkClasses,
-                "cursor-pointer gap-1.5",
-                hasCopied ? "text-feedback-success" : "hover:text-foreground",
-              )}
               aria-label={hasCopied ? "Support email copied" : "Copy support email address"}
             >
-              {hasCopied ? (
-                <>
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  <span>Email copied</span>
-                </>
-              ) : (
-                <>
-                  <Envelope className="h-4 w-4" aria-hidden="true" />
-                  <span>Feedback</span>
-                </>
-              )}
+              {hasCopied ? "Email copied" : "Copy address"}
             </button>
-
-            <Link href="/legal/privacy" className={footerLinkClasses}>
-              Privacy
-            </Link>
-            <Link href="/legal/terms" className={footerLinkClasses}>
-              Terms
-            </Link>
-          </nav>
-        </div>
-      </LayoutContainer>
+          </div>
+          <div>
+            <span className="imprint">© {new Date().getFullYear()}</span>
+            <Link href="/legal/privacy">Privacy</Link>
+            <Link href="/legal/terms">Terms</Link>
+          </div>
+        </nav>
+      </div>
+      <div className="seascape" aria-hidden="true" />
     </footer>
   );
 }

@@ -169,7 +169,6 @@ function ClassicSession(props: GameLayoutProps) {
         {!isGameComplete ? (
           <div className="spread">
             <section className="reading">
-              <div className="print vignette" aria-hidden="true" />
               <GameInstructions />
               {gameState.puzzle ? (
                 <ClueBook

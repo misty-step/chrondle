@@ -63,6 +63,19 @@ describe("RangeInput", () => {
     );
   });
 
+  it("explains the shorter cross-era limit and accepts the same-era preset", () => {
+    render(<RangeInput onCommit={vi.fn()} isOneGuessMode />);
+    chooseEra("Start", "BC");
+    enterRange("250", "200");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Across BC and AD, choose up to 249 years. Within one era, you can choose 250.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "250y" }));
+    expect(endInput()).toHaveValue("1");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: /Review range/ })).toBeEnabled();
+  });
+
   it.each(["", "0", "19abc", "19.5", "9999"])(
     "never submits a previous valid year after replacement with %j",
     (replacement) => {

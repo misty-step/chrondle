@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, Fragment, type FormEvent } fr
 import Link from "next/link";
 import type { Command, TableView } from "@/table/game";
 import { useClientSnapshot } from "@/hooks/useClientSnapshot";
+import { Footer } from "@/components/Footer";
 import { AppHeader } from "@/components/AppHeader";
 import { playSound } from "@/lib/sound/soundEngine";
 
@@ -240,6 +241,7 @@ export function Table({ initialCode }: { initialCode: string }) {
           </>
         )}
       </main>
+      {!room && <Footer />}
     </>
   );
 }

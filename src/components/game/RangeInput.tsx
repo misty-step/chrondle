@@ -105,7 +105,8 @@ export function RangeInput({
   const rangeEnd = hasRange ? Math.max(start, end) : 0;
   const width = hasRange ? yearDistance(rangeStart, rangeEnd) + 1 : 0;
   // Stored bets use the existing signed-coordinate scoring limit.
-  const maxWidth = SCORING_CONSTANTS.W_MAX - (rangeStart * rangeEnd < 0 ? 1 : 0);
+  const crossesEras = rangeStart * rangeEnd < 0;
+  const maxWidth = SCORING_CONSTANTS.W_MAX - (crossesEras ? 1 : 0);
   const tooWide = width > maxWidth;
   const valid = hasRange && !tooWide;
   const hints = Math.min(Math.max(Math.floor(hintsUsed), 0), 6) as HintCount;
@@ -177,7 +178,7 @@ export function RangeInput({
         Your range
       </h3>
       <p id={`${id}-help`} className="text-muted-foreground mt-1 text-sm leading-relaxed">
-        Type two years or set one and slide to widen.
+        Enter a start year, then pick a span or type an end year.
       </p>
 
       <div className="years">
@@ -241,7 +242,7 @@ export function RangeInput({
       </div>
 
       {isOneGuessMode && (
-        <div className="ruler">
+        <div className="ruler" hidden={start === null}>
           <input
             type="range"
             aria-label="Range width in years"
@@ -309,7 +310,9 @@ export function RangeInput({
             </div>
             {tooWide && (
               <p role="alert" className="text-feedback-error mt-2 text-sm">
-                {`Narrow your range to ${maxWidth} years or fewer.`}
+                {crossesEras
+                  ? `Across BC and AD, choose up to ${maxWidth} years. Within one era, you can choose ${SCORING_CONSTANTS.W_MAX}.`
+                  : `Narrow your range to ${maxWidth} years or fewer.`}
               </p>
             )}
           </>

@@ -15,6 +15,7 @@ interface NavbarButtonProps {
   onClick?: () => void;
   title?: string;
   "aria-label"?: string;
+  "aria-current"?: "page";
 }
 
 export const NavbarButton: React.FC<NavbarButtonProps> = ({
@@ -26,6 +27,7 @@ export const NavbarButton: React.FC<NavbarButtonProps> = ({
   onClick,
   title,
   "aria-label": ariaLabel,
+  "aria-current": current,
 }) => {
   const sizeClasses = {
     sm: "h-11 w-11 text-sm",
@@ -45,6 +47,7 @@ export const NavbarButton: React.FC<NavbarButtonProps> = ({
     return (
       <Link
         href={href}
+        aria-current={current}
         className={buttonClasses}
         onClick={onClick}
         title={title}
