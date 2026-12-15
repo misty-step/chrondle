@@ -177,7 +177,7 @@ export function RangeInput({
         Your range
       </h3>
       <p id={`${id}-help`} className="text-muted-foreground mt-1 text-sm leading-relaxed">
-        Type two years or set one and slide to widen.
+        Enter a start year, then pick a span or type an end year.
       </p>
 
       <div className="years">
@@ -241,7 +241,7 @@ export function RangeInput({
       </div>
 
       {isOneGuessMode && (
-        <div className="ruler">
+        <div className="ruler" hidden={start === null}>
           <input
             type="range"
             aria-label="Range width in years"

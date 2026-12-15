@@ -1,5 +1,6 @@
 "use client";
 
+import { Wordmark } from "./Wordmark";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useTodaysPuzzle } from "@/hooks/useTodaysPuzzle";
@@ -62,8 +63,8 @@ export function GamesGallery() {
   return (
     <main className="edition">
       <header className="frontispiece">
-        <h1>
-          Chrondle<span>.</span>
+        <h1 aria-label="Chrondle">
+          <Wordmark />
         </h1>
         <p>
           A daily game of <em>history</em>

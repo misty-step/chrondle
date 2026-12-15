@@ -42,6 +42,7 @@ describe("useSessionTheme", () => {
 
   beforeEach(() => {
     originalMatchMedia = window.matchMedia;
+    localStorage.clear();
   });
 
   afterEach(() => {
@@ -79,59 +80,6 @@ describe("useSessionTheme", () => {
     });
   });
 
-  describe("toggle", () => {
-    it("toggles from light to dark", () => {
-      window.matchMedia = vi.fn().mockReturnValue(createMockMatchMedia(false));
-
-      const { result } = renderHook(() => useSessionTheme());
-
-      expect(result.current.currentTheme).toBe("light");
-
-      act(() => {
-        result.current.toggle();
-      });
-
-      expect(result.current.override).toBe("dark");
-      expect(result.current.currentTheme).toBe("dark");
-    });
-
-    it("toggles from dark to light", () => {
-      window.matchMedia = vi.fn().mockReturnValue(createMockMatchMedia(true));
-
-      const { result } = renderHook(() => useSessionTheme());
-
-      expect(result.current.currentTheme).toBe("dark");
-
-      act(() => {
-        result.current.toggle();
-      });
-
-      expect(result.current.override).toBe("light");
-      expect(result.current.currentTheme).toBe("light");
-    });
-
-    it("can toggle back and forth", () => {
-      window.matchMedia = vi.fn().mockReturnValue(createMockMatchMedia(false));
-
-      const { result } = renderHook(() => useSessionTheme());
-
-      // Start at light
-      expect(result.current.currentTheme).toBe("light");
-
-      // Toggle to dark
-      act(() => {
-        result.current.toggle();
-      });
-      expect(result.current.currentTheme).toBe("dark");
-
-      // Toggle back to light
-      act(() => {
-        result.current.toggle();
-      });
-      expect(result.current.currentTheme).toBe("light");
-    });
-  });
-
   describe("theme resolution", () => {
     it("uses system theme when no override", () => {
       window.matchMedia = vi.fn().mockReturnValue(createMockMatchMedia(true));
@@ -153,7 +101,7 @@ describe("useSessionTheme", () => {
 
       // Toggle to light
       act(() => {
-        result.current.toggle();
+        result.current.setTheme("light");
       });
 
       // Override is light, even though system is dark
@@ -183,30 +131,32 @@ describe("useSessionTheme", () => {
       expect(mockMq.removeEventListener).toHaveBeenCalledWith("change", expect.any(Function));
     });
   });
+  it("honors explicit choices across reloads and resumes following system changes", () => {
+    const media = createMockMatchMedia(true);
+    window.matchMedia = vi.fn().mockReturnValue(media);
+    const first = renderHook(() => useSessionTheme());
+    act(() => first.result.current.setTheme("light"));
+    first.unmount();
+    const next = renderHook(() => useSessionTheme());
+    expect(next.result.current.currentTheme).toBe("light");
+    act(() => next.result.current.setTheme(null));
+    expect(next.result.current.currentTheme).toBe("dark");
+    act(() => media._setMatches(false));
+    expect(next.result.current.currentTheme).toBe("light");
+    expect(renderHook(() => useSessionTheme()).result.current.override).toBeNull();
+  });
 
-  describe("no localStorage persistence", () => {
-    it("does not persist theme override", () => {
-      window.matchMedia = vi.fn().mockReturnValue(createMockMatchMedia(false));
-      const localStorageSpy = vi.spyOn(Storage.prototype, "setItem");
-
-      const { result } = renderHook(() => useSessionTheme());
-
-      act(() => {
-        result.current.toggle();
-      });
-
-      // Should not call localStorage.setItem for theme
-      expect(localStorageSpy).not.toHaveBeenCalled();
-
-      localStorageSpy.mockRestore();
+  it("retains the in-memory choice if storage is unavailable", () => {
+    window.matchMedia = vi.fn().mockReturnValue(createMockMatchMedia(false));
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
     });
-
-    it("starts with null override (no persistence)", () => {
-      window.matchMedia = vi.fn().mockReturnValue(createMockMatchMedia(false));
-
+    try {
       const { result } = renderHook(() => useSessionTheme());
-
-      expect(result.current.override).toBeNull();
-    });
+      act(() => result.current.setTheme("dark"));
+      expect(result.current.currentTheme).toBe("dark");
+    } finally {
+      blocked.mockRestore();
+    }
   });
 });

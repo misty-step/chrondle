@@ -1,46 +1,43 @@
 "use client";
 
-import React from "react";
 import { Sun, Moon } from "@/components/kit/icons";
-import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/SessionThemeProvider";
 import { playSound } from "@/lib/sound/soundEngine";
 
-interface ThemeToggleProps {
-  className?: string;
-  size?: "sm" | "md" | "lg";
-}
-
-export const ThemeToggle: React.FC<ThemeToggleProps> = ({ className = "", size = "md" }) => {
-  const { currentTheme, override, systemTheme, toggle } = useTheme();
-  const iconSize = size === "sm" ? 16 : size === "lg" ? 22 : 18;
-  const tooltip = override
-    ? `Theme: ${currentTheme} (overriding system ${systemTheme})`
-    : `Theme: ${currentTheme} (following system)`;
-
+export function ThemeToggle() {
+  const { currentTheme, override, setTheme } = useTheme();
   return (
-    <button
-      type="button"
-      onClick={() => {
-        toggle();
-        playSound("toggle", { variant: currentTheme === "dark" ? "high" : "low" });
-      }}
-      aria-label={currentTheme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-      title={tooltip}
-      className={cn(
-        size === "lg" ? "h-12 w-12" : "h-11 w-11",
-        "flex shrink-0 cursor-pointer items-center justify-center rounded-lg",
-        "text-muted-foreground hover:text-foreground hover:bg-surface-elevated",
-        "transition-colors duration-150 motion-reduce:transition-none",
-        "focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none",
-        className,
-      )}
+    <label
+      className="theme-picker"
+      title={override ? "Theme" : "Following system (" + currentTheme + ")"}
     >
-      {currentTheme === "dark" ? (
-        <Moon size={iconSize} weight="bold" aria-hidden="true" />
+      {override === "dark" ? (
+        <Moon size={18} aria-hidden />
+      ) : override === "light" ? (
+        <Sun size={18} aria-hidden />
       ) : (
-        <Sun size={iconSize} weight="bold" aria-hidden="true" />
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none">
+          <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.7" />
+          <path d="M10 2a8 8 0 0 1 0 16Z" fill="currentColor" />
+        </svg>
       )}
-    </button>
+      <span aria-hidden="true">{override ?? "system"}</span>
+      <svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
+        <path d="M1 1l4 4 4-4" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+      <select
+        aria-label="Theme"
+        value={override ?? "system"}
+        onChange={(event) => {
+          const choice = event.currentTarget.value;
+          setTheme(choice === "light" || choice === "dark" ? choice : null);
+          playSound("toggle", { variant: choice === "dark" ? "low" : "high" });
+        }}
+      >
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
   );
-};
+}

@@ -10,9 +10,9 @@ Buttons travel into the paper and spring back. Make the decision visible on key,
 
 Keep the date of play distinct from the answer. Put an archive label and a path back to the collection on past puzzles. Celebrate the earned date and show how the score was built before asking for another game.
 
-## The sun dial
+## The sundial
 
-Chrondle signs the top of the page. Its mark is an open C with a sundial's triangular shadow, cut to survive at 16 pixels. Set it beside a compact wordmark in play and above a larger title on the cover. Use petrol blue, warm limestone, burnt sienna and brass. Give the page a fine printed grain, a halftone horizon, a little light across the prints on entry and a quiet still state when motion is reduced. The three landscape plates remain the invitations to play.
+Chrondle signs the top of the page. Its mark is an open C with a sundial's triangular shadow, cut to survive at 16 pixels. Use it as the first letter of both the compact wordmark and the cover title. Use petrol blue, warm limestone, burnt sienna and brass. Give the page a fine printed grain, a halftone horizon, a little light across the prints on entry and a quiet still state when motion is reduced. The three landscape plates remain the invitations to play.
 
 The game navigation is one family of three equal text links with a ruled active state. Put Archive on its own side of a divider, with the same generous hit area. System is the default theme and an explicit choice alongside Light and Dark. Remember a deliberate choice and follow the operating system live in System.
 
