@@ -110,7 +110,7 @@ export function Closer({
       {events.slice(0, visible).map((story, i) =>
         i === clue ? null : (
           <article key={i}>
-            {plate?.(i) ?? <StoryImage story={story} />}
+            {plate?.(i) ?? <StoryImage year={answer} story={story} />}
             <div>
               <span className="imprint">
                 {i > clue ? "Unused" : "Clue"} {i + 1}
@@ -127,7 +127,7 @@ export function Closer({
     <section aria-label={onNext ? "Closer" : "Classic"} className="year-game">
       <div className="story-page">
         <div className="story-art" key={clue}>
-          {plate?.(clue) ?? <StoryImage className="year-art" story={events[clue]} />}
+          {plate?.(clue) ?? <StoryImage year={answer} className="year-art" story={events[clue]} />}
         </div>
         <div className="clue-tools">
           <span className="imprint">

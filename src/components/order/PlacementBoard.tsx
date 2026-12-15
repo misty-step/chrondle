@@ -67,7 +67,12 @@ export function PlacementBoard({ events, draftId, finish, busy, error }: Placeme
     <div className="play-sheet order">
       <div className="spread">
         <section className="reading">
-          <StoryImage key={card.id} story={card.text} className="story-engraving vignette" />
+          <StoryImage
+            key={card.id}
+            story={card.text}
+            year={card.year}
+            className="story-engraving vignette"
+          />
           <div className="book-line imprint">
             <span>
               Story {round} of {count}
@@ -146,7 +151,7 @@ export function PlacementBoard({ events, draftId, finish, busy, error }: Placeme
                 {event && (
                   <p className={revealed && event === card ? "inserted" : ""}>
                     <b>{year(event.year)}</b>
-                    <StoryImage story={event.text} />
+                    <StoryImage story={event.text} year={event.year} />
                     {event.text}
                   </p>
                 )}

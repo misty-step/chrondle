@@ -143,3 +143,38 @@ cleanup; CLI creation has a finite platform TTL as a final resource bound.
 Do not equate mock tests or dry-runs with operational proof. Real creation/SSH,
 provisioned environment tool versions, credential transfer, promotion, rollback,
 cron execution and failure delivery must be verified during reviewed cutover.
+
+## Daily illustrations
+
+The scheduled `chrondle-press` Worker is private. Its only credential is the
+Chrondle project's `GEMINI_API_KEY` Worker secret. Keep the secret out of the
+web, Table, CI and build environments. With no key, the schedule is idle.
+Package `web/wrangler.press.json` with the same dry-run and source annotation
+as Table. Keep both bindings pointed at the existing private
+`chrondle-event-prints` R2 bucket across releases. Never reset this bucket
+during a rollback.
+
+Each quarter hour the Worker checks the active batch or takes the next
+three unillustrated events. Each planned date comes from both daily calendars,
+including anchors, through tomorrow. The UTC scan picks queued editions.
+Player dates still use local time. Old archive visits and Table starts never
+commission artwork. The Worker checks the event ID and dated text before
+submitting. It reserves $0.04 per request against an estimated $11 monthly
+allowance, reconciles returned tokens and stops new requests at the threshold.
+This is an application estimate. Review the Gemini invoice and update rates
+in `web/press.mjs` when pricing changes.
+
+The private `state.json` holds the last planned date, monthly spend, pending
+queue, reservation and completed cards. There is one writer using conditional
+updates. A missing state fails closed. Keep this object and the immutable
+`ledger/`, `lookup/` and `art/` records together. The public read route accepts
+only opaque lookup and image keys. Corrupt or filtered results stay in type.
+After an ambiguous submission, match the reserved label to the provider job
+before restoring the job name under an ETag check. Never replay a paid request
+on a timeout. Each ledger receipt records the job, usage and image hashes.
+Review any incomplete batch before taking further action.
+
+Table omits editions that could still be live or queued. It retains previous
+hands already in progress. During early growth a rematch may reuse only the
+minimum number of years needed to fill seven places. With fourteen eligible
+years, two successive hands always have different years.

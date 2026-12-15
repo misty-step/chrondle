@@ -1,5 +1,6 @@
 "use client";
 
+import { formatYearStandard as year } from "@/lib/displayFormatting";
 import { ShareSheet } from "@/components/ShareSheet";
 import { StoryImage } from "@/components/StoryImage";
 import { useState, useEffect, useRef, useCallback, Fragment, type FormEvent } from "react";
@@ -15,9 +16,9 @@ const invite = (code: string) => "/table?room=" + code;
 function gapLabel(room: TableView, i: number) {
   const before = room.timeline[i - 1]?.year;
   const after = room.timeline[i]?.year;
-  if (!before) return "Before " + after;
-  if (!after) return "After " + before;
-  return before + " – " + after;
+  if (!before) return "Before " + year(after);
+  if (!after) return "After " + year(before);
+  return year(before) + " – " + year(after);
 }
 
 export function Table({ initialCode }: { initialCode: string }) {
@@ -352,7 +353,12 @@ function Round({
             />
           )}
           {room.story && (
-            <StoryImage key={room.story} story={room.story} className="story-engraving" />
+            <StoryImage
+              key={room.story}
+              story={room.story}
+              print={room.print}
+              className="story-engraving"
+            />
           )}
           <section className="table-story">
             <div aria-live="polite" className="folio-meta">
@@ -364,7 +370,7 @@ function Round({
                     players.length +
                     " ready"
                   : "Choose a gap"
-                : "Revealed · " + room.year + " AD"}
+                : "Revealed · " + year(room.year!)}
               {picking && <Clock room={room} />}
             </div>
             <h2>{room.story}</h2>
@@ -406,7 +412,8 @@ function Round({
                 ) : (
                   room.correct === i && (
                     <p className="inserted">
-                      <b>{room.year}</b>
+                      <b>{year(room.year!)}</b>
+                      {room.story && <StoryImage story={room.story} print={room.print} />}
                       {room.story}
                     </p>
                   )
@@ -425,8 +432,12 @@ function Round({
                 )}
                 {timeline[i] && (
                   <p>
-                    <b>{timeline[i].year}</b>
-                    <StoryImage story={timeline[i].story} />
+                    <b>{year(timeline[i].year)}</b>
+                    <StoryImage
+                      story={timeline[i].story}
+                      print={timeline[i].print}
+                      year={timeline[i].year}
+                    />
                     {timeline[i].story}
                   </p>
                 )}

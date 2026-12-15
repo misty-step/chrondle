@@ -60,11 +60,15 @@
 [data-print] {
   display: block;
   overflow: hidden;
-  background-position: center;
-  background-size:
-    100% 100%,
-    cover;
-  background-repeat: no-repeat;
+  background: center / cover no-repeat;
+}
+/* Keep the entire event in view. Only the timeline thumbnails crop. */
+.play-sheet .story-engraving[data-print],
+.table-page .story-engraving[data-print],
+.year-game .story-art:has(.year-art[data-print]) {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 21 / 9;
 }
 .story-stamp {
   width: clamp(60px, 6vw, 86px);
@@ -72,13 +76,6 @@
   align-self: center;
   flex: none;
   border-radius: 2px;
-  background-size:
-    100% 100%,
-    cover;
-}
-[data-print][style*="/press/"],
-[data-print][style*="/classic/"]:not([style*="svg"]) {
-  background-size: cover;
 }
 .clue-bank {
   margin-top: 24px;

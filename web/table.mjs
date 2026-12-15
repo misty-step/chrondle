@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { parseRoomCode, roomCodeFromBytes } from "../vendor/parlor/core.ts";
+import { library } from "../src/table/events.ts";
 import { apply, view, lifetime, TableError } from "../src/table/game.ts";
 
 const answer = (body, status = 200) =>
@@ -44,11 +45,24 @@ async function tableRequest(request, env) {
 
 export class ChrondleTable extends DurableObject {
   async play(code, input) {
+    // Fetch outside the storage transaction. apply() rechecks host, cycle and
+    // phase inside it. Never let the client nominate cards or change a deal.
+    let cards;
+    if (input.action === "start") {
+      const prior = await this.ctx.storage.get("room");
+      if (prior && prior.host === input.token && ["lobby", "finished"].includes(prior.phase)) {
+        try {
+          cards = await library(this.env, Date.now());
+        } catch {
+          return { error: "The library is unavailable. Your table is saved. Try again." };
+        }
+      }
+    }
     return this.ctx.storage.transaction(async (tx) => {
       const prior = await tx.get("room");
       const now = Date.now();
       try {
-        const room = apply(prior, code, input, now);
+        const room = apply(prior, code, input, now, cards);
         if (input.action === "create") await tx.setAlarm(room.created + lifetime);
         const projected = view(room, input.token, now);
         await tx.put("room", room);
@@ -69,5 +83,32 @@ export class ChrondleTable extends DurableObject {
   }
 }
 
-const service = { fetch: tableRequest };
+async function readPrint(request, env) {
+  const path = new URL(request.url).pathname;
+  const match = /^\/api\/prints\/([a-f0-9]{16}|[a-f0-9]{20})$/.exec(path);
+  if (!match || request.method !== "GET") return new Response(null, { status: 404 });
+  const id = match[1];
+  const lookup = id.length === 16;
+  const item = await env.PRINTS.get((lookup ? "lookup/" : "art/") + id);
+  if (!item)
+    return new Response(null, {
+      status: lookup ? 204 : 404,
+      headers: { "Cache-Control": "no-store" },
+    });
+  return new Response(item.body, {
+    headers: {
+      "Content-Type": lookup ? "text/plain" : "image/jpeg",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "public, max-age=31536000, immutable",
+    },
+  });
+}
+
+const service = {
+  fetch(request, env) {
+    return new URL(request.url).pathname === "/api/table"
+      ? tableRequest(request, env)
+      : readPrint(request, env);
+  },
+};
 export default service;

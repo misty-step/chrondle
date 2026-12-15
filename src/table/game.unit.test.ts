@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { apply, view, lifetime, type Command, type Room } from "./game";
-import { events } from "./events";
+const events = Array.from({ length: 30 }, (_, i) => ({
+  year: i < 5 ? i - 5 : i * 55,
+  story: "Library entry " + String(i).padStart(3, "0"),
+}));
 
 const host = "a".repeat(32);
 const guest = "b".repeat(32);
@@ -11,6 +14,7 @@ function play(room: Room, token: string, action: string, args: Partial<Command> 
     code,
     { token, action, cycle: room.cycle, round: room.round, ...args },
     time,
+    events,
   );
 }
 function lobby() {

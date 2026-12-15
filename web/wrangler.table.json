@@ -1,6 +1,8 @@
 {
   "name": "chrondle-table",
   "account_id": "b069014f6a46558ea9146fb6c4ff8f6c",
+  "vars": { "LIBRARY_ORIGIN": "https://chrondle-backend.mistystep.io" },
+  "r2_buckets": [{ "binding": "PRINTS", "bucket_name": "chrondle-event-prints" }],
   "main": "table.mjs",
   "compatibility_date": "2026-09-17",
   "workers_dev": false,
