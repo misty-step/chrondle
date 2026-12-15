@@ -311,7 +311,8 @@ elif args[0] == "delete" and fail == "delete": sys.exit(1)
             (source / "worker/entry.js").write_text("export default {}")
             config: dict = dict(name="test", account_id="test", compatibility_date="2026-09-17",
                           compatibility_flags=[], workers_dev=False, preview_urls=False,
-                          routes=[], observability={"enabled": True}, assets={"binding": "ASSETS"})
+                          routes=[], services=[{"binding":"TABLE","service":"chrondle-table"}],
+                          observability={"enabled": True}, assets={"binding": "ASSETS"})
             packaged = {**config, "assets": {**config["assets"], "directory": "assets"},
                         "main": "worker/entry.js", "no_bundle": True, "find_additional_modules": True,
                         "rules": [{"type": "CompiledWasm", "globs": ["**/*.wasm"], "fallthrough": True}],
@@ -371,7 +372,7 @@ elif args[0] == "delete" and fail == "delete": sys.exit(1)
                 else:
                     self.send_response(200)
                     self.end_headers()
-                    self.wfile.write(b"Chrondle</html>")
+                    self.wfile.write(b"Chrondle Create table</html>")
 
             def do_POST(self):
                 self.send_response(401 if self.path.endswith("checkout") else 400)

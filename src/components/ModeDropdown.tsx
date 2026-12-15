@@ -34,6 +34,10 @@ export function ModeDropdown({ className }: ModeDropdownProps) {
   }, [pathname]);
 
   const handleModeChange = (mode: string) => {
+    if (mode === "table") {
+      router.push("/table");
+      return;
+    }
     const modeKey = mode as ModeKey;
     if (modeKey === currentMode) return;
 
@@ -76,6 +80,9 @@ export function ModeDropdown({ className }: ModeDropdownProps) {
             {MODES[mode].label}
           </SelectItem>
         ))}
+        <SelectItem value="table" className="min-h-11 cursor-pointer px-3 font-medium">
+          Table · group play
+        </SelectItem>
       </SelectContent>
     </Select>
   );

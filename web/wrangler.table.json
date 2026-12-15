@@ -1,0 +1,12 @@
+{
+  "name": "chrondle-table",
+  "account_id": "b069014f6a46558ea9146fb6c4ff8f6c",
+  "main": "table.mjs",
+  "compatibility_date": "2026-09-17",
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "CHRONDLE_TABLE", "class_name": "ChrondleTable" }] },
+  "migrations": [{ "tag": "table-v1", "new_sqlite_classes": ["ChrondleTable"] }]
+}

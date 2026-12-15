@@ -1,0 +1,73 @@
+import { DurableObject } from "cloudflare:workers";
+import { parseRoomCode, roomCodeFromBytes } from "../vendor/parlor/core.ts";
+import { apply, view, lifetime, TableError } from "../src/table/game.ts";
+
+const answer = (body, status = 200) =>
+  Response.json(body, { status, headers: { "cache-control": "no-store" } });
+
+/** Route only POSTs from the game, never a guest token in a URL. */
+async function tableRequest(request, env) {
+  if (request.method !== "POST") return answer({ error: "Use the game to join this table." }, 405);
+  const mime = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (mime !== "application/json") return answer({ error: "Use JSON." }, 415);
+  // Bound the decoded request even when HTTP/2 omits Content-Length.
+  const bytes = new Uint8Array(1024);
+  let size = 0;
+  let input;
+  try {
+    if (request.body) {
+      for await (const part of request.body) {
+        if (size + part.byteLength > bytes.length)
+          return answer({ error: "Request too large." }, 413);
+        bytes.set(part, size);
+        size += part.byteLength;
+      }
+    }
+    input = JSON.parse(new TextDecoder().decode(bytes.subarray(0, size)));
+  } catch {
+    return answer({ error: "Invalid request." }, 400);
+  }
+  if (!input || typeof input.action !== "string") return answer({ error: "Invalid action." }, 400);
+  const tables = env.CHRONDLE_TABLE;
+  for (let i = 0; i < 8; i++) {
+    const code =
+      input.action === "create"
+        ? roomCodeFromBytes(crypto.getRandomValues(new Uint8Array(4)))
+        : parseRoomCode(input.code);
+    if (!code.ok) return answer({ error: "Enter the four characters on the host’s phone." }, 400);
+    const result = await tables.getByName(code.value).play(code.value, input);
+    if (!result.error) return answer(result);
+    if (result.error !== "Code taken.") return answer(result, 409);
+  }
+  return answer({ error: "No free codes. Try again." }, 503);
+}
+
+export class ChrondleTable extends DurableObject {
+  async play(code, input) {
+    return this.ctx.storage.transaction(async (tx) => {
+      const prior = await tx.get("room");
+      const now = Date.now();
+      try {
+        const room = apply(prior, code, input, now);
+        if (input.action === "create") await tx.setAlarm(room.created + lifetime);
+        const projected = view(room, input.token, now);
+        await tx.put("room", room);
+        return projected;
+      } catch (e) {
+        if (e instanceof TableError) return { error: e.message };
+        throw e;
+      }
+    });
+  }
+
+  async alarm() {
+    await this.ctx.storage.transaction(async (tx) => {
+      const room = await tx.get("room");
+      if (room && room.created + lifetime <= Date.now()) await tx.delete("room");
+      else if (room) await tx.setAlarm(room.created + lifetime);
+    });
+  }
+}
+
+const service = { fetch: tableRequest };
+export default service;

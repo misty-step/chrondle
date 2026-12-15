@@ -7,6 +7,14 @@ backend-first promotion and version-pointer recovery. The small
 selects, creates, invokes, collects and deletes. No Actions or standing build
 host participates.
 
+## Table service
+
+Table runs behind the web Worker's private TABLE service binding. Its only public entry is the web Worker's /api/table. A dedicated Worker owns the room namespace so the web Worker never crosses a Durable Object migration on rollback. A room expires after six hours. Never delete its namespace on rollback.
+
+For a change to web/table.mjs, web/wrangler.table.json, src/table or the vendored Parlor core, build and verify the room Worker before promoting the web Worker. Run both environments together for local proof with `bun x wrangler dev --local -c .release/wrangler.json -c web/wrangler.table.json`. Check host creation, guest join, hidden choices, simultaneous reveal, recovery and rematch. The preview and staging bindings name their own environments. Never bind them to live rooms.
+
+Package the room Worker with a credential-free `bun x wrangler deploy --config web/wrangler.table.json --dry-run --outdir <stage>`. Promote only the verified bundle, using the same configuration with main set to the emitted module and no_bundle enabled. Keep the room protocol compatible with the prior web client. Read back the serving version before the web release. A failed web launch can restore its prior version while the private service stays in place. Later changes to the room service can restore its previous compatible version without moving the web pointer.
+
 ## Scheduler and environment
 
 Run the launcher from Hopper's machine, in a trusted checkout with GitHub read

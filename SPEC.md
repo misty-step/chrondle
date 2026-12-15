@@ -11,10 +11,16 @@ Chrondle is a daily history puzzle: players use historical clues to guess a year
 
 Curious players can enjoy a short, fair daily challenge that builds their sense of history, with answers earned through play rather than leaked by the interface.
 
+## Table
+
+Home offers /table in addition to daily solo play. A Parlor room code and a guest seat on each phone connect two through twelve players. Reloading recovers that seat in the same tab. A host starts a match with the present roster. A stale host hands off to a present player. Rooms expire after six hours.
+
+Five simultaneous placements add to two dated anchors. Players get 45 seconds per story. One point for the correct gap, zero for a miss. One optional double per game scores two for a hit or loses one for a miss. A timeout scores zero. Guesses and the year stay hidden until everyone commits or time runs out. The host advances after the reveal. Tied leaders share the win. A rematch keeps the room and resets scores. Table never touches daily puzzle data, streaks, archive access or account identity.
+
 ## Retired Duel mode
 
 - Duel is not part of Chrondle. Home, navigation and both completion screens
-  offer only Classic and Order. A saved Duel preference no longer redirects
+  keep Classic and Order as the daily games. A saved Duel preference no longer redirects
   the home page. Duel gameplay, sharing, backend functions and round selection
   are removed; no stored data is deleted or migrated.
 - Former `/duel` URLs and their descendants permanently redirect (308) to

@@ -127,6 +127,11 @@ describe("GamesGallery", () => {
       expect(mockPush).toHaveBeenCalledWith("/order");
     });
 
+    it("offers a direct table link independent of the daily mode preference", () => {
+      render(<GamesGallery />);
+      expect(screen.getByRole("link", { name: /Table/ })).toHaveAttribute("href", "/table");
+    });
+
     it("does not offer the retired Duel mode", () => {
       render(<GamesGallery />);
 

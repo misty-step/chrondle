@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import { apply, view, lifetime, type Command, type Room } from "./game";
+import { events } from "./events";
+
+const host = "a".repeat(32);
+const guest = "b".repeat(32);
+const code = "TEA2";
+function play(room: Room, token: string, action: string, args: Partial<Command> = {}, time = 100) {
+  return apply(
+    structuredClone(room),
+    code,
+    { token, action, cycle: room.cycle, round: room.round, ...args },
+    time,
+  );
+}
+function lobby() {
+  const room = apply(undefined, code, { action: "create", token: host, name: "Ada" }, 10);
+  return play(room, guest, "join", { name: "Bo" });
+}
+
+describe("Chrondle Table", () => {
+  it("keeps tokens, other bets and the unrevealed deck off every phone", () => {
+    const open = play(lobby(), host, "start");
+    const locked = play(open, guest, "place", { slot: 0, double: true });
+    const seen = view(locked, host, 100);
+    expect(seen.players[1]).toMatchObject({ locked: true, pick: undefined });
+    expect(seen.correct).toBeNull();
+    expect(seen.year).toBeNull();
+    expect(seen.timeline).toHaveLength(2);
+    for (const secret of [host, guest, ...locked.deck.slice(3).map((e) => e.story)])
+      expect(JSON.stringify(seen)).not.toContain(secret);
+    expect(view(locked, guest, 100).pick).toEqual({ slot: 0, double: true });
+    expect(() => play(locked, guest, "place", { slot: 1, double: false })).toThrow();
+    expect(() => play(locked, host, "place", { slot: 3, double: false })).toThrow();
+    expect(() => play(locked, host, "place", { slot: 1, double: false, round: 0 })).toThrow();
+  });
+  it("enforces anonymous room boundaries and host authority", () => {
+    const room = lobby();
+    expect(() => play(room, guest, "start")).toThrow();
+    expect(() => play(room, "c".repeat(32), "join", { name: " ADA " })).toThrow();
+    expect(() => play(room, host, "sync", {}, 10 + lifetime)).toThrow();
+    expect(() => play(room, host, "start", {}, 50000)).toThrow();
+    const open = play(room, host, "start");
+    expect(() => play(open, "c".repeat(32), "join", { name: "Cy" })).toThrow();
+    const timedOut = play(open, guest, "sync", {}, 65000);
+    expect(timedOut.host).toBe(guest);
+    expect(timedOut.phase).toBe("reveal");
+    expect(timedOut.players.map((p) => p.score)).toEqual([0, 0]);
+    expect(() => play(timedOut, host, "next", {}, 65001)).toThrow();
+    expect(play(timedOut, guest, "next", {}, 65002).round).toBe(2);
+  });
+  it("settles every pair of first guesses exactly once in either arrival order", () => {
+    expect(new Set(events.map((e) => e.year)).size).toBe(events.length);
+    const open = play(lobby(), host, "start");
+    for (const first of [host, guest])
+      for (let a = 0; a < 3; a++)
+        for (let b = 0; b < 3; b++)
+          for (const double of [false, true]) {
+            const one = play(open, first, "place", {
+              slot: first === host ? a : b,
+              double: first === host && double,
+            });
+            const both = play(one, first === host ? guest : host, "place", {
+              slot: first === host ? b : a,
+              double: first === guest && double,
+            });
+            const result = view(both, host, 100);
+            const correct = open.deck.slice(0, 2).filter((e) => e.year < open.deck[2].year).length;
+            expect(result.correct).toBe(correct);
+            expect(result.players.map((p) => p.score)).toEqual([
+              correct === a ? (double ? 2 : 1) : double ? -1 : 0,
+              correct === b ? 1 : 0,
+            ]);
+            expect(play(both, guest, "sync").players).toEqual(both.players);
+          }
+  });
+  it("scores five stories, forbids a second double and deals fresh cards in the same room", () => {
+    let room = play(lobby(), host, "start");
+    for (let i = 1; i <= 5; i++) {
+      const slot = room.deck.slice(0, i + 1).filter((e) => e.year < room.deck[i + 1].year).length;
+      if (i > 1) expect(() => play(room, host, "place", { slot, double: true })).toThrow();
+      room = play(room, host, "place", { slot, double: i === 1 });
+      room = play(room, guest, "place", { slot, double: false });
+      if (i < 5) room = play(room, host, "next");
+    }
+    expect(room.phase).toBe("finished");
+    expect(room.players.map((p) => p.score)).toEqual([6, 5]);
+    const again = play(room, host, "start");
+    expect(again.players.map((p) => p.score)).toEqual([0, 0]);
+    expect(again.deck.every((e) => !room.deck.some((p) => p.year === e.year))).toBe(true);
+    expect(again.cycle).toBe(2);
+  });
+});

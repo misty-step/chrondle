@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../../vendor/manaburn/manaburn.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -66,9 +67,9 @@
   --mode-order-accent: #b45309;
   --mode-order-glow: rgba(180, 83, 9, 0.15);
 
-  --font-display: var(--font-outfit), "Outfit", sans-serif;
-  --font-body: var(--font-karla), "Karla", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", monospace;
+  --font-display: var(--mb-display);
+  --font-body: var(--mb-sans);
+  --font-mono: var(--mb-mono);
 
   /* Concentric border radii (Outer = Inner + Padding) */
   --radius-xs: 4px;
@@ -137,12 +138,12 @@ html.dark {
 }
 
 @theme inline {
-  --font-display: var(--font-outfit), "Outfit", sans-serif;
-  --font-heading: var(--font-outfit), "Outfit", sans-serif;
-  --font-body: var(--font-karla), "Karla", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", monospace;
-  --font-sans: var(--font-karla), "Karla", sans-serif;
-  --font-accent: var(--font-outfit), "Outfit", sans-serif;
+  --font-display: var(--mb-display);
+  --font-heading: var(--mb-display);
+  --font-body: var(--mb-sans);
+  --font-mono: var(--mb-mono);
+  --font-sans: var(--mb-sans);
+  --font-accent: var(--mb-display);
 
   --color-surface-primary: var(--surface-primary);
   --color-surface-elevated: var(--surface-elevated);

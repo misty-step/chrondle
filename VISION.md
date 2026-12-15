@@ -1,8 +1,6 @@
 # Chrondle Vision
 
-Status: canonical preserved vision for Chrondle. Chrondle is backburnered for
-now; this file keeps the intended shape intact so a future agent can restart
-without re-litigating the product.
+Chrondle brings history to a daily solo ritual and to the dinner table. Table adds a shared timeline with independent bets, while keeping each daily challenge intact.
 
 ## What this project is
 
@@ -30,9 +28,7 @@ The north star is a fair daily ritual: clues teach and challenge, the UI never l
 
 ## Preserved Direction
 
-- Do not start new product surface until Misty Step's higher-priority revenue,
-  agent infrastructure, and eval work have room for it.
-- When the project returns, start by strengthening the daily habit loop, classic
+- Continue strengthening the daily habit loop, classic
   range entry, archive data path, recovery, and motion accessibility from
   `backlog.d`.
 - Keep Convex, auth, deploy, and quality checks wired to real scripts.

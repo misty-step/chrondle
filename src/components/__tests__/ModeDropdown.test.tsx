@@ -27,11 +27,12 @@ vi.mock("@/components/ui/select", () => {
 afterEach(cleanup);
 
 describe("Game navigation", () => {
-  it("offers only Classic and Order, never retired Duel", () => {
+  it("offers both solo puzzles and group play, never retired Duel", () => {
     render(<ModeDropdown />);
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
       "Classic",
       "Order",
+      "Table · group play",
     ]);
     expect(screen.queryByText("Duel")).not.toBeInTheDocument();
   });
