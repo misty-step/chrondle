@@ -2,6 +2,12 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+# [1.21.0](https://github.com/misty-step/chrondle/compare/v1.20.0...v1.21.0) (2026-12-15)
+
+### Features
+
+- illustrate every event, keep a Classic clue bank and share phone-ready results ([2d329f2](https://github.com/misty-step/chrondle/commit/2d329f279376bb6a4ea5278a184cc8d815357fe8))
+
 # [1.20.0](https://github.com/misty-step/chrondle/compare/v1.19.0...v1.20.0) (2026-12-15)
 
 ### Features
