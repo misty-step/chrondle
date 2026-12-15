@@ -6,14 +6,27 @@ const answer = (body, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
 /** Route only POSTs from the game, never a guest token in a URL. */
-export async function tableRequest(request, env) {
-  if (request.method !== "POST" || request.headers.get("content-type") !== "application/json") {
-    return answer({ error: "Use the game to join this table." }, 405);
+async function tableRequest(request, env) {
+  if (request.method !== "POST") return answer({ error: "Use the game to join this table." }, 405);
+  const mime = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (mime !== "application/json") return answer({ error: "Use JSON." }, 415);
+  // Bound the decoded request even when HTTP/2 omits Content-Length.
+  const bytes = new Uint8Array(1024);
+  let size = 0;
+  let input;
+  try {
+    if (request.body) {
+      for await (const part of request.body) {
+        if (size + part.byteLength > bytes.length)
+          return answer({ error: "Request too large." }, 413);
+        bytes.set(part, size);
+        size += part.byteLength;
+      }
+    }
+    input = JSON.parse(new TextDecoder().decode(bytes.subarray(0, size)));
+  } catch {
+    return answer({ error: "Invalid request." }, 400);
   }
-  if (Number(request.headers.get("content-length") ?? Infinity) > 1024) {
-    return answer({ error: "Request too large." }, 413);
-  }
-  const input = await request.json().catch(() => null);
   if (!input || typeof input.action !== "string") return answer({ error: "Invalid action." }, 400);
   const tables = env.CHRONDLE_TABLE;
   for (let i = 0; i < 8; i++) {
@@ -55,3 +68,5 @@ export class ChrondleTable extends DurableObject {
     });
   }
 }
+
+export default { fetch: tableRequest };

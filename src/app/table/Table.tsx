@@ -74,7 +74,7 @@ export function Table({ initialCode }: { initialCode: string }) {
     }
   }, [initialCode, send]);
 
-  const activeCode = room?.code;
+  const activeCode = room?.code || (offline ? initialCode : undefined);
   useEffect(() => {
     if (!activeCode || busy) return;
     let pending = false;

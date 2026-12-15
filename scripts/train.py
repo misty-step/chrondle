@@ -119,9 +119,8 @@ def stage(source, target, config, public):
                     rules=[{"type": "CompiledWasm", "globs": ["**/*.wasm"], "fallthrough": True}],
                     send_metrics=False, assets={**config["assets"], "directory": "assets"},
                     vars={**config.get("vars", {}), "NEXT_PUBLIC_CONVEX_URL": public["NEXT_PUBLIC_CONVEX_URL"]})
-    for key in ("durable_objects", "migrations"):
-        if key in config:
-            expected[key] = config[key]
+    if "services" in config:
+        expected["services"] = config["services"]
     if packaged != expected or not re.fullmatch(r"worker/[\w.-]+\.m?js", packaged["main"]):
         raise RuntimeError("Artifact config differs from trusted source contract")
     if any(p.parts[0] not in ("worker", "assets", "wrangler.json") for p in map(Path, hashes(source))):
@@ -218,6 +217,12 @@ def smoke(sha, rust=True, origins=HOSTS):
     status, _, body = request(origin + "/classic")
     if status != 200 or b"</html>" not in body or b"Chrondle" not in body or b'\\"digest\\"' in body:
         raise RuntimeError("Classic entry failed")
+    if rust:
+        status, _, body = request(origin + "/table")
+        if status != 200 or b"Chrondle" not in body or b"Create table" not in body:
+            raise RuntimeError("Table entry failed")
+        if request(origin + "/api/table", data=b"{}")[0] != 400:
+            raise RuntimeError("Table service rejection failed")
     for path, status in (("/api/stripe/checkout", 401), ("/api/webhooks/stripe", 400)):
         if request(origin + path, data=b'{}')[0] != status:
             raise RuntimeError("Anonymous billing rejection failed")
