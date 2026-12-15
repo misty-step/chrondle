@@ -299,16 +299,8 @@ body::after {
   mix-blend-mode: screen;
   --grain: 0.035;
 }
-.timeglass {
-  display: inline-block;
-  height: 0.77em;
-  width: 1.135em;
-  vertical-align: -0.044em;
-  margin-right: 0.115em;
-  color: var(--mb-ink);
-}
 .frontispiece h1 {
-  font-size: clamp(55px, min(19vw, 12vw + 32px), 132px);
+  font-size: clamp(60px, min(21vw, 14vw + 35px), 148px);
 }
 .wordmark,
 .frontispiece h1 {

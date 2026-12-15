@@ -1,4 +1,5 @@
 "use client";
+import { StoryImage } from "@/components/StoryImage";
 import { useState } from "react";
 import { HintIndicator } from "@/components/game/HintIndicator";
 import { playSound } from "@/lib/sound/soundEngine";
@@ -19,6 +20,7 @@ export function ClueBook({
   const current = selected ?? paid;
   return (
     <>
+      <StoryImage story={events[current]} className="story-engraving vignette" />
       <div className="book-line imprint">
         <span>
           Clue {current + 1} of {events.length}

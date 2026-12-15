@@ -34,7 +34,9 @@ describe("Closer", () => {
     expect(await screen.findByText("Exactly right")).toBeInTheDocument();
     expect(solve).toHaveBeenCalledWith(3);
     expect(screen.getByTestId("results-focus-anchor")).toHaveFocus();
-    fireEvent.click(screen.getByText("Next clue"));
+    fireEvent.click(screen.getByText("Read all clues"));
+    expect(screen.getByText(clues[1])).toBeVisible();
+    expect(loadTrail(key + ".closer", 2, -1).clue).toBe(0);
     expect(screen.getByText("3 guesses")).toBeVisible();
     expect(loadTrail(key + ".closer", 2, -1).solved).toEqual(-1);
   });
@@ -59,6 +61,24 @@ describe("Closer", () => {
     expect(loadTrail(key + ".closer", 2, 1903).solved).toBeUndefined();
     guess("1903");
     await waitFor(() => expect(screen.getByText("2 guesses")).toBeVisible());
+  });
+  it("keeps earlier clues open and restores the high-water mark of old paged drafts", () => {
+    localStorage.setItem(
+      key + ".closer",
+      JSON.stringify({
+        version: 1,
+        clue: 0,
+        misses: [
+          { year: 42, clue: 1 },
+          { year: 43, clue: 0 },
+        ],
+      }),
+    );
+    render(<Closer answer={1903} events={clues} draftId={key} />);
+    expect(screen.getByText(clues[0])).toBeVisible();
+    expect(screen.getByText(clues[1])).toBeVisible();
+    expect(screen.getAllByText("2 clues")).toHaveLength(2);
+    expect(screen.queryByText("Next clue")).toBeNull();
   });
   it("rejects corrupt drafts and honors only valid unique dates and clue indices", () => {
     localStorage.setItem(

@@ -1,6 +1,6 @@
 "use client";
 
-import { illustration } from "@/lib/storyArt";
+import { StoryImage } from "@/components/StoryImage";
 import { Fragment, useState, useRef } from "react";
 import { formatYearStandard as year } from "@/lib/displayFormatting";
 import { readDraft, saveDraft } from "@/lib/edition";
@@ -37,6 +37,9 @@ export function PlacementBoard({ events, draftId, finish, busy, error }: Placeme
   const title = useRef<HTMLHeadingElement>(null);
   const final = round === count;
   const won = points[round - 1] > 0;
+  const correct = timeline.indexOf(card);
+  const pick = moves[round - 1]?.slot;
+  const wrongGap = pick > correct ? pick + 1 : pick;
   function turn(next: typeof hand) {
     saveDraft(draftId, next);
     setHand(next);
@@ -64,55 +67,41 @@ export function PlacementBoard({ events, draftId, finish, busy, error }: Placeme
     <div className="play-sheet order">
       <div className="spread">
         <section className="reading">
-          <div
-            key={card.id}
-            className="story-engraving vignette"
-            aria-hidden="true"
-            style={{ backgroundImage: "url(" + illustration(card.text) + ")" }}
-          />
+          <StoryImage key={card.id} story={card.text} className="story-engraving vignette" />
           <div className="book-line imprint">
             <span>
               Story {round} of {count}
             </span>
             <span>
-              {score} / {max} pts
+              {score} / {max} correct
             </span>
           </div>
-          <h1 tabIndex={-1} ref={title} className="question">
-            {revealed ? (
-              year(card.year)
-            ) : (
-              <>
-                Where does this <em>fit?</em>
-              </>
-            )}
+          <h1
+            tabIndex={-1}
+            ref={title}
+            className={revealed ? "placement-verdict" : "story-text"}
+            data-miss={revealed && !won}
+            aria-live="polite"
+          >
+            {revealed ? (won ? "Correct" : "Miss") + " · " + year(card.year) : card.text}
           </h1>
-          <div aria-live="polite">
-            <p key={card.id} className="story-text">
-              {card.text}
-            </p>
-            {revealed ? (
-              <div className="verdict">
-                <strong>
-                  {won
-                    ? "Right on time! +" + round + (round === 1 ? " point" : " points")
-                    : "Moved to its true place"}
-                </strong>
-                {!won && (
-                  <p>
-                    {moves[round - 1].slot < timeline.indexOf(card)
-                      ? "It happened later than you thought."
-                      : "It happened earlier than you thought."}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <p className="directions">
-                Tap a gap for {round} {round === 1 ? "point" : "points"}. A miss costs nothing.
-              </p>
-            )}
-          </div>
-          <div className="steps" aria-label="Points per story">
+          {revealed && (
+            <>
+              {!won && (
+                <p className="pick-note">
+                  {pick < correct ? "Later" : "Earlier"} than your pick (
+                  {!wrongGap
+                    ? "before " + year(timeline[0].year)
+                    : wrongGap === timeline.length
+                      ? "after " + year(timeline[wrongGap - 1].year)
+                      : year(timeline[wrongGap - 1].year) + " – " + year(timeline[wrongGap].year)}
+                  )
+                </p>
+              )}
+              <p className="story-text">{card.text}</p>
+            </>
+          )}
+          <div className="steps" aria-label="Placements">
             {Array.from({ length: count }, (_, i) => (
               <span
                 key={i}
@@ -126,7 +115,7 @@ export function PlacementBoard({ events, draftId, finish, busy, error }: Placeme
                       : "later"
                 }
               >
-                {i < moves.length ? (points[i] ? "✓ " + points[i] : "× 0") : "+" + (i + 1)}
+                {i < moves.length ? (points[i] ? "✓" : "×") : i + 1}
               </span>
             ))}
           </div>
@@ -153,9 +142,11 @@ export function PlacementBoard({ events, draftId, finish, busy, error }: Placeme
                         : year(timeline[i - 1].year) + " – " + year(event.year)}
                   </button>
                 )}
+                {revealed && !won && i === wrongGap && <div className="miss-gap">× Your pick</div>}
                 {event && (
                   <p className={revealed && event === card ? "inserted" : ""}>
                     <b>{year(event.year)}</b>
+                    <StoryImage story={event.text} />
                     {event.text}
                   </p>
                 )}

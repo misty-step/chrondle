@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 76" color="#10363a">
-<title>Chrondle — Time flies</title>
-<g id="glass" fill="currentColor">
-<path id="wing" d="M32 22C20 21 11 14 0 6C3 18 10 26 22 29L36 32Q33 28 32 22ZM8 27Q15 42 37 42L42 38L22 34Q15 32 8 27ZM19 43Q22 49 33 53L38 46Q26 46 19 43Z"/>
-<use href="#wing" transform="translate(112) scale(-1 1)"/>
-<path fill-rule="evenodd" d="M30 3H82V8L78 10C78 24 72 31 62 38C72 45 78 52 78 66L82 68V73H30V68L34 66C34 52 40 45 50 38C40 31 34 24 34 10L30 8ZM41 10C41 21 45 26 56 34C67 26 71 21 71 10ZM41 66H71C71 55 67 50 56 42C45 50 41 55 41 66Z"/>
-<path fill="var(--sun,#db501a)" d="M45 17Q55 12 67 17Q66 23 56 30Q46 23 45 17ZM44 63L56 54L68 63ZM54 49L56 46L58 49L56 52Z"/>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#103b39" rx="12"/><path fill="#fff3d5" d="M52 12v16h-3C46 17 42 13 34 13c-9 0-14 8-14 19s5 19 15 19c7 0 12-4 16-11l3 2c-4 9-10 14-22 14C17 56 8 46 8 33 8 18 19 8 34 8c7 0 12 2 18 4Z"/><circle cx="38" cy="32" r="5" fill="#ff9663"/></svg>

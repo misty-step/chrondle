@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { ArchiveNav } from "@/components/archive/ArchiveNav";
 import type { OrderPuzzle, ReadyState } from "@/types/orderGameState";
 import { useOrderGame } from "@/hooks/useOrderGame";
 import { useToast } from "@/hooks/use-toast";
-import { useWebShare } from "@/hooks/useWebShare";
 import { OrderReveal } from "@/components/order/OrderReveal";
 import { OrderGameBoard } from "@/components/order/OrderGameBoard";
 import { AppHeader } from "@/components/AppHeader";
@@ -13,7 +12,6 @@ import { LayoutContainer } from "@/components/LayoutContainer";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { ArchivePuzzleUnavailable } from "@/components/ArchivePuzzleUnavailable";
 import { Footer } from "@/components/Footer";
-import { generateOrderShareText } from "@/lib/sharing";
 import { ArchiveErrorBoundary } from "@/components/ArchiveErrorBoundary";
 
 interface ArchiveOrderPuzzleClientProps {
@@ -28,10 +26,8 @@ export function ArchiveOrderPuzzleClient({
   last,
 }: ArchiveOrderPuzzleClientProps): React.ReactElement {
   const { addToast } = useToast();
-  const { share, shareMethod } = useWebShare();
   const { gameState, draftId, finish, reorderEvents, submitAttempt, isSubmitting, lastError } =
     useOrderGame(puzzleNumber, initialPuzzle, addToast);
-  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   if (gameState.status === "loading-puzzle") {
     return (
@@ -66,22 +62,6 @@ export function ArchiveOrderPuzzleClient({
   }
 
   if (gameState.status === "completed") {
-    const handleShare = async () => {
-      const text = generateOrderShareText({
-        puzzleNumber: gameState.puzzle.puzzleNumber,
-        score: gameState.score,
-        attempts: gameState.attempts,
-      });
-
-      const success = await share(text);
-
-      if (success) {
-        setShareFeedback(shareMethod === "webshare" ? "Shared!" : "Copied to clipboard!");
-      } else {
-        setShareFeedback("Share failed. Try again.");
-      }
-    };
-
     return (
       <div className="bg-background flex min-h-screen flex-col">
         <AppHeader puzzleNumber={gameState.puzzle.puzzleNumber} isArchive={true} mode="order" />
@@ -92,16 +72,10 @@ export function ArchiveOrderPuzzleClient({
               attempts={gameState.attempts}
               score={gameState.score}
               puzzleNumber={gameState.puzzle.puzzleNumber}
-              onShare={handleShare}
               isArchive={true}
               events={gameState.puzzle.events}
               correctOrder={gameState.correctOrder}
             />
-            {shareFeedback && (
-              <p className="text-muted-foreground text-center text-sm" role="status">
-                {shareFeedback}
-              </p>
-            )}
           </LayoutContainer>
         </main>
         <Footer />

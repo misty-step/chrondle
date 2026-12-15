@@ -1,4 +1,5 @@
 "use client";
+import { StoryImage } from "@/components/StoryImage";
 
 import { useEffect, useId, useRef, useState } from "react";
 import type { DraggableSyntheticListeners } from "@dnd-kit/core";
@@ -186,6 +187,7 @@ function EventCardContent({
             onClick={onCardClick}
             aria-describedby={isTruncated ? truncationHintId : undefined}
           >
+            <StoryImage story={event.text} className="story-engraving mb-2 aspect-[5/1]" />
             <p
               ref={textRef}
               className="font-event text-foreground line-clamp-3 text-lg leading-relaxed sm:text-xl"
@@ -200,6 +202,7 @@ function EventCardContent({
           </button>
         ) : (
           <div className="min-w-0 flex-1">
+            <StoryImage story={event.text} className="story-engraving mb-2 aspect-[5/1]" />
             <p
               ref={textRef}
               className="font-event text-foreground text-lg leading-relaxed sm:text-xl"

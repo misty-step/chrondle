@@ -30,12 +30,12 @@ export const siteMetadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   icons: {
     icon: [
-      { url: "/favicon-16x16.png?v=glass", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png?v=glass", sizes: "32x32", type: "image/png" },
-      { url: "/favicon.ico?v=glass", sizes: "any" },
-      { url: "/favicon.svg?v=glass", sizes: "any", type: "image/svg+xml" },
+      { url: "/favicon-16x16.png?v=folio", sizes: "16x16", type: "image/png" },
+      { url: "/favicon-32x32.png?v=folio", sizes: "32x32", type: "image/png" },
+      { url: "/favicon.ico?v=folio", sizes: "any" },
+      { url: "/favicon.svg?v=folio", sizes: "any", type: "image/svg+xml" },
     ],
-    apple: [{ url: "/apple-touch-icon.png?v=glass", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/apple-touch-icon.png?v=folio", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
