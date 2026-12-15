@@ -119,3 +119,9 @@ Open on a choice of games, even when returning. One person can play both dailies
 
 - No themed or weekly edition, no friends or badges, no paid streak protection,
   and no new prices.
+
+## December follow-up
+
+- Open the cover and return home through Chrondle's own mark. Switch games and browse the archive as distinct tasks. Keep unfinished decisions when navigating. Choose System, Light or Dark and return to System at any time.
+- Keep the released games and existing completion rules while comparing new Classic interactions in independent playable studies. Try historical art after the reveal in each mode. Keep the official daily game isolated from the studies.
+- Explore an event library shared by the three games. Every publishable fact should carry evidence, a date and its precision. Reuse an approved illustration when the same event turns up at another table. Prove new puzzle selection against fixtures and existing schedules before changing live generation.
