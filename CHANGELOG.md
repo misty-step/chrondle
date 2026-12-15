@@ -2,6 +2,12 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+# [1.19.0](https://github.com/misty-step/chrondle/compare/v1.18.0...v1.19.0) (2026-12-15)
+
+### Features
+
+- give Chrondle its own sundial and compare three ways to play ([19283b9](https://github.com/misty-step/chrondle/commit/19283b922424c447e987d1b1d6384e7428ab156a))
+
 # [1.18.0](https://github.com/misty-step/chrondle/compare/v1.17.0...v1.18.0) (2026-12-15)
 
 ### Features
