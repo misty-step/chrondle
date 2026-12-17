@@ -126,6 +126,8 @@ def stage(source, target, config, public):
                     vars={**config.get("vars", {}), "NEXT_PUBLIC_CONVEX_URL": public["NEXT_PUBLIC_CONVEX_URL"]})
     if "services" in config:
         expected["services"] = config["services"]
+    if "r2_buckets" in config:
+        expected["r2_buckets"] = config["r2_buckets"]
     if packaged != expected or not re.fullmatch(r"worker/[\w.-]+\.m?js", packaged["main"]):
         raise RuntimeError("Artifact config differs from trusted source contract")
     if any(p.parts[0] not in ("worker", "assets", "wrangler.json") for p in map(Path, hashes(source))):

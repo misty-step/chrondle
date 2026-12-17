@@ -5,6 +5,7 @@ export type CardData = {
   summary: string;
   detail: string;
   invite?: string;
+  seal?: string;
 };
 
 export function cardContent(data: CardData) {
@@ -16,7 +17,7 @@ export function cardContent(data: CardData) {
       ? "/archive/" + (mode === "Classic" ? "puzzle" : "order") + "/" + number
       : "/" + route;
   const title = "Chrondle " + mode + (number ? " #" + number : "");
-  const text = [title, summary, detail].filter(Boolean).join("\n");
+  const text = [title, summary, data.seal, detail].filter(Boolean).join("\n");
   const url = "https://www.chrondle.app" + path;
   return { title, text, url, copy: text + "\n" + url };
 }

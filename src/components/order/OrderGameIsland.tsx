@@ -59,6 +59,7 @@ export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
       <GameModeLayout mode="order" puzzleNumber={gameState.puzzle.puzzleNumber} isArchive={false}>
         <LayoutContainer className="flex max-w-[1120px] flex-col gap-6">
           <OrderReveal
+            date={gameState.puzzle.date}
             attempts={gameState.attempts}
             score={gameState.score}
             puzzleNumber={gameState.puzzle.puzzleNumber}

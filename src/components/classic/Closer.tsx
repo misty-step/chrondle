@@ -2,6 +2,7 @@
 
 import { StoryImage } from "@/components/StoryImage";
 import { ShareSheet } from "@/components/ShareSheet";
+import { DiscoveryNote } from "@/components/atlas/DiscoveryNote";
 import { classicCard } from "@/lib/scorecard";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { dateOf, loadTrail, validYear, type Trail } from "@/lib/closer";
@@ -18,6 +19,8 @@ interface Props {
   draftId?: string;
   number?: number;
   archive?: boolean;
+  date?: string;
+  context?: string;
   complete?: boolean;
   onSolve?: (count: number) => Promise<boolean>;
   onNext?: () => void;
@@ -31,6 +34,8 @@ export function Closer({
   draftId,
   number,
   archive,
+  date,
+  context,
   complete,
   onSolve,
   onNext,
@@ -162,9 +167,26 @@ export function Closer({
               <button className="plain-action" type="button" onClick={onNext}>
                 Another year
               </button>
-            ) : (
+            ) : !number ? (
               <ShareSheet
                 data={classicCard(
+                  rows.map((r) => r.clue + 1),
+                  number,
+                  archive,
+                )}
+              />
+            ) : (
+              <DiscoveryNote
+                edition={{
+                  mode: "Classic",
+                  number,
+                  date,
+                  archive: !!archive,
+                  context,
+                  stories: events.map((text) => ({ year: answer, text })),
+                  classic: { first: rows[0].year, guesses: count, clues: clue + 1 },
+                }}
+                card={classicCard(
                   rows.map((r) => r.clue + 1),
                   number,
                   archive,

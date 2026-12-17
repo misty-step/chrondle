@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { DiscoveryNote } from "./atlas/DiscoveryNote";
 import { Closer } from "./classic/Closer";
 import { loadTrail } from "@/lib/closer";
 import { LoadingShell } from "./LoadingShell";
@@ -33,6 +34,7 @@ export interface GameLayoutProps {
       year: number;
       events: string[];
       puzzleNumber?: number;
+      date?: string;
       historicalContext?: string;
     } | null;
     guesses: number[];
@@ -212,6 +214,8 @@ function ClassicSession(props: GameLayoutProps) {
             <Closer
               draftId={props.draftId}
               events={gameState.puzzle.events}
+              date={gameState.puzzle.date}
+              context={gameState.puzzle.historicalContext}
               answer={targetYear}
               number={puzzleNumber}
               archive={isArchive}
@@ -286,6 +290,18 @@ function ClassicSession(props: GameLayoutProps) {
                 events={gameState.puzzle?.events}
               />
             </div>
+            {gameState.puzzle && puzzleNumber && (
+              <DiscoveryNote
+                edition={{
+                  mode: "Classic",
+                  number: puzzleNumber,
+                  date: gameState.puzzle.date,
+                  archive: isArchive,
+                  context: gameState.puzzle.historicalContext,
+                  stories: gameState.puzzle.events.map((text) => ({ year: targetYear, text })),
+                }}
+              />
+            )}
             <HistoricalContextCard context={gameState.puzzle?.historicalContext} />
             {!isArchive && (
               <ReturnTomorrowCard

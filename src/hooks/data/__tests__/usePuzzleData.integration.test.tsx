@@ -22,6 +22,7 @@ describe("usePuzzleData Integration Tests", () => {
         targetYear: 1969,
         events: ["Event 1", "Event 2", "Event 3", "Event 4", "Event 5", "Event 6"],
         puzzleNumber: 1,
+        date: "2026-12-17",
         createdAt: Date.now(),
       };
 
@@ -34,6 +35,7 @@ describe("usePuzzleData Integration Tests", () => {
         targetYear: 1969,
         events: ["Event 1", "Event 2", "Event 3", "Event 4", "Event 5", "Event 6"],
         puzzleNumber: 1,
+        date: "2026-12-17",
       });
       expect(result.current.isLoading).toBe(false);
       expect(result.current.error).toBe(null);
@@ -104,6 +106,7 @@ describe("usePuzzleData Integration Tests", () => {
         targetYear: 1969,
         events: ["Event 1", "Event 2", "Event 3", "Event 4", "Event 5", "Event 6"],
         puzzleNumber: 1,
+        date: "2026-12-17",
         createdAt: Date.now(),
       };
 
@@ -144,6 +147,7 @@ describe("usePuzzleData Integration Tests", () => {
         targetYear: 1969,
         events: ["Event 1", "Event 2", "Event 3", "Event 4", "Event 5", "Event 6"],
         puzzleNumber: 1,
+        date: "2026-12-17",
         createdAt: Date.now(),
       };
 

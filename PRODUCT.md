@@ -109,7 +109,7 @@ Open on a choice of games, even when returning. One person can play both dailies
 
 ## Not now
 
-- No themed or weekly edition, no friends or badges, no paid streak protection,
+- No themed or weekly edition, no friends or badge inventory, no paid streak protection,
   and no new prices.
 
 ## December follow-up
@@ -118,3 +118,10 @@ Open on a choice of games, even when returning. One person can play both dailies
 - Play the unlimited version of Closer as Classic. Keep the practice boards isolated and make each verdict explicit.
 - Classic, Order and Table draw from one event library. A Table deal reserves no daily events and never reveals an unpublished puzzle. Keep each started room on its original hand. Every publishable fact should carry evidence, a date and its precision. Illustrate Classic and Order events as they enter the daily rotation. Commission each event once through Nano Banana 3 Batch, within a recorded budget. Reuse its permanent illustration across all modes. Draw new Table hands from illustrated, published history. Leave older archive entries in type until their events recur. Never generate on a page view, a Table deal or a bulk archive scan. Separate day-to-day puzzle scheduling from adding new history to the library. Prove new puzzle selection against fixtures and existing schedules before changing live generation.
 - Daily art is ready only when a real scheduled batch has published and the public site serves every event for each live local day. Verify this before web activation. Check both calendars independently every 15 minutes, including the next edition an hour before its earliest midnight. Keep gameplay available on a miss. Reconcile outstanding events for every still-live date without repeating paid work, resetting the monthly allowance or commissioning archival art.
+
+## Atlas of Time and mastery
+
+- After I finish Classic or Order, including an archive I can play, I can keep the stories of that edition in my free Atlas. I can see how discoveries from different games fit together in time. Finding a story twice keeps one copy. I can revisit it without replaying or buying the archive. Unfinished games and Table hands stay out.
+- I can explore chronologically, move between centuries, see related discoveries, keep favorites and rediscover a story. I can start without an account and carry my collection forward when I sign in. Another player on the same device sees their own collection.
+- Show my personal bests, first-guess distance, strengths across history and change over time when there is enough evidence. Recognize an exact first guess, a one-clue solve in at most three guesses, a first guess within five years, five perfect placements and an exceptional daily pair. Preserve my old scores, daily eligibility and unlimited guesses. Keep answers and private history off share cards.
+- Give me one worthwhile observation after a finish. I can leave satisfied, with nothing to catch up on. No quotas, leaderboards, friend features or new game modes in this edition.

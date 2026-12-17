@@ -1,5 +1,5 @@
 import { useCountdown } from "@/hooks/useCountdown";
-import { ShareSheet } from "@/components/ShareSheet";
+import { DiscoveryNote } from "../atlas/DiscoveryNote";
 import { StoryImage } from "@/components/StoryImage";
 import { chronological, tally } from "@/lib/order/placements";
 import { formatYearStandard } from "@/lib/displayFormatting";
@@ -11,11 +11,13 @@ export function PlacementResult({
   events,
   puzzleNumber,
   isArchive,
+  date,
 }: {
   result: ReturnType<typeof tally>;
   events: OrderEvent[];
   puzzleNumber: number;
   isArchive?: boolean;
+  date?: string;
 }) {
   const { timeString } = useCountdown();
   const { points, score, max } = result;
@@ -29,8 +31,16 @@ export function PlacementResult({
         <p>
           {points.filter(Boolean).length} of {points.length} stories placed correctly
         </p>
-        <ShareSheet
-          data={{
+        <DiscoveryNote
+          edition={{
+            mode: "Order",
+            number: puzzleNumber,
+            date,
+            archive: !!isArchive,
+            stories: events.map(({ text, year }) => ({ text, year })),
+            order: { points },
+          }}
+          card={{
             mode: "Order",
             number: puzzleNumber,
             archive: isArchive,

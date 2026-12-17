@@ -1,7 +1,7 @@
 "use client";
 
 import { StoryImage } from "@/components/StoryImage";
-import { Fragment, useState, useRef } from "react";
+import { Fragment, useState, useRef, useLayoutEffect } from "react";
 import { formatYearStandard as year } from "@/lib/displayFormatting";
 import { readDraft, saveDraft } from "@/lib/edition";
 import { playSound } from "@/lib/sound/soundEngine";
@@ -40,11 +40,20 @@ export function PlacementBoard({ events, draftId, finish, busy, error }: Placeme
   const correct = timeline.indexOf(card);
   const pick = moves[round - 1]?.slot;
   const wrongGap = pick > correct ? pick + 1 : pick;
+  const turning = useRef(false);
+  useLayoutEffect(() => {
+    if (!turning.current) return;
+    turning.current = false;
+    const heading = title.current;
+    heading?.focus({ preventScroll: true });
+    // Wait for the corrected timeline to replace the gaps before measuring.
+    if (heading && heading.getBoundingClientRect().top < 24)
+      heading.scrollIntoView({ block: "center" });
+  }, [hand]);
   function turn(next: typeof hand) {
     saveDraft(draftId, next);
+    turning.current = true;
     setHand(next);
-    title.current?.focus({ preventScroll: true });
-    title.current?.scrollIntoView({ block: "nearest" });
   }
   function place(slot: number, timestamp: number) {
     if (revealed || busy) return;

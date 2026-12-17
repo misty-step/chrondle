@@ -9,7 +9,7 @@ export default function PrivacyPage() {
   return (
     <>
       <h1>Privacy Policy</h1>
-      <p className="text-muted-foreground text-sm">Last updated: October 16, 2026</p>
+      <p className="text-muted-foreground text-sm">Last updated: December 17, 2026</p>
 
       <p>
         This Privacy Policy explains how Misty Step (&ldquo;we&rdquo;, &ldquo;us&rdquo;, or
@@ -45,6 +45,12 @@ export default function PrivacyPage() {
         We use local storage and essential cookies on your device to save your immediate game state
         and preferences (like Dark Mode). This allows the game to function even if you lose internet
         connectivity temporarily.
+      </p>
+
+      <p>
+        Your Atlas saves completed stories, favorites and personal results in this browser. Signing
+        in adds this browser’s guest collection to your private account collection. We store a copy
+        with Cloudflare so you can open your Atlas on other devices.
       </p>
 
       <h2>4. Third-Party Services</h2>
