@@ -60,6 +60,7 @@ export function GamesGallery() {
   const { streakData } = useStreak();
   const count = MODE_ORDER.filter((m) => statuses[m] === "done").length;
   const { book } = useAtlas();
+  const settled = hydrated && !auth.isLoading && MODE_ORDER.every((m) => statuses[m] !== "unknown");
   const perfect =
     count === 2 &&
     book.editions.some((e) => e.mode === "Classic" && e.date === localDate && pair(e, book));
@@ -85,13 +86,19 @@ export function GamesGallery() {
             : "Today's edition"}
         </time>
         <span>
-          {perfect ? "✦ Perfect Pair" : count === 2 ? "✓ Both complete" : count + " / 2 complete"}
+          {!settled
+            ? null
+            : perfect
+              ? "✦ Perfect Pair"
+              : count === 2
+                ? "✓ Both complete"
+                : count + " / 2 complete"}
         </span>
       </div>
       <section aria-label="Choose a game" className="tickets">
         {MODE_ORDER.map((mode) => {
           const puzzle = mode === "classic" ? classic : order;
-          const number = puzzle?.puzzleNumber;
+          const number = hydrated ? puzzle?.puzzleNumber : undefined;
           const key =
             hydrated && puzzle?.id && !auth.isLoading
               ? draftKey(mode, puzzle.id, auth.userId)
@@ -100,7 +107,7 @@ export function GamesGallery() {
             key && (readDraft(key) || readDraft(key + ".clues") || readDraft(key + ".closer"));
           const action = (started ? "Resume " : "Play ") + MODES[mode].label;
           const info = MODES[mode];
-          const done = statuses[mode] === "done";
+          const done = hydrated && statuses[mode] === "done";
           return (
             <button
               key={mode}
@@ -131,7 +138,7 @@ export function GamesGallery() {
             : "New puzzles at midnight"}
         </span>
         <span className="imprint" translate="no">
-          Next in {timeString}
+          {hydrated && timeString !== "00:00:00" ? "Next in " + timeString : null}
         </span>
         <span className="edition-library">
           <Link href="/atlas" onClick={() => playSound("deal")}>

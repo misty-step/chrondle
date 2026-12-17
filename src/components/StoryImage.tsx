@@ -2,6 +2,24 @@
 import { useEffect, useState } from "react";
 import { editionKey, illustration } from "@/lib/storyArt";
 
+// The plate, index and reader often ask for the same tiny print reference
+// together. Keep successful lookups for this page, never cache a missing print.
+const lookups = new Map<string, Promise<string>>();
+function lookup(key: string) {
+  const pending = lookups.get(key);
+  if (pending) return pending;
+  const request = fetch("/api/prints/" + key, { keepalive: true })
+    .then((res) => (res.status === 200 ? res.text() : ""))
+    .catch(() => "")
+    .then((id) => {
+      if (!illustration(id)) lookups.delete(key);
+      return id;
+    });
+  if (lookups.size >= 512) lookups.delete(lookups.keys().next().value!);
+  lookups.set(key, request);
+  return request;
+}
+
 export function StoryImage({
   story,
   year,
@@ -18,14 +36,13 @@ export function StoryImage({
   const [loaded, setLoaded] = useState<{ key: string; id: string }>();
   useEffect(() => {
     if (!key) return;
-    const controller = new AbortController();
-    fetch("/api/prints/" + key, { signal: controller.signal })
-      .then((res) => (res.status === 200 ? res.text() : ""))
-      .then((id) => {
-        if (!controller.signal.aborted && illustration(id)) setLoaded({ key, id });
-      })
-      .catch(() => {}); // A missing illustration must never block the game.
-    return () => controller.abort();
+    let current = true;
+    void lookup(key).then((id) => {
+      if (current && illustration(id)) setLoaded({ key, id });
+    });
+    return () => {
+      current = false;
+    };
   }, [key]);
   const id = print ?? (loaded && loaded.key === key ? loaded.id : undefined);
   const backgroundImage = illustration(id);
