@@ -21,6 +21,11 @@ import time
 import urllib.error
 import urllib.request
 
+if __package__:
+    from . import daily_art
+else:
+    import daily_art
+
 PROVIDER = "https://api.cloudflare.com/client/v4"
 HOSTS = ("https://chrondle.mistystep.io", "https://chrondle.app", "https://www.chrondle.app")
 BACKEND = "https://chrondle-backend.mistystep.io"
@@ -177,6 +182,56 @@ def serving_source(config, token, version):
     return match[1]
 
 
+def verify_daily_art(config, token):
+    """Gate web activation only. The private generator can always be repaired first."""
+    press = {"account_id": config["account_id"], "name": "chrondle-press"}
+    bindings = provider(press, token, "settings")["bindings"]
+    if not any(b["name"] == "GEMINI_API_KEY" and b["type"] == "secret_text" for b in bindings):
+        raise RuntimeError("Daily art credential missing")
+    schedules = provider(press, token, "schedules")["schedules"]
+    if not any(entry["cron"] == "7,22,37,52 * * * *" for entry in schedules):
+        raise RuntimeError("Daily art schedule missing")
+    bucket = next(b["bucket_name"] for b in bindings if b["name"] == "PRINTS" and b["type"] == "r2_bucket")
+    root = f"{PROVIDER}/accounts/{config['account_id']}/r2/buckets/{bucket}/objects/"
+
+    def private(key):
+        code, _, body = request(root + key, token)
+        if code != 200:
+            raise RuntimeError("Daily art publication evidence unavailable")
+        return json.loads(body)
+
+    state = private("state.json")
+    label = state.get("lastPublication", {}).get("label", "")
+    # Existing installations have immutable batch receipts from before the
+    # state pointer was introduced. Only accept the scheduled label format.
+    if not label and state.get("cards") and state["cards"][-1].get("date"):
+        date = state["cards"][-1]["date"]
+        if not re.fullmatch(r"\d{4}-\d\d-\d\d", date):
+            raise RuntimeError("Invalid publication date")
+        code, _, listing = request(root.rstrip("/") + "?prefix=ledger%2Fchrondle-" + date + "-", token)
+        if code == 200:
+            objects = json.loads(listing)["result"]
+            if objects:
+                key = max(objects, key=lambda item: item["last_modified"])["key"]
+                label = key.removeprefix("ledger/").removesuffix(".json")
+    if not re.fullmatch(r"chrondle-\d{4}-\d\d-\d\d-[0-9a-f]{20}", label):
+        raise RuntimeError("No scheduled publication recorded")
+    batch = private("ledger/" + label + ".json")
+    published = {card["print"] for card in state["cards"]}
+    rows = batch["receipts"]
+    if (batch["model"] != "gemini-nano-banana-3" or not batch["name"].startswith("batches/") or
+            batch["label"] != label or not rows or any(r["print"] not in published or
+            not re.fullmatch("[0-9a-f]{64}", r["digest"] or "") for r in rows)):
+        raise RuntimeError("Incomplete scheduled publication receipt")
+    for row in rows:
+        if not re.fullmatch("[0-9a-f]{20}", row["print"]):
+            raise RuntimeError("Invalid print reference")
+        code, _, original = request(root + "art/" + row["print"], token)
+        if code != 200 or hashlib.sha256(original).hexdigest() != row["digest"]:
+            raise RuntimeError("Scheduled original differs from receipt")
+    daily_art.verify()
+
+
 def preflight(repo, sha, config, public, token):
     previous = deployed(config, token)
     prior_sha = serving_source(config, token, previous)
@@ -185,6 +240,7 @@ def preflight(repo, sha, config, public, token):
     origin = next((b.get("text") for b in bindings if b["name"] == "NEXT_PUBLIC_CONVEX_URL"), None)
     if origin != public["NEXT_PUBLIC_CONVEX_URL"]:
         raise RuntimeError("Backend origin changed; accepted-write-preserving recovery required")
+    verify_daily_art(config, token)
     return previous, prior_sha
 
 
@@ -340,6 +396,8 @@ def activate(args, artifact, sha, config, token, previous, prior_sha, log, origi
         if current == previous or serving_source(config, token, current) != sha:
             raise RuntimeError("Provider promotion identity mismatch")
         settled_smoke(sha, origins=origins)
+        if config.get("name") == "chrondle":
+            daily_art.verify()
         if backend_config:
             backend_smoke(sha)
         if hashes(artifact) != manifest:

@@ -85,6 +85,12 @@ export class ChrondleTable extends DurableObject {
 
 async function readPrint(request, env) {
   const path = new URL(request.url).pathname;
+  if (path === "/api/prints/status" && request.method === "GET") {
+    const item = await env.PRINTS.get("heartbeat.json");
+    if (!item) return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
+    const { at, status } = await item.json();
+    return Response.json({ at, status }, { headers: { "Cache-Control": "no-store" } });
+  }
   const match = /^\/api\/prints\/([a-f0-9]{16}|[a-f0-9]{20})$/.exec(path);
   if (!match || request.method !== "GET") return new Response(null, { status: 404 });
   const id = match[1];

@@ -178,3 +178,33 @@ Table omits editions that could still be live or queued. It retains previous
 hands already in progress. During early growth a rematch may reuse only the
 minimum number of years needed to fill seven places. With fourteen eligible
 years, two successive hands always have different years.
+
+### Daily art readiness and recovery
+
+Deploy a changed private press or print reader before web activation. The
+release train checks the production secret binding, schedule and a completed
+scheduled Nano Banana 3 receipt in the private bucket. Promotion needs read
+access to the press settings, schedules, state and ledger. The API key itself
+stays on the private press. Wait for a successful scheduled publication on
+first installation. Do not bypass the check to publish a web build. A failed
+check leaves the serving game in place while the private job is repaired.
+
+Run `python3 scripts/daily_art.py` without credentials for the public check.
+The Daily illustration coverage workflow runs the same check every 15 minutes
+on GitHub-hosted Linux. Failed runs raise Actions errors with date, mode and
+slot numbers. The read-only check fetches every required JPEG independently
+of the registry and compares hashes. It also rejects missing credentials,
+failed runs and heartbeats aged 30 minutes or more. The public status route
+returns only the last scheduled timestamp and a bounded outcome.
+
+At 09:00 UTC the check starts requiring tomorrow's edition, one hour before
+UTC+14 opens it. Through 11:59 UTC yesterday remains required for UTC-12.
+The press rebuilds demand from those live dates and tomorrow whenever no
+job is active. It repairs missing lookups from stored originals, never
+commissions an archive scan, and charges each batch to its puzzle month.
+The date cursor tracks planning only. `months` tracks spend across rollovers.
+`lastPublication` points to a completed scheduled receipt. A billed row with
+no valid image remains in `failed`. Reconcile it against the provider job
+and immutable receipt before any retry. Investigate missing originals,
+stale credentials, budget stops and conflicting indexes in place. Never
+reset the registry or remove a reservation to make a check pass.

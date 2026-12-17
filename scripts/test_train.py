@@ -14,6 +14,83 @@ from types import SimpleNamespace
 import train
 
 
+
+class DailyArtTests(unittest.TestCase):
+    def test_hours_cover_global_midnights_with_one_hour_lead(self):
+        import datetime as dt
+        from daily_art import required_dates
+        def at(hour):
+            return required_dates(dt.datetime(2027, 1, 1, hour, tzinfo=dt.timezone.utc))
+        self.assertEqual(at(8), ["2026-12-31", "2027-01-01"])
+        self.assertEqual(at(9), ["2026-12-31", "2027-01-01", "2027-01-02"])
+        self.assertEqual(at(12), ["2027-01-01", "2027-01-02"])
+
+    def test_public_audit_fails_for_missing_or_repeated_images_and_stale_heartbeat(self):
+        import datetime as dt
+        import daily_art as art
+        now = dt.datetime(2026, 12, 17, 1, tzinfo=dt.timezone.utc)
+        beat = {"at": now.timestamp()*1000, "status": "current"}
+        def calendar(path, date):
+            text = [date + str(i) for i in range(6)]
+            if path.startswith("order"):
+                return {"events": [{"year": 1915, "text": t} for t in text]}
+            return {"targetYear": 1914, "events": text}
+        with patch.object(art, "read", side_effect=lambda _: json.dumps(beat)), \
+             patch.object(art, "calendar", side_effect=calendar), patch.object(art, "inspect") as image:
+            image.side_effect = lambda k: k
+            self.assertEqual(art.audit(now), [])
+            missing = art.edition_key(1914, "2026-12-160")
+            image.side_effect = lambda k: None if k == missing else k
+            self.assertIn("2026-12-16 Classic 5/6", art.audit(now)[0])
+            image.side_effect = lambda k: "same"
+            self.assertIn("repeated", art.audit(now)[0])
+            image.side_effect = lambda k: k
+            beat["at"] -= 1800000
+            self.assertIn("missed two", art.audit(now)[0])
+            beat.update(at=now.timestamp()*1000, status="unconfigured")
+            self.assertIn("credential missing", art.audit(now)[0])
+
+    def test_promotion_requires_secret_schedule_real_receipt_and_live_coverage(self):
+        config = {"account_id": "test"}
+        bindings = [{"name": "PRINTS", "type": "r2_bucket", "bucket_name": "bucket"}]
+        label = "chrondle-2026-12-17-" + "a"*20
+        state = {"cards": [{"print": str(i)*20} for i in range(12)]}
+        receipt = {"model": "gemini-nano-banana-3", "label": label, "name": "batches/demo",
+                   "receipts": [{"print": "1"*20, "digest": None}]}
+        def read(url, token):
+            if "/art/" in url:
+                return 200, {}, b"original"
+            return 200, {}, json.dumps(state if url.endswith("state.json") else receipt)
+        schedules = []
+        with patch.object(train, "provider", return_value={"bindings": bindings, "schedules": schedules}), \
+             patch.object(train, "request", side_effect=read), patch.object(train.daily_art, "verify") as verify:
+            def gate():
+                train.verify_daily_art(config, "token")
+            with self.assertRaisesRegex(RuntimeError, "credential"):
+                gate()
+            bindings.append({"name": "GEMINI_API_KEY", "type": "secret_text"})
+            with self.assertRaisesRegex(RuntimeError, "schedule"):
+                gate()
+            schedules.append({"cron": "7,22,37,52 * * * *"})
+            with self.assertRaisesRegex(RuntimeError, "No scheduled"):
+                gate()
+            state["lastPublication"] = {"label": label}
+            with self.assertRaisesRegex(RuntimeError, "Incomplete"):
+                gate()
+            verify.assert_not_called()
+            receipt["receipts"][0]["digest"] = "b"*64
+            with self.assertRaisesRegex(RuntimeError, "differs"):
+                gate()
+            import hashlib
+            receipt["receipts"][0]["digest"] = hashlib.sha256(b"original").hexdigest()
+            verify.side_effect = RuntimeError("missing slot")
+            with self.assertRaisesRegex(RuntimeError, "missing slot"):
+                gate()
+            verify.side_effect = None
+            gate()
+            self.assertEqual(verify.call_count, 2)
+
+
 class TrainTests(unittest.TestCase):
     def test_transition_table(self):
         cases = [
