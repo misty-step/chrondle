@@ -1,5 +1,7 @@
 "use client";
 
+import { useAtlas } from "./atlas/AtlasProvider";
+import { pair } from "@/lib/atlas";
 import { Wordmark } from "./Wordmark";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -57,6 +59,10 @@ export function GamesGallery() {
   const { timeString } = useCountdown();
   const { streakData } = useStreak();
   const count = MODE_ORDER.filter((m) => statuses[m] === "done").length;
+  const { book } = useAtlas();
+  const perfect =
+    count === 2 &&
+    book.editions.some((e) => e.mode === "Classic" && e.date === localDate && pair(e, book));
   return (
     <main className="edition">
       <header className="frontispiece">
@@ -78,7 +84,9 @@ export function GamesGallery() {
               })
             : "Today's edition"}
         </time>
-        <span>{count === 2 ? "✓ Both complete" : count + " / 2 complete"}</span>
+        <span>
+          {perfect ? "✦ Perfect Pair" : count === 2 ? "✓ Both complete" : count + " / 2 complete"}
+        </span>
       </div>
       <section aria-label="Choose a game" className="tickets">
         {MODE_ORDER.map((mode) => {
@@ -125,7 +133,12 @@ export function GamesGallery() {
         <span className="imprint" translate="no">
           Next in {timeString}
         </span>
-        <Link href="/archive">Browse the archive</Link>
+        <span className="edition-library">
+          <Link href="/atlas" onClick={() => playSound("deal")}>
+            Atlas of Time
+          </Link>
+          <Link href="/archive">Browse the archive</Link>
+        </span>
       </div>
     </main>
   );

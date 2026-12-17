@@ -23,3 +23,9 @@ The harbor and its entire colophon sit below the first viewport, even on short p
 On the cover, fade a slowly moving screen of engraved dots into the paper at the horizon. Preserve stillness under reduced motion. Classic keeps its clue bank open with one full illustration and a running list of the rest. Record the number of clues at each guess. Make a miss in Order unmistakable, with the chosen gap and corrected story in view. Show one mark per decision. Let the story stand on its own.
 
 Give each result a compact share preview with a clear title, a visual record of play, link, native sharing, copy and save options. It must fit a narrow phone and preserve the puzzle for friends. Keep room codes and names out of results.
+
+## Atlas of Time
+
+Give the discoveries room to breathe like the plates of an illustrated world history. Draw a navigable chronology in fine ticks and dates with a vermilion reading mark. Move between centuries and individual prints with touch, keys or pointer. Let the real engraving and a large serif year lead the spread. Set context, sources and neighboring discoveries like marginal notes. Make a lone discovery as satisfying to open as a full collection. Keep the empty Atlas an invitation to play, with no unearned event on display.
+
+Use the same paper, ink, copper, type, press motion and optional sounds throughout. Mark an exceptional result with a restrained printer’s seal and a few words on the receipt and share card. Keep statistics in the Atlas, away from play. Leave the cover a choice of three games.

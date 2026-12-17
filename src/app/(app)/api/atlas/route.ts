@@ -1,0 +1,100 @@
+import { auth } from "@clerk/nextjs/server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { bookSchema, mergeBooks, type Book } from "@/lib/atlas";
+import { saveBook, type AtlasBucket } from "@/lib/atlasCloud";
+import { authenticateConvexClient } from "@/lib/convexAuth";
+import { api, requireConvexClient } from "@/lib/convexServer";
+import { placementResult } from "@/lib/order/placements";
+import type { OrderAttempt, OrderEvent } from "@/types/orderGameState";
+
+type ClassicRow = {
+  _id: string;
+  puzzleNumber: number;
+  targetYear: number;
+  events: string[];
+  date: string;
+  historicalContext?: string;
+};
+type OrderRow = { _id: string; puzzleNumber: number; events: OrderEvent[]; date: string };
+
+async function recover(book: Book) {
+  const client = requireConvexClient();
+  await authenticateConvexClient(client);
+  const player = await client.query(api.users.getCurrentUser, {});
+  if (!player) return book;
+  const args = { userId: player._id };
+  const [classic, order]: [
+    { puzzleId: string }[],
+    { puzzleId: string; attempts: OrderAttempt[] }[],
+  ] = await Promise.all([
+    client.query(api.puzzles.getUserCompletedPuzzles, args),
+    client.query(api.orderPlays.getUserCompletedOrderPlays, args),
+  ]);
+  const finished = new Set(classic.map((p) => p.puzzleId));
+  const moves = new Map(order.map((p) => [p.puzzleId, p.attempts]));
+  const missing: Book = { editions: [], marks: {} };
+  // Join completed IDs on the server. No unplayed rows or arrangements leave it.
+  for (const mode of ["Classic", "Order"] as const) {
+    const ids = mode === "Classic" ? finished : moves;
+    if (!ids.size) continue;
+    for (let page = 1; ids.size; page++) {
+      const query =
+        mode === "Classic"
+          ? api.puzzles.getArchivePuzzles
+          : api.orderPuzzles.getArchiveOrderPuzzles;
+      const { puzzles, totalPages }: { puzzles: (ClassicRow | OrderRow)[]; totalPages: number } =
+        await client.query(query, { page, pageSize: 250 });
+      for (const p of puzzles) {
+        if (!ids.has(p._id) || !p.puzzleNumber) continue;
+        const base = { mode, number: p.puzzleNumber, date: p.date, archive: true };
+        if ("targetYear" in p) {
+          missing.editions.push({
+            ...base,
+            stories: p.events.map((text) => ({ text, year: p.targetYear })),
+            context: p.historicalContext,
+          });
+        } else {
+          const result = placementResult(p.events, moves.get(p._id) ?? []);
+          missing.editions.push({
+            ...base,
+            stories: p.events.map(({ text, year }) => ({ text, year })),
+            order: result?.points.length === 5 ? { points: result.points } : undefined,
+          });
+        }
+        ids.delete(p._id);
+      }
+      if (page >= totalPages) break;
+    }
+  }
+  return mergeBooks(book, bookSchema.parse(missing));
+}
+const headers = { "Cache-Control": "private, no-store" };
+export async function POST(request: Request) {
+  const { userId } = await auth();
+  if (!userId || request.headers.get("X-Atlas-Owner") !== userId)
+    return new Response(null, { status: 401, headers });
+  if (
+    request.headers.get("content-type") !== "application/json" ||
+    request.headers.get("origin") !== new URL(request.url).origin
+  )
+    return new Response(null, { status: 403, headers });
+  if (Number(request.headers.get("content-length")) > 12_000_000)
+    return new Response(null, { status: 413, headers });
+  const parsed = bookSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return new Response(null, { status: 400, headers });
+  const { env } = getCloudflareContext();
+  const bucket = (env as unknown as { ATLAS: AtlasBucket }).ATLAS;
+  try {
+    const book = await saveBook(bucket, userId, parsed.data);
+    if (new URL(request.url).searchParams.has("history")) {
+      try {
+        return Response.json(await recover(book), { headers });
+      } catch {
+        return Response.json(book, { headers: { ...headers, "X-Atlas-History": "retry" } });
+      }
+    }
+    return Response.json(book, { headers });
+  } catch {
+    return new Response(null, { status: 503, headers });
+  }
+}

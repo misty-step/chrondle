@@ -1,5 +1,6 @@
 "use client";
 
+import { AtlasProvider } from "./atlas/AtlasProvider";
 import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
@@ -111,7 +112,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <MigrationProvider>
           <ClerkProvider publishableKey={clerkKey} dynamic>
             <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
-              <UserCreationProvider>{children}</UserCreationProvider>
+              <UserCreationProvider>
+                <AtlasProvider client={convex}>{children}</AtlasProvider>
+              </UserCreationProvider>
             </ConvexProviderWithClerk>
           </ClerkProvider>
         </MigrationProvider>

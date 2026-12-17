@@ -101,6 +101,7 @@ export function usePuzzleData(puzzleNumber?: number): UsePuzzleDataReturn {
         targetYear: todaysPuzzle.puzzle.targetYear,
         events: todaysPuzzle.puzzle.events,
         puzzleNumber: todaysPuzzle.puzzle.puzzleNumber,
+        date: todaysPuzzle.puzzle.date,
         historicalContext: todaysPuzzle.puzzle.historicalContext,
       };
 
@@ -137,6 +138,7 @@ export function usePuzzleData(puzzleNumber?: number): UsePuzzleDataReturn {
       targetYear: archivePuzzle.targetYear,
       events: archivePuzzle.events,
       puzzleNumber: archivePuzzle.puzzleNumber,
+      date: archivePuzzle.date,
       historicalContext: archivePuzzle.historicalContext,
     };
 

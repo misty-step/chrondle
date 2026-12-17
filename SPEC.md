@@ -19,6 +19,12 @@ The archive lists only earlier dates. Previous and Next stay inside the archive.
 
 Sound starts off. The speaker switches on synthesized cues for contact, clue turns, locks, misses, hits and completed games. The browser remembers this preference. A theme override travels with the player across modes in the current session. Reduced motion follows the device preference.
 
+## Atlas of Time
+
+A completed Classic or Order edition contributes its stories to the free personal Atlas, including completed archives. Stories with the same dated text share a print and bookmark. The timeline, full-page reader, century index, search, favorites and rediscovery controls only use collected stories. A date plate stands in for an unpublished illustration. Guest discoveries live in this browser. Signing in moves that collection to the player’s own shelf, which syncs privately. Completed account history supplies older stories. Missing guess histories and legacy whole-board scores do not count toward precision or placement statistics.
+
+A first-guess Classic earns Bullseye. A two- or three-guess solve on the first clue earns Historian. Otherwise a first guess within five years earns Close Call. Five correct placements earn Perfect Order. Pair a Bullseye or Historian with Perfect Order on the same local daily edition for Perfect Pair. Archive results never create a pair. Marks appear on results and spoiler-free shares. Mastery compares guess counts and first-guess distances, including a five-edition comparison after ten measured Classics and a century breakdown after three in a century. Nothing in the Atlas changes game records, streaks, access or Table.
+
 ## Order
 
 A dated story anchors the timeline. Place each of the other five events into an earlier, later or intermediate gap. Each reveal shows the date and puts that event in its correct place. The player decides when to continue. Each correct placement counts once, misses pay zero, and ties in year allow either order. The receipt includes all six dates and a spoiler-free share grid.

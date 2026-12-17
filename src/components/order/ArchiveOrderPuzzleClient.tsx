@@ -69,6 +69,7 @@ export function ArchiveOrderPuzzleClient({
           <LayoutContainer className="flex max-w-3xl flex-col gap-6">
             <ArchiveNav order puzzleNumber={puzzleNumber} last={last} />
             <OrderReveal
+              date={gameState.puzzle.date}
               attempts={gameState.attempts}
               score={gameState.score}
               puzzleNumber={gameState.puzzle.puzzleNumber}

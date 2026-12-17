@@ -15,7 +15,7 @@ interface AppHeaderProps {
   puzzleNumber?: number;
   puzzleDate?: string;
   isArchive?: boolean;
-  mode?: "classic" | "order" | "table";
+  mode?: "classic" | "order" | "table" | "atlas";
 }
 
 function Controls({ table = false }: { table?: boolean }) {
@@ -79,6 +79,15 @@ export function AppHeader({
         >
           <span>Archive</span>
         </NavbarButton>
+        {mode !== "table" && (
+          <Link
+            href="/atlas"
+            aria-current={mode === "atlas" ? "page" : undefined}
+            onClick={() => playSound("deal")}
+          >
+            Atlas
+          </Link>
+        )}
       </nav>
       <Controls table={mode === "table"} />
       {(puzzleNumber || isArchive) && (

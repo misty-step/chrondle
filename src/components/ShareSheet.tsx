@@ -57,7 +57,20 @@ async function draw(canvas: HTMLCanvasElement, data: CardData) {
   if (second) line(second, 72, 901, 42, mono, color);
   ctx.fillStyle = ink;
   ctx.fillRect(70, 951, 937, 2);
-  line(cardContent(data).url.replace("https://www.", ""), 72, 1027, 34, mono);
+  if (data.seal) {
+    ctx.textAlign = "right";
+    line("✦ " + data.seal.toUpperCase(), 1008, 1027, 30, mono, "#984019", 500);
+    ctx.textAlign = "left";
+  }
+  line(
+    cardContent(data).url.replace("https://www.", ""),
+    72,
+    1027,
+    34,
+    mono,
+    ink,
+    data.seal ? 398 : 924,
+  );
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((file) => (file ? resolve(file) : reject(new Error("No card"))), "image/png"),
   );

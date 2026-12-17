@@ -9,6 +9,7 @@ import { ReturnTomorrowCard } from "@/components/game/ReturnTomorrowCard";
 import { TimelineReveal } from "@/components/order/TimelineReveal";
 import { useCountdown } from "@/hooks/useCountdown";
 import { placementResult } from "@/lib/order/placements";
+import { DiscoveryNote } from "../atlas/DiscoveryNote";
 import { PlacementResult } from "./PlacementResult";
 import type { AttemptScore, OrderEvent, OrderAttempt } from "@/types/orderGameState";
 
@@ -16,6 +17,7 @@ interface OrderRevealProps {
   score: AttemptScore;
   attempts?: OrderAttempt[];
   puzzleNumber: number;
+  date?: string;
   /** Whether this is an archive puzzle (hides countdown) */
   isArchive?: boolean;
   /** All events in the puzzle */
@@ -60,6 +62,7 @@ export function OrderReveal(props: OrderRevealProps) {
   if (result && props.events)
     return (
       <PlacementResult
+        date={props.date}
         result={result}
         events={props.events}
         puzzleNumber={props.puzzleNumber}
@@ -73,6 +76,7 @@ function ArrangementResult({
   score,
   puzzleNumber,
   isArchive = false,
+  date,
   events,
   correctOrder,
 }: OrderRevealProps) {
@@ -123,6 +127,17 @@ function ArrangementResult({
       {/* Timeline Reveal - Show events in correct order with years */}
       {sortedEvents.length > 0 && <TimelineReveal events={sortedEvents} />}
 
+      {events?.length && (
+        <DiscoveryNote
+          edition={{
+            mode: "Order",
+            number: puzzleNumber,
+            date,
+            archive: isArchive,
+            stories: events.map(({ text, year }) => ({ text, year })),
+          }}
+        />
+      )}
       <ShareSheet
         data={{
           mode: "Order",
