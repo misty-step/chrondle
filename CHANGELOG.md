@@ -2,6 +2,12 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+# [1.23.0](https://github.com/misty-step/chrondle/compare/v1.22.1...v1.23.0) (2026-12-17)
+
+### Features
+
+- collect illustrated history and recognize mastery in the Atlas of Time ([#413](https://github.com/misty-step/chrondle/issues/413)) ([fefa7ed](https://github.com/misty-step/chrondle/commit/fefa7ed30ea30bdbd0e320765f3fe7963677ebc8))
+
 ## [1.22.1](https://github.com/misty-step/chrondle/compare/v1.22.0...v1.22.1) (2026-12-17)
 
 ### Bug Fixes
