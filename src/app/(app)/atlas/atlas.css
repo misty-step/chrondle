@@ -59,7 +59,7 @@
   color: var(--copper);
 }
 .atlas
-  :is(
+  :where(
     .atlas-title,
     .plate-caption,
     .leaf-top,
