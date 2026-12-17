@@ -2,6 +2,12 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+## [1.22.1](https://github.com/misty-step/chrondle/compare/v1.22.0...v1.22.1) (2026-12-17)
+
+### Bug Fixes
+
+- verify live daily illustrations and recover across local midnights ([#412](https://github.com/misty-step/chrondle/issues/412)) ([92dcac6](https://github.com/misty-step/chrondle/commit/92dcac696f80401c305bf2aaf2c6bed712377e46))
+
 # [1.22.0](https://github.com/misty-step/chrondle/compare/v1.21.0...v1.22.0) (2026-12-15)
 
 ### Features
