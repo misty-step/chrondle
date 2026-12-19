@@ -133,7 +133,7 @@ export function AccountSecurityCard({
       </CardHeader>
 
       <CardContent className="space-y-6">
-        <div className="border-outline-default/60 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+        <div className="border-outline-default flex flex-wrap items-center justify-between gap-4 border-b pb-5">
           <div className="min-w-0 space-y-1">
             <div className="text-muted-foreground font-mono text-xs font-medium tracking-wider uppercase">
               Signed in as
@@ -204,7 +204,7 @@ export function AccountSecurityCard({
           {loadingList ? (
             <p className="text-muted-foreground text-sm">Loading saved passkeys…</p>
           ) : passkeys.length > 0 ? (
-            <ul className="divide-outline-default/50 border-outline-default/60 divide-y rounded-md border">
+            <ul className="divide-outline-default border-outline-default divide-y rounded-md border">
               {passkeys.map((item) => (
                 <li
                   key={item.id}
@@ -238,7 +238,7 @@ export function AccountSecurityCard({
               ))}
             </ul>
           ) : (
-            <p className="border-outline-default/60 bg-surface-inset text-muted-foreground rounded-md border px-4 py-3 text-sm">
+            <p className="border-outline-default bg-surface-inset text-muted-foreground rounded-md border px-4 py-3 text-sm">
               No passkeys added yet.
             </p>
           )}

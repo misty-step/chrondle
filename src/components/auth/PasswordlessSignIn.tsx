@@ -275,9 +275,7 @@ export function PasswordlessSignIn({
             >
               <Key className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                {busy === "passkey-new"
-                  ? "Creating passkey…"
-                  : "New here? Create an account with this device’s passkey"}
+                {busy === "passkey-new" ? "Creating passkey…" : "Create an account with a passkey"}
               </span>
             </button>
           ) : (
@@ -288,11 +286,11 @@ export function PasswordlessSignIn({
         </div>
       </div>
 
-      <p className="text-muted-foreground mt-6 text-center text-sm">
-        Want to play first?{" "}
+      <p className="text-muted-foreground mt-4 flex items-center justify-center gap-1 text-center text-sm">
+        <span>Want to play first?</span>
         <Link
           href="/classic"
-          className="text-foreground hover:text-mode-classic-accent font-medium underline underline-offset-4"
+          className="text-foreground hover:text-mode-classic-accent inline-flex min-h-11 items-center px-1.5 font-medium underline underline-offset-4"
         >
           Continue as a guest
         </Link>
