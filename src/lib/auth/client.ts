@@ -186,9 +186,11 @@ export function useConvexBetterAuth() {
 
 /**
  * Normalizes Better Auth error responses into plain human-readable messages.
+ * Strips internal Zod/schema path prefixes (e.g. `[body.email] ...`) so raw
+ * validation internals never reach players.
  */
 function unwrapAuthError(
-  error: { message?: string; status?: number } | null | undefined,
+  error: { message?: string; code?: string; status?: number } | null | undefined,
   fallback: string,
 ): string {
   if (!error) return fallback;
@@ -198,7 +200,16 @@ function unwrapAuthError(
   if (error.status === 503) {
     return "Sign-in by email is temporarily unavailable. Try again shortly or use a passkey.";
   }
-  return error.message || fallback;
+  const raw = error.message?.trim() ?? "";
+  if (!raw) return fallback;
+  if (/invalid email/i.test(raw) || error.code === "INVALID_EMAIL") {
+    return "Enter a valid email address, like you@example.com.";
+  }
+  if (/^\[[^\]]+\]/.test(raw)) {
+    const cleaned = raw.replace(/^\[[^\]]+\]\s*/, "").trim();
+    return cleaned || fallback;
+  }
+  return raw;
 }
 
 export async function sendSignInLink(email: string, redirectTo = "/") {
@@ -279,6 +290,21 @@ export async function deleteUserPasskey(id: string): Promise<void> {
   const result = await authClient.passkey.deletePasskey({ id });
   if (result?.error) {
     throw new Error(unwrapAuthError(result.error, "Couldn’t remove that passkey."));
+  }
+}
+
+export async function requestLinkEmail(newEmail: string, callbackURL = "/settings") {
+  const result = await authClient.changeEmail({
+    newEmail: newEmail.trim(),
+    callbackURL,
+  });
+  if (result?.error) {
+    throw new Error(
+      unwrapAuthError(
+        result.error,
+        "Couldn’t send a verification link to that address. Check it and try again.",
+      ),
+    );
   }
 }
 

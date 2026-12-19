@@ -197,4 +197,50 @@ describe("existing-player continuity bridge and admin role claims", () => {
       }),
     ).rejects.toThrow("Forbidden: admin only");
   });
+
+  it("recovers a legacy profile when a blank passkey-only placeholder later verifies the legacy email", async () => {
+    const t = convexTest(schema, modules);
+    const legacyId = await t.run(async (ctx) =>
+      ctx.db.insert("users", {
+        clerkId: "user_clerk_returning_99",
+        email: "returning@example.com",
+        currentStreak: 19,
+        longestStreak: 31,
+        totalPlays: 84,
+        perfectGames: 20,
+        stripeCustomerId: "cus_returning_99",
+        subscriptionStatus: "active",
+        subscriptionPlan: "annual",
+        updatedAt: 1000,
+      }),
+    );
+
+    // Step 1: returning player accidentally creates a passkey-only account first
+    const passkeyAuthed = t.withIdentity({
+      subject: "ba_passkey_accident_99",
+      email: "11111111-2222-3333-4444-555555555555@passkey.invalid",
+      emailVerified: false,
+    });
+    const placeholder = await passkeyAuthed.mutation(api.users.getOrCreateCurrentUser, {});
+    expect(placeholder._id).not.toBe(legacyId);
+    expect(placeholder.totalPlays).toBe(0);
+
+    // Step 2: player links and verifies their real email from Settings
+    const linkedAuthed = t.withIdentity({
+      subject: "ba_passkey_accident_99",
+      email: "returning@example.com",
+      emailVerified: true,
+    });
+    const recovered = await linkedAuthed.mutation(api.users.getOrCreateCurrentUser, {});
+    expect(recovered._id).toBe(legacyId);
+    expect(recovered.clerkId).toBe("user_clerk_returning_99");
+    expect(recovered.authSubject).toBe("ba_passkey_accident_99");
+    expect(recovered.stripeCustomerId).toBe("cus_returning_99");
+    expect(recovered.currentStreak).toBe(19);
+    expect(recovered.totalPlays).toBe(84);
+
+    // Step 3: subsequent queries resolve the recovered legacy profile directly
+    const current = await linkedAuthed.query(api.users.getCurrentUser, {});
+    expect(current?._id).toBe(legacyId);
+  });
 });

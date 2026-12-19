@@ -51,23 +51,16 @@ export async function findUserBySubject(
     .first();
 }
 
-/**
- * Resolves account ownership strictly from a verified JWT identity.
- *
- * Continuity lookup order:
- * 1. Exact `by_auth_subject` match (Better Auth users & already-bridged legacy users)
- * 2. Exact `by_clerk` match (transition Clerk tokens & unbridged matching subjects)
- * 3. Verified-email continuity bridge (`by_email`, plus case-insensitive fallback)
- *    ONLY for unlinked legacy rows (`!doc.authSubject`), preserving existing
- *    `users._id`, streaks, plays, `stripeCustomerId`, and legacy `clerkId`.
- */
-export async function findUserByIdentity(
+export function isPlaceholderEmail(email?: string | null): boolean {
+  if (!email) return true;
+  const trimmed = email.trim().toLowerCase();
+  return PLACEHOLDER_EMAIL_DOMAINS.some((suffix) => trimmed.endsWith(suffix));
+}
+
+export async function findUnlinkedLegacyUserByVerifiedEmail(
   ctx: QueryCtx | MutationCtx,
   identity: IdentityLike,
 ): Promise<Doc<"users"> | null> {
-  const direct = await findUserBySubject(ctx, identity.subject);
-  if (direct) return direct;
-
   const verifiedEmail = getVerifiedIdentityEmail(identity);
   if (!verifiedEmail) return null;
 
@@ -103,6 +96,26 @@ export async function findUserByIdentity(
   }
 
   return null;
+}
+
+/**
+ * Resolves account ownership strictly from a verified JWT identity.
+ *
+ * Continuity lookup order:
+ * 1. Exact `by_auth_subject` match (Better Auth users & already-bridged legacy users)
+ * 2. Exact `by_clerk` match (transition Clerk tokens & unbridged matching subjects)
+ * 3. Verified-email continuity bridge (`by_email`, plus case-insensitive fallback)
+ *    ONLY for unlinked legacy rows (`!doc.authSubject`), preserving existing
+ *    `users._id`, streaks, plays, `stripeCustomerId`, and legacy `clerkId`.
+ */
+export async function findUserByIdentity(
+  ctx: QueryCtx | MutationCtx,
+  identity: IdentityLike,
+): Promise<Doc<"users"> | null> {
+  const direct = await findUserBySubject(ctx, identity.subject);
+  if (direct) return direct;
+
+  return findUnlinkedLegacyUserByVerifiedEmail(ctx, identity);
 }
 
 /** Resolve account ownership only from the verified identity. */

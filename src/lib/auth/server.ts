@@ -159,6 +159,17 @@ export function createAuth(
     baseURL: normalizedOrigin,
     trustedOrigins,
     basePath: "/api/auth",
+    user: {
+      changeEmail: {
+        enabled: true,
+        updateEmailWithoutVerification: false,
+      },
+    },
+    emailVerification: {
+      sendVerificationEmail: async ({ user, url }) => {
+        await mail(user.email, url);
+      },
+    },
     session: {
       expiresIn: 60 * 60 * 24 * 90,
       updateAge: 60 * 60 * 24,

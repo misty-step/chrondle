@@ -1,6 +1,13 @@
 import { v } from "convex/values";
 import { mutation, internalMutation } from "../_generated/server";
-import { findUserByIdentity, findUserBySubject, getAuthenticatedUser } from "./helpers";
+import {
+  findUnlinkedLegacyUserByVerifiedEmail,
+  findUserByIdentity,
+  findUserBySubject,
+  getAuthenticatedUser,
+  getVerifiedIdentityEmail,
+  isPlaceholderEmail,
+} from "./helpers";
 
 /**
  * Create a new user (internal version).
@@ -52,6 +59,39 @@ export const getOrCreateCurrentUser = mutation({
       const existingUser = await findUserByIdentity(ctx, identity);
 
       if (existingUser) {
+        // Recovery path: if a returning player first created an empty passkey-only
+        // placeholder account and later linked + verified their real legacy email,
+        // transfer `authSubject` onto the unlinked legacy profile cleanly.
+        const verifiedEmail = getVerifiedIdentityEmail(identity);
+        if (
+          verifiedEmail &&
+          isPlaceholderEmail(existingUser.email) &&
+          !existingUser.stripeCustomerId &&
+          existingUser.totalPlays === 0
+        ) {
+          const legacyMatch = await findUnlinkedLegacyUserByVerifiedEmail(ctx, identity);
+          if (legacyMatch && legacyMatch._id !== existingUser._id && !legacyMatch.authSubject) {
+            await ctx.db.patch(existingUser._id, {
+              authSubject: undefined,
+              clerkId: `superseded:${existingUser._id}`,
+              updatedAt: Date.now(),
+            });
+            await ctx.db.patch(legacyMatch._id, {
+              authSubject: identity.subject,
+              updatedAt: Date.now(),
+            });
+            const recovered = await ctx.db.get(legacyMatch._id);
+            if (recovered) return recovered;
+          } else {
+            await ctx.db.patch(existingUser._id, {
+              email: verifiedEmail,
+              updatedAt: Date.now(),
+            });
+            const updated = await ctx.db.get(existingUser._id);
+            if (updated) return updated;
+          }
+        }
+
         // Only bridge when a returning legacy account matches via verified email
         // under a new Better Auth subject; leave direct subject matches untouched.
         if (

@@ -10,6 +10,7 @@ import React, {
   ReactNode,
 } from "react";
 import { useAppAuth } from "@/lib/auth/client";
+import { claimGuestDrafts } from "@/lib/edition";
 import { useConvexAuth, useQuery, useConvex } from "convex/react";
 import { useMutationWithRetry } from "@/hooks/useMutationWithRetry";
 import { Doc } from "../../convex/_generated/dataModel";
@@ -170,7 +171,7 @@ interface UserCreationProviderProps {
 }
 
 export function UserCreationProvider({ children }: UserCreationProviderProps) {
-  const { isLoaded, isSignedIn } = useAppAuth();
+  const { isLoaded, isSignedIn, user } = useAppAuth();
   const { isLoading: isConvexAuthLoading, isAuthenticated: isConvexAuthenticated } =
     useConvexAuth();
 
@@ -270,7 +271,41 @@ export function UserCreationProvider({ children }: UserCreationProviderProps) {
   const convex = useConvex();
 
   const reconciliationRunning = useRef(false);
+  const emailSyncAttemptedFor = useRef<string | null>(null);
   const reconciliationUserId = machineState.currentUser?._id;
+
+  // Claim any in-progress guest drafts (Classic/Order) into this player's namespace on sign-in.
+  useEffect(() => {
+    if (reconciliationUserId) {
+      claimGuestDrafts(reconciliationUserId);
+    }
+  }, [reconciliationUserId]);
+
+  // If a passkey-only placeholder account later verifies a real email, sync/bridge in Convex.
+  useEffect(() => {
+    const verifiedEmail = user?.emailVerified ? user.displayEmail : null;
+    if (
+      machineState.state !== "READY" ||
+      !verifiedEmail ||
+      !currentUserFromQuery?.email?.endsWith("@passkey.invalid")
+    ) {
+      return;
+    }
+    const syncKey = `${currentUserFromQuery._id}:${verifiedEmail}`;
+    if (emailSyncAttemptedFor.current === syncKey) return;
+    emailSyncAttemptedFor.current = syncKey;
+    void getOrCreateUser({}).then((updated) => {
+      if (updated) {
+        dispatch({ type: "USER_CREATION_SUCCESS", user: updated });
+      }
+    });
+  }, [
+    machineState.state,
+    currentUserFromQuery,
+    user?.emailVerified,
+    user?.displayEmail,
+    getOrCreateUser,
+  ]);
 
   // Reconcile on every sign-in, including existing accounts and a previous failed attempt.
   useEffect(() => {

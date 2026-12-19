@@ -45,7 +45,22 @@ export function Closer({
   const key = draftId && draftId + ".closer";
   const limit = Math.min(events.length, 6);
   const [review, setReview] = useState(false);
+  const [loadedKey, setLoadedKey] = useState(key);
   const [trail, setTrail] = useState(() => loadTrail(key, limit, answer));
+
+  if (key && key !== loadedKey) {
+    setLoadedKey(key);
+    const loaded = loadTrail(key, limit, answer);
+    if (loaded.misses.length > 0 || loaded.solved !== undefined || loaded.clue > 0) {
+      setTrail(loaded);
+    }
+  }
+
+  useEffect(() => {
+    if (key && (trail.misses.length > 0 || trail.solved !== undefined || trail.clue > 0)) {
+      saveDraft(key, trail);
+    }
+  }, [key, trail]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);

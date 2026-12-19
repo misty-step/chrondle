@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   CheckCircle,
+  EnvelopeSimple,
   Fingerprint,
   Key,
   SignOut,
@@ -23,6 +24,7 @@ import {
   addPasskeyToAccount,
   deleteUserPasskey,
   listUserPasskeys,
+  requestLinkEmail,
   signOutAccount,
   type UserPasskeyRecord,
 } from "@/lib/auth/client";
@@ -53,6 +55,9 @@ export function AccountSecurityCard({
   const [adding, setAdding] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [linkEmail, setLinkEmail] = useState("");
+  const [linkingEmail, setLinkingEmail] = useState(false);
+  const [linkSentTo, setLinkSentTo] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [passkeySupported, setPasskeySupported] = useState(true);
@@ -114,14 +119,43 @@ export function AccountSecurityCard({
     }
   }
 
-  async function handleSignOut() {
+  async function handleSignOut(destination = "/") {
     setSigningOut(true);
     try {
       await signOutAccount();
-      router.replace("/");
+      router.replace(destination);
       router.refresh();
     } finally {
       setSigningOut(false);
+    }
+  }
+
+  async function handleLinkEmail(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = linkEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setError("Enter a valid email address, like you@example.com.");
+      return;
+    }
+    setLinkingEmail(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await requestLinkEmail(trimmed, "/settings");
+      setLinkSentTo(trimmed);
+      setLinkEmail("");
+      setNotice(
+        `We sent a confirmation link to ${trimmed}. Open it to connect this address to your account.`,
+      );
+      playSound("deal");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Couldn’t send a verification link to that address. Try again shortly.",
+      );
+    } finally {
+      setLinkingEmail(false);
     }
   }
 
@@ -158,7 +192,7 @@ export function AccountSecurityCard({
 
           <button
             type="button"
-            onClick={handleSignOut}
+            onClick={() => handleSignOut("/")}
             disabled={signingOut}
             className="border-outline-default bg-background text-foreground hover:bg-surface-inset focus-visible:ring-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 text-sm font-medium transition focus-visible:ring-2 focus-visible:outline-none active:translate-y-px disabled:opacity-50"
           >
@@ -166,6 +200,68 @@ export function AccountSecurityCard({
             <span>{signingOut ? "Signing out…" : "Sign out"}</span>
           </button>
         </div>
+
+        {!displayEmail && (
+          <div className="border-outline-default bg-surface-inset space-y-3 rounded-lg border p-4">
+            <div className="space-y-1">
+              <h3 className="text-foreground flex items-center gap-2 text-sm font-semibold">
+                <EnvelopeSimple className="h-4 w-4" weight="bold" aria-hidden="true" />
+                <span>Add an email address</span>
+              </h3>
+              <p className="text-muted-foreground text-xs leading-relaxed">
+                Attach a verified email to recover your account across devices or reconnect an
+                earlier Chrondle profile.
+              </p>
+            </div>
+
+            {linkSentTo ? (
+              <p className="text-foreground text-xs leading-relaxed">
+                Confirmation link sent to <strong>{linkSentTo}</strong>. Open it from your inbox to
+                finish linking your address.
+              </p>
+            ) : (
+              <form
+                onSubmit={handleLinkEmail}
+                noValidate
+                className="flex flex-col gap-2.5 sm:flex-row sm:items-center"
+              >
+                <label htmlFor="link-account-email" className="sr-only">
+                  Email address to link
+                </label>
+                <input
+                  id="link-account-email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={linkEmail}
+                  onChange={(event) => setLinkEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  disabled={linkingEmail}
+                  className="border-outline-default bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-ring min-h-11 flex-1 rounded-lg border px-3.5 text-sm focus-visible:ring-2 focus-visible:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={linkingEmail}
+                  className="border-outline-default bg-background text-foreground hover:bg-surface-elevated focus-visible:ring-ring inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border px-4 text-sm font-medium transition focus-visible:ring-2 focus-visible:outline-none active:translate-y-px disabled:opacity-50"
+                >
+                  {linkingEmail ? "Sending…" : "Send verification link"}
+                </button>
+              </form>
+            )}
+
+            <p className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs">
+              <span>Already have an account under an email?</span>
+              <button
+                type="button"
+                disabled={signingOut}
+                onClick={() => handleSignOut("/sign-in")}
+                className="text-foreground inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-[var(--mb-accent-text)]"
+              >
+                Sign in with that email
+              </button>
+            </p>
+          </div>
+        )}
 
         <div className="space-y-4">
           <div className="space-y-1">

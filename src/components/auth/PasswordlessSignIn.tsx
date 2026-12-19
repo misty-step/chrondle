@@ -25,6 +25,8 @@ interface PasswordlessSignInProps {
   mode?: "sign-in" | "sign-up";
 }
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function describeInitialError(code?: string): string {
   if (!code) return "";
   if (code === "link_expired" || code === "INVALID_TOKEN" || code === "EXPIRED_TOKEN") {
@@ -65,6 +67,10 @@ export function PasswordlessSignIn({
     const trimmed = email.trim();
     if (!trimmed) {
       setError("Enter your email address to receive a sign-in link.");
+      return;
+    }
+    if (!EMAIL_REGEX.test(trimmed)) {
+      setError("Enter a valid email address, like you@example.com.");
       return;
     }
 
@@ -274,19 +280,24 @@ export function PasswordlessSignIn({
             </button>
 
             {passkeySupported ? (
-              <button
-                type="button"
-                disabled={busy !== null}
-                onClick={handlePasskeyCreate}
-                className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-sm transition-colors disabled:opacity-50"
-              >
-                <Key className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  {busy === "passkey-new"
-                    ? "Creating passkey…"
-                    : "Create an account with a passkey"}
-                </span>
-              </button>
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={handlePasskeyCreate}
+                  className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-sm transition-colors disabled:opacity-50"
+                >
+                  <Key className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {busy === "passkey-new"
+                      ? "Creating passkey…"
+                      : "New to Chrondle? Start with a passkey"}
+                  </span>
+                </button>
+                <p className="text-muted-foreground text-center text-xs">
+                  New accounts only — returning players should enter their email above.
+                </p>
+              </div>
             ) : (
               <p className="text-muted-foreground text-center text-xs">
                 Passkeys aren’t supported in this browser — use an email sign-in link above.
