@@ -2,6 +2,12 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+# [1.24.0](https://github.com/misty-step/chrondle/compare/v1.23.0...v1.24.0) (2026-12-19)
+
+### Features
+
+- replace Clerk with self-hosted passwordless email sign-in links, device passkeys, and existing-player continuity across streaks, archive history, Atlas keepsakes, admin access, and Stripe subscriptions
+
 # [1.23.0](https://github.com/misty-step/chrondle/compare/v1.22.1...v1.23.0) (2026-12-17)
 
 ### Features
