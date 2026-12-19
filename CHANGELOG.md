@@ -2,6 +2,12 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+## [1.24.1](https://github.com/misty-step/chrondle/compare/v1.24.0...v1.24.1) (2026-12-19)
+
+### Bug Fixes
+
+- use Stripe Fetch HTTP client and WebCrypto signature verification on Cloudflare Workers so live subscription checkout and webhooks complete without hanging
+
 # [1.24.0](https://github.com/misty-step/chrondle/compare/v1.23.0...v1.24.0) (2026-12-19)
 
 ### Features

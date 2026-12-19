@@ -16,6 +16,7 @@ export function getStripe(): Stripe {
     _stripe = new Stripe(key, {
       apiVersion: "2026-02-25.clover",
       typescript: true,
+      httpClient: Stripe.createFetchHttpClient(),
     });
   }
   return _stripe;

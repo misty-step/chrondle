@@ -102,10 +102,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Webhook secret not configured" }, { status: 500 });
   }
 
-  // Verify Stripe signature
+  // Verify Stripe signature using WebCrypto for Cloudflare Workers compatibility
   let event: Stripe.Event;
   try {
-    event = Stripe.webhooks.constructEvent(body, signature, webhookSecret);
+    event = await Stripe.webhooks.constructEventAsync(
+      body,
+      signature,
+      webhookSecret,
+      undefined,
+      Stripe.createSubtleCryptoProvider(),
+    );
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
     logger.error(`[stripe-webhook] Signature verification failed: ${message}`);
