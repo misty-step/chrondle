@@ -33,8 +33,7 @@ test("CI environment validation rejects the production Convex deployment", () =>
     env: {
       PATH: process.env.PATH,
       NEXT_PUBLIC_CONVEX_URL: "https://fleet-goldfish-183.convex.cloud",
-      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_test_example",
-      CLERK_SECRET_KEY: "sk_test_example",
+      BETTER_AUTH_SECRET: "synthetic_better_auth_secret_32_characters",
     },
     encoding: "utf8",
   });

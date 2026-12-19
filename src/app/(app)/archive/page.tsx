@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { api, getConvexClient } from "@/lib/convexServer";
 import { authenticateConvexClient } from "@/lib/convexAuth";
-import { currentUser } from "@clerk/nextjs/server";
+import { getServerSession } from "@/lib/auth/server";
 import { headers } from "next/headers";
 import { AppHeader } from "@/components/AppHeader";
 import { Footer } from "@/components/Footer";
@@ -90,30 +90,20 @@ async function ArchivePageContent({ searchParams }: ArchivePageProps): Promise<R
     pageSize: PUZZLES_PER_PAGE,
   });
 
-  // Get current user from Clerk - comprehensive error handling
-  let clerkUser = null;
+  // Get current user from Better Auth session - graceful degradation on errors
+  let authUser = null;
   try {
-    // TEST: Force error before auth call
-    // throw new Error("TEST: Forced error before auth");
-
-    // Skip auth if no request context (SSG/ISR)
-    if (!hasRequestContext) {
-      // Debug: Skipping auth - no request context
-    } else {
-      clerkUser = await currentUser();
-      // Debug: Clerk auth successful
+    if (hasRequestContext) {
+      authUser = (await getServerSession())?.user ?? null;
     }
   } catch (error) {
-    // Comprehensive error logging for production debugging
-    logger.error("[Archive] Clerk auth failed:", {
+    logger.error("[Archive] Session lookup failed:", {
       error: error instanceof Error ? error.message : "Unknown error",
       stack: error instanceof Error ? error.stack : undefined,
       environment,
       hasRequestContext,
     });
-    // Explicitly set to null on ANY error
-    clerkUser = null;
-    // Archive is publicly accessible, continue without auth
+    authUser = null;
   }
 
   // Auth check complete
@@ -123,7 +113,7 @@ async function ArchivePageContent({ searchParams }: ArchivePageProps): Promise<R
   let convexUser = null;
   let completedPuzzleIds = new Set<string>();
 
-  if (clerkUser) {
+  if (authUser) {
     // Get the Convex user by Clerk ID with defensive error handling
     try {
       await authenticateConvexClient(client);
@@ -260,7 +250,7 @@ async function ArchivePageContent({ searchParams }: ArchivePageProps): Promise<R
 
   // Auth state telemetry for debugging
   const authState = {
-    hasClerkUser: !!clerkUser,
+    hasClerkUser: !!authUser,
     hasConvexUser: !!convexUser,
     completedCount,
     totalCount,
@@ -298,7 +288,7 @@ async function ArchivePageContent({ searchParams }: ArchivePageProps): Promise<R
           </div>
 
           {/* Completion Statistics - Show loading state or data */}
-          {clerkUser && (
+          {authUser && (
             <div className="mb-6" suppressHydrationWarning>
               {convexUser ? (
                 // Show actual completion data
@@ -351,7 +341,7 @@ async function ArchivePageContent({ searchParams }: ArchivePageProps): Promise<R
           ) : (
             <>
               {/* Archive grid - filters by local date to hide future puzzles */}
-              <ArchiveGrid guest={!clerkUser} puzzles={paginatedData} />
+              <ArchiveGrid guest={!authUser} puzzles={paginatedData} />
 
               {/* Pagination controls */}
               {totalPages > 1 && (

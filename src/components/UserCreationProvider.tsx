@@ -9,8 +9,8 @@ import React, {
   useMemo,
   ReactNode,
 } from "react";
-import { useAuth } from "@clerk/nextjs";
-import { useQuery, useConvex } from "convex/react";
+import { useAppAuth } from "@/lib/auth/client";
+import { useConvexAuth, useQuery, useConvex } from "convex/react";
 import { useMutationWithRetry } from "@/hooks/useMutationWithRetry";
 import { Doc } from "../../convex/_generated/dataModel";
 import { anyPublicApi } from "@/lib/convexAnyApi";
@@ -170,14 +170,18 @@ interface UserCreationProviderProps {
 }
 
 export function UserCreationProvider({ children }: UserCreationProviderProps) {
-  const { isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn } = useAppAuth();
+  const { isLoading: isConvexAuthLoading, isAuthenticated: isConvexAuthenticated } =
+    useConvexAuth();
 
   // Use state machine for managing auth state
   const [machineState, dispatch] = useReducer(authStateReducer, initialState);
 
-  // Get current user for existence check
-  const currentUserFromQuery = useQuery(anyPublicApi.users.getCurrentUser) as
-    Doc<"users"> | null | undefined;
+  // Wait until Convex has verified the Better Auth JWT before querying currentUser
+  const currentUserFromQuery = useQuery(
+    anyPublicApi.users.getCurrentUser,
+    isSignedIn && isConvexAuthenticated ? {} : "skip",
+  ) as Doc<"users"> | null | undefined;
 
   // JIT user creation mutation with retry logic for transient errors
   const getOrCreateUser = useMutationWithRetry(anyPublicApi.users.getOrCreateCurrentUser, {
@@ -209,19 +213,16 @@ export function UserCreationProvider({ children }: UserCreationProviderProps) {
     ),
   );
 
-  // Effect 1: Monitor auth state changes (Clerk loading and authentication)
+  // Effect 1: Monitor auth state changes (session loading, Convex JWT sync, and authentication)
   useEffect(() => {
-    if (isSignedIn === undefined) {
-      // Clerk is still loading
+    if (!isLoaded || (isSignedIn && isConvexAuthLoading)) {
       dispatch({ type: "CLERK_LOADING" });
-    } else if (isSignedIn) {
-      // User is signed in, check if Convex user exists
+    } else if (isSignedIn && isConvexAuthenticated) {
       dispatch({ type: "AUTHENTICATED", currentUser: currentUserFromQuery });
-    } else {
-      // User is signed out
+    } else if (!isSignedIn) {
       dispatch({ type: "SIGN_OUT" });
     }
-  }, [isSignedIn, currentUserFromQuery]);
+  }, [isLoaded, isSignedIn, isConvexAuthLoading, isConvexAuthenticated, currentUserFromQuery]);
 
   // Effect 2: Trigger user creation when needed (separate from monitoring)
   useEffect(() => {

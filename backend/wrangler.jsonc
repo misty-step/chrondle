@@ -29,7 +29,11 @@
       "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChrondleBackend"] }],
       "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "chrondle-backend-preview-backups" }],
       "triggers": { "crons": ["17 * * * *"] },
-      "vars": { "ENVIRONMENT": "preview", "EXPOSE_ERRORS": "0" },
+      "vars": {
+        "ENVIRONMENT": "preview",
+        "EXPOSE_ERRORS": "0",
+        "PREVIEW_AUTH_ORIGIN": "https://chrondle-preview.mistystep.io",
+      },
     },
     // Private recovery drill only. Access covers the entire host before any import.
     // Production guards keep this database paused and reject synthetic auth providers.

@@ -1,0 +1,302 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  CheckCircle,
+  EnvelopeSimple,
+  Fingerprint,
+  Key,
+  WarningCircle,
+} from "@/components/kit/icons";
+import {
+  createAccountWithPasskey,
+  sendSignInLink,
+  signInWithPasskey,
+  useAppAuth,
+} from "@/lib/auth/client";
+import { sanitizeRedirectUrl } from "@/lib/auth/shared";
+import { playSound } from "@/lib/sound/soundEngine";
+
+interface PasswordlessSignInProps {
+  redirectUrl?: string;
+  initialError?: string;
+  mode?: "sign-in" | "sign-up";
+}
+
+function describeInitialError(code?: string): string {
+  if (!code) return "";
+  if (code === "link_expired" || code === "INVALID_TOKEN" || code === "EXPIRED_TOKEN") {
+    return "That sign-in link has expired or was already used. Request a fresh link below.";
+  }
+  return "Sign-in didn’t complete. Request a fresh email link or try your passkey again.";
+}
+
+export function PasswordlessSignIn({
+  redirectUrl,
+  initialError,
+  mode = "sign-in",
+}: PasswordlessSignInProps) {
+  const router = useRouter();
+  const { isLoaded, isSignedIn, refetch } = useAppAuth();
+  const targetUrl = sanitizeRedirectUrl(redirectUrl, "/");
+
+  const [email, setEmail] = useState("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"email" | "passkey-in" | "passkey-new" | null>(null);
+  const [error, setError] = useState(() => describeInitialError(initialError));
+  const [passkeySupported, setPasskeySupported] = useState(true);
+
+  useEffect(() => {
+    setPasskeySupported(
+      typeof window !== "undefined" && typeof window.PublicKeyCredential !== "undefined",
+    );
+  }, []);
+
+  useEffect(() => {
+    if (isLoaded && isSignedIn) {
+      router.replace(targetUrl);
+    }
+  }, [isLoaded, isSignedIn, router, targetUrl]);
+
+  async function handleEmailSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = email.trim();
+    if (!trimmed) {
+      setError("Enter your email address to receive a sign-in link.");
+      return;
+    }
+
+    setBusy("email");
+    setError("");
+    try {
+      await sendSignInLink(trimmed, targetUrl);
+      playSound("deal");
+      setSentTo(trimmed);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Couldn’t send the sign-in link. Check the address and try again.",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handlePasskeySignIn() {
+    setBusy("passkey-in");
+    setError("");
+    try {
+      await signInWithPasskey();
+      await refetch();
+      playSound("success");
+      router.replace(targetUrl);
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "That passkey didn’t sign you in. Try again, or use an email sign-in link.",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handlePasskeyCreate() {
+    setBusy("passkey-new");
+    setError("");
+    try {
+      await createAccountWithPasskey("Chrondle");
+      await refetch();
+      playSound("success");
+      router.replace(targetUrl);
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "This device didn’t create a passkey. Try again, or use an email sign-in link.",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const heading = mode === "sign-up" ? "Save your progress" : "Sign in";
+
+  return (
+    <section className="mx-auto w-full max-w-md px-4 py-8 sm:py-14" aria-labelledby="auth-heading">
+      <div className="instrument rounded-none sm:rounded-[2px]">
+        <h1
+          id="auth-heading"
+          className="font-display text-foreground text-4xl leading-tight tracking-tight sm:text-5xl"
+        >
+          {heading}
+        </h1>
+        <p className="text-muted-foreground mt-3 text-sm leading-relaxed sm:text-base">
+          Keep your streak, archive history, Atlas keepsakes, and subscription in sync across
+          devices — no password needed.
+        </p>
+
+        {error && (
+          <div
+            role="alert"
+            className="border-feedback-error/40 bg-feedback-error/10 text-feedback-error mt-5 flex items-start gap-2.5 rounded-md border px-3.5 py-3 text-sm leading-snug"
+          >
+            <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="bold" aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {sentTo ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="border-outline-default bg-surface-inset mt-6 rounded-md border p-5"
+          >
+            <div className="flex items-start gap-3">
+              <CheckCircle
+                className="text-feedback-success mt-0.5 h-5 w-5 shrink-0"
+                weight="bold"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 space-y-1.5">
+                <h2 className="text-foreground text-base font-semibold">Check your inbox</h2>
+                <p className="text-muted-foreground text-sm leading-relaxed break-words">
+                  We sent a one-tap sign-in link to{" "}
+                  <strong className="text-foreground font-medium">{sentTo}</strong>. It works once
+                  and expires in ten minutes.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => {
+                  setBusy("email");
+                  setError("");
+                  void sendSignInLink(sentTo, targetUrl)
+                    .catch((err) => {
+                      setError(
+                        err instanceof Error
+                          ? err.message
+                          : "Couldn’t resend the sign-in link right now.",
+                      );
+                    })
+                    .finally(() => setBusy(null));
+                }}
+                className="press text-foreground inline-flex min-h-11 items-center justify-center px-4 text-sm font-medium disabled:opacity-50"
+              >
+                {busy === "email" ? "Sending…" : "Send another link"}
+              </button>
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={() => {
+                  setSentTo(null);
+                  setError("");
+                }}
+                className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center px-3 text-sm underline underline-offset-4"
+              >
+                Use a different email
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleEmailSubmit} className="mt-6 space-y-4" noValidate>
+            <div className="space-y-1.5">
+              <label
+                htmlFor="auth-email"
+                className="text-muted-foreground block font-mono text-xs font-medium tracking-wider uppercase"
+              >
+                Email address
+              </label>
+              <input
+                id="auth-email"
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email webauthn"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="you@example.com"
+                disabled={busy !== null}
+                className="border-outline-default bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-ring min-h-12 w-full rounded-[5px] border px-3.5 py-2.5 text-base focus-visible:ring-2 focus-visible:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={busy !== null}
+              className="ink-btn inline-flex items-center justify-center gap-2 font-medium disabled:opacity-60"
+            >
+              <EnvelopeSimple className="h-5 w-5 shrink-0" weight="bold" aria-hidden="true" />
+              <span>{busy === "email" ? "Sending sign-in link…" : "Email me a sign-in link"}</span>
+            </button>
+
+            <p className="text-muted-foreground text-xs leading-relaxed">
+              Returning player? Use the same email address you played with before to keep your
+              streaks, Atlas keepsakes, and subscription intact.
+            </p>
+          </form>
+        )}
+
+        <div className="my-6 flex items-center gap-3" aria-hidden="true">
+          <div className="border-outline-default flex-1 border-t" />
+          <span className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
+            or
+          </span>
+          <div className="border-outline-default flex-1 border-t" />
+        </div>
+
+        <div className="space-y-2.5">
+          <button
+            type="button"
+            disabled={busy !== null || !passkeySupported}
+            onClick={handlePasskeySignIn}
+            className="press text-foreground inline-flex min-h-12 w-full items-center justify-center gap-2.5 text-sm font-medium disabled:opacity-50 sm:text-base"
+          >
+            <Fingerprint className="h-5 w-5 shrink-0" weight="bold" aria-hidden="true" />
+            <span>{busy === "passkey-in" ? "Waiting for passkey…" : "Sign in with a passkey"}</span>
+          </button>
+
+          {passkeySupported ? (
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={handlePasskeyCreate}
+              className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md px-3 text-sm transition-colors disabled:opacity-50"
+            >
+              <Key className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {busy === "passkey-new"
+                  ? "Creating passkey…"
+                  : "New here? Create an account with this device’s passkey"}
+              </span>
+            </button>
+          ) : (
+            <p className="text-muted-foreground text-center text-xs">
+              Passkeys aren’t supported in this browser — use an email sign-in link above.
+            </p>
+          )}
+        </div>
+      </div>
+
+      <p className="text-muted-foreground mt-6 text-center text-sm">
+        Want to play first?{" "}
+        <Link
+          href="/classic"
+          className="text-foreground hover:text-mode-classic-accent font-medium underline underline-offset-4"
+        >
+          Continue as a guest
+        </Link>
+      </p>
+    </section>
+  );
+}

@@ -1,5 +1,6 @@
-import { auth } from "@clerk/nextjs/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import type { ConvexHttpClient } from "convex/browser";
+import { getServerSession } from "@/lib/auth/server";
 import { bookSchema, mergeBooks, type Book } from "@/lib/atlas";
 import { saveBook, type AtlasBucket } from "@/lib/atlasCloud";
 import { authenticateConvexClient } from "@/lib/convexAuth";
@@ -16,11 +17,23 @@ type ClassicRow = {
   historicalContext?: string;
 };
 type OrderRow = { _id: string; puzzleNumber: number; events: OrderEvent[]; date: string };
+type CurrentPlayer = { _id: string; clerkId?: string } | null;
 
-async function recover(book: Book) {
+async function resolveAuthenticatedPlayer(
+  requestHeaders: Headers,
+): Promise<{ client: ConvexHttpClient; player: CurrentPlayer }> {
   const client = requireConvexClient();
-  await authenticateConvexClient(client);
-  const player = await client.query(api.users.getCurrentUser, {});
+  await authenticateConvexClient(client, requestHeaders);
+  const player = (await client.query(api.users.getCurrentUser, {})) as CurrentPlayer;
+  return { client, player };
+}
+
+async function recover(
+  book: Book,
+  requestHeaders: Headers,
+  preloaded?: { client: ConvexHttpClient; player: CurrentPlayer } | null,
+) {
+  const { client, player } = preloaded ?? (await resolveAuthenticatedPlayer(requestHeaders));
   if (!player) return book;
   const args = { userId: player._id };
   const [classic, order]: [
@@ -68,9 +81,12 @@ async function recover(book: Book) {
   }
   return mergeBooks(book, bookSchema.parse(missing));
 }
+
 const headers = { "Cache-Control": "private, no-store" };
+
 export async function POST(request: Request) {
-  const { userId } = await auth();
+  const session = await getServerSession(request.headers);
+  const userId = session?.user.id ?? null;
   if (!userId || request.headers.get("X-Atlas-Owner") !== userId)
     return new Response(null, { status: 401, headers });
   if (
@@ -82,13 +98,29 @@ export async function POST(request: Request) {
     return new Response(null, { status: 413, headers });
   const parsed = bookSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return new Response(null, { status: 400, headers });
+
   const { env } = getCloudflareContext();
-  const bucket = (env as unknown as { ATLAS: AtlasBucket }).ATLAS;
+  const bucket = (env as unknown as { ATLAS?: AtlasBucket }).ATLAS;
+  if (!bucket) return new Response(null, { status: 503, headers });
+
+  // Resolve any legacy pre-migration keepsake owner ID (`v1/<legacyId>`) via Convex.
+  let resolvedConvex: { client: ConvexHttpClient; player: CurrentPlayer } | null = null;
+  let legacyUserId: string | null = null;
   try {
-    const book = await saveBook(bucket, userId, parsed.data);
+    resolvedConvex = await resolveAuthenticatedPlayer(request.headers);
+    const legacy = resolvedConvex.player?.clerkId;
+    if (legacy && legacy !== userId) {
+      legacyUserId = legacy;
+    }
+  } catch {
+    // Non-fatal for R2 persistence when Convex is momentarily unreachable
+  }
+
+  try {
+    const book = await saveBook(bucket, userId, parsed.data, legacyUserId);
     if (new URL(request.url).searchParams.has("history")) {
       try {
-        return Response.json(await recover(book), { headers });
+        return Response.json(await recover(book, request.headers, resolvedConvex), { headers });
       } catch {
         return Response.json(book, { headers: { ...headers, "X-Atlas-History": "retry" } });
       }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useUser } from "@clerk/nextjs";
+import { useAppAuth } from "@/lib/auth/client";
 import { NavbarButton } from "@/components/kit/NavbarButton";
 import { GearSix } from "@/components/kit/icons";
 
@@ -9,26 +9,12 @@ interface AdminButtonProps {
 }
 
 /**
- * Admin Button - Conditional navigation to admin dashboard
- *
- * Only visible to users with admin role in Clerk publicMetadata.
- * Checks: publicMetadata.role === "admin" OR "admin" in publicMetadata.roles array
+ * Conditional navigation to the Admin Dashboard for authenticated admin users.
  */
 export function AdminButton({ className }: AdminButtonProps) {
-  const { isLoaded, user } = useUser();
+  const { isLoaded, user } = useAppAuth();
 
-  // Don't render until auth is loaded
-  if (!isLoaded || !user) {
-    return null;
-  }
-
-  // Check for admin role in public metadata
-  const isAdmin =
-    user.publicMetadata?.role === "admin" ||
-    (Array.isArray(user.publicMetadata?.roles) && user.publicMetadata.roles.includes("admin"));
-
-  // Only render button for admin users
-  if (!isAdmin) {
+  if (!isLoaded || !user?.isAdmin) {
     return null;
   }
 

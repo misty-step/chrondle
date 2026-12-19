@@ -96,10 +96,9 @@ async function main() {
     );
     worker = await unstable_startWorker({
       config: configPath,
-      // Clerk requires a syntactically present key even for anonymous public SSR.
-      // This inert local-only fixture is not a credential; every outbound fetch is denied.
+      // Inert local-only fixtures (never credentials); every outbound fetch is denied.
       bindings: {
-        CLERK_SECRET_KEY: { type: "plain_text", value: "sk_test_worker-route-gate" },
+        BETTER_AUTH_SECRET: { type: "plain_text", value: "inert-local-better-auth-secret-32chars" },
         STRIPE_SYNC_SECRET: { type: "plain_text", value: "inert-local-webhook-check" },
       },
       dev: {
@@ -127,6 +126,7 @@ async function main() {
     origin.hostname = "localhost";
     const probes = [
       { path: "/legal/privacy", status: 200, markers: ["Privacy"] },
+      { path: "/sign-in", status: 200, markers: ["Sign in", "Email me a sign-in link"] },
       {
         path: "/changelog",
         status: 200,

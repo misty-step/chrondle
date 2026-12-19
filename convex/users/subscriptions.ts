@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation, query } from "../_generated/server";
-import { checkArchiveAccess } from "./helpers";
+import { checkArchiveAccess, findUserBySubject, getAuthenticatedUser } from "./helpers";
 
 /**
  * Subscription Mutations - Stripe Integration (INTERNAL)
@@ -22,18 +22,22 @@ import { checkArchiveAccess } from "./helpers";
  */
 export const linkStripeCustomer = internalMutation({
   args: {
-    clerkId: v.string(),
+    authSubject: v.optional(v.string()),
+    clerkId: v.optional(v.string()),
     stripeCustomerId: v.string(),
   },
-  handler: async (ctx, { clerkId, stripeCustomerId }) => {
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_clerk", (q) => q.eq("clerkId", clerkId))
-      .first();
+  handler: async (ctx, { authSubject, clerkId, stripeCustomerId }) => {
+    const subject = authSubject ?? clerkId;
+    if (!subject) {
+      throw new Error("linkStripeCustomer requires authSubject or clerkId");
+    }
+
+    const user = await findUserBySubject(ctx, subject);
 
     if (!user) {
-      console.error(`[subscriptions] No user found for clerkId: ${clerkId}`);
-      throw new Error(`No user found for clerkId: ${clerkId}`);
+      const label = authSubject ? "authSubject" : "clerkId";
+      console.error(`[subscriptions] No user found for ${label}: ${subject}`);
+      throw new Error(`No user found for ${label}: ${subject}`);
     }
 
     // Check if already linked (idempotent)
@@ -221,15 +225,7 @@ export const clearSubscription = internalMutation({
  */
 export const getSubscriptionStatus = query({
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) {
-      return null;
-    }
-
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_clerk", (q) => q.eq("clerkId", identity.subject))
-      .first();
+    const user = await getAuthenticatedUser(ctx);
 
     if (!user) {
       return null;

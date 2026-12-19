@@ -1,17 +1,20 @@
 import { redirect } from "next/navigation";
-import { auth } from "@clerk/nextjs/server";
+import { getServerSession } from "@/lib/auth/server";
 import { AppHeader } from "@/components/AppHeader";
 import { Footer } from "@/components/Footer";
 import { LayoutContainer } from "@/components/LayoutContainer";
+import { AccountSecurityCard } from "@/components/settings/AccountSecurityCard";
 import { SubscriptionCard } from "@/components/settings/SubscriptionCard";
 import { api, requireConvexClient } from "@/lib/convexServer";
 import { authenticateConvexClient } from "@/lib/convexAuth";
 import { logger } from "@/lib/logger";
 
-export default async function SettingsPage() {
-  const { userId } = await auth();
+export const dynamic = "force-dynamic";
 
-  if (!userId) {
+export default async function SettingsPage() {
+  const session = await getServerSession();
+
+  if (!session) {
     redirect("/sign-in?redirect_url=/settings");
   }
 
@@ -33,26 +36,34 @@ export default async function SettingsPage() {
   }
 
   return (
-    <div className="bg-background flex min-h-screen flex-col">
+    <div className="bg-background flex min-h-dvh flex-col">
       <AppHeader />
 
       <main className="flex-1 py-10 sm:py-12">
-        <LayoutContainer>
+        <LayoutContainer className="max-w-3xl">
           <div className="mb-8">
             <h1 className="font-heading text-foreground text-3xl font-bold sm:text-4xl">
               Settings
             </h1>
             <p className="text-muted-foreground mt-2 text-sm sm:text-base">
-              Manage your subscription and billing details.
+              Manage your sign-in passkeys, account, and subscription details.
             </p>
           </div>
 
-          <SubscriptionCard
-            hasStripeCustomer={hasStripeCustomer}
-            initialPlan={initialPlan}
-            initialStatus={initialStatus}
-            initialEndDate={initialEndDate}
-          />
+          <div className="space-y-6">
+            <AccountSecurityCard
+              displayEmail={session.user.displayEmail}
+              emailVerified={session.user.emailVerified}
+              isAdmin={session.user.isAdmin}
+            />
+
+            <SubscriptionCard
+              hasStripeCustomer={hasStripeCustomer}
+              initialPlan={initialPlan}
+              initialStatus={initialStatus}
+              initialEndDate={initialEndDate}
+            />
+          </div>
         </LayoutContainer>
       </main>
 

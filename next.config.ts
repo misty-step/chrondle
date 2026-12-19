@@ -86,12 +86,12 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://healthy-doe-23.clerk.accounts.dev https://clerk.chrondle.app", // Required for Next.js and Clerk
+              "script-src 'self' 'unsafe-eval' 'unsafe-inline'", // Required for Next.js runtime
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", // Required for Tailwind CSS and Google Fonts
-              "img-src 'self' data: blob: https://img.clerk.com https://www.gravatar.com", // Clerk avatar CDN and Gravatar fallback
+              "img-src 'self' data: blob: https://www.gravatar.com",
               "font-src 'self' data: https://fonts.gstatic.com", // Required for Google Fonts
-              "worker-src 'self' blob:", // Required for Clerk and canvas-confetti web workers
-              `connect-src 'self' ${convexConnectSrc} ${new URL(sentryDsn).origin} https://openrouter.ai https://query.wikidata.org https://api.wikimedia.org https://healthy-doe-23.clerk.accounts.dev https://clerk.chrondle.app https://clerk-telemetry.com`, // Exact backend, Sentry and Clerk origins; PostHog uses /ingest (self)
+              "worker-src 'self' blob:", // Required for canvas-confetti web workers
+              `connect-src 'self' ${convexConnectSrc} ${new URL(sentryDsn).origin} https://openrouter.ai https://query.wikidata.org https://api.wikimedia.org`, // Exact backend and Sentry origins; PostHog uses /ingest (self), Better Auth uses /api/auth (self)
               "frame-ancestors 'none'",
               "base-uri 'self'",
               "form-action 'self'",
@@ -119,12 +119,9 @@ const nextConfig: NextConfig = {
     ];
   },
 
-  // Image configuration for Clerk avatars
+  // External image allowlist
   images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "img.clerk.com" },
-      { protocol: "https", hostname: "www.gravatar.com" },
-    ],
+    remotePatterns: [{ protocol: "https", hostname: "www.gravatar.com" }],
   },
 
   // Dagger runs type-check as a separate gate, so the artifact build can skip

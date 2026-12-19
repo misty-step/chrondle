@@ -10,8 +10,9 @@ SECRET_PATTERNS='(sk_live_[a-zA-Z0-9]{20,}|sk_test_[a-zA-Z0-9]{20,}|pk_live_[a-z
 STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
 
 if [ -n "$STAGED_FILES" ]; then
-  # Check for actual secrets (not placeholders or examples)
+  # Check for actual secrets in added lines only (allow commits that remove legacy keys)
   FOUND_SECRETS=$(echo "$STAGED_FILES" | xargs -I {} git diff --cached {} | \
+    grep '^+' | \
     grep -E "$SECRET_PATTERNS" | \
     grep -v -E "(YOUR_|PLACEHOLDER|EXAMPLE|<.*>|\.example|example\.)" || true)
   

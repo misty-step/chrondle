@@ -119,10 +119,10 @@ export async function POST(req: NextRequest) {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
-        const clerkId = session.client_reference_id;
+        const authSubject = session.client_reference_id;
         const stripeCustomerId = extractCustomerId(session.customer);
 
-        if (!clerkId) {
+        if (!authSubject) {
           throw new Error("checkout.session.completed missing client_reference_id");
         }
         if (!stripeCustomerId) {
@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
           eventTimestamp: event.created,
           eventType: "checkout.session.completed",
           payload: {
-            clerkId,
+            authSubject,
             stripeCustomerId,
             subscriptionStatus,
             subscriptionPlan,

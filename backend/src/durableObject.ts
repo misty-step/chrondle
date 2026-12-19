@@ -38,6 +38,7 @@ export interface Env {
   EXPOSE_ERRORS?: string;
   /** JSON array of extra auth providers; honoured outside production only (synthetic previews). */
   EXTRA_AUTH_PROVIDERS?: string;
+  PREVIEW_AUTH_ORIGIN?: string;
   BACKEND_ADMIN_TOKEN?: string;
   BACKEND_OPERATOR_ACCESS?: string;
 }
@@ -58,6 +59,18 @@ function json(body: unknown, status = 200): Response {
 
 export function authProviders(env: Env): AuthProvider[] {
   const providers = [...(authConfig.providers as AuthProvider[])];
+  if (env.ENVIRONMENT === "preview" && env.PREVIEW_AUTH_ORIGIN?.trim()) {
+    const origin = env.PREVIEW_AUTH_ORIGIN.trim().replace(/\/+$/, "");
+    providers.push(
+      authProviderSchema.parse({
+        type: "customJwt",
+        issuer: origin,
+        jwks: `${origin}/api/auth/jwks`,
+        algorithm: "ES256",
+        applicationID: "convex",
+      }),
+    );
+  }
   if (env.EXTRA_AUTH_PROVIDERS && ["preview", "development"].includes(env.ENVIRONMENT ?? "")) {
     try {
       providers.push(...authProviderSchema.array().parse(JSON.parse(env.EXTRA_AUTH_PROVIDERS)));
@@ -174,7 +187,14 @@ export class ChrondleBackend extends DurableObject<Env> {
       const message = error instanceof Error ? error.message : String(error);
       const status =
         error instanceof NotPausedError ? 409 : error instanceof SystemError ? 500 : 400;
-      return json({ error: message, verified: false, mismatches: error instanceof SnapshotMismatchError ? error.mismatches : [] }, status);
+      return json(
+        {
+          error: message,
+          verified: false,
+          mismatches: error instanceof SnapshotMismatchError ? error.mismatches : [],
+        },
+        status,
+      );
     }
     const differences = mismatches(expected, stored);
     return json(
@@ -203,7 +223,11 @@ export class ChrondleBackend extends DurableObject<Env> {
     const body = request.body ? await request.text() : "";
     const route = `${request.method} ${path.slice("/_backend/admin".length)}`;
     const perform = () => this.adminOperation(route, body, request.headers);
-    if (["POST /pause", "POST /resume", "GET /export", "POST /import", "POST /restore"].includes(route)) {
+    if (
+      ["POST /pause", "POST /resume", "GET /export", "POST /import", "POST /restore"].includes(
+        route,
+      )
+    ) {
       const result = this.maintenanceChain.then(perform, perform);
       this.maintenanceChain = result.catch(() => undefined);
       return result;
@@ -260,8 +284,11 @@ export class ChrondleBackend extends DurableObject<Env> {
         if (refused) return refused;
         // An import must carry the sender's checksum, not just hash the received body.
         const expectedHash = headers.get("X-Backend-Sha256");
-        if (!expectedHash || !/^[a-f0-9]{64}$/.test(expectedHash) ||
-            expectedHash !== createHash("sha256").update(body).digest("hex"))
+        if (
+          !expectedHash ||
+          !/^[a-f0-9]{64}$/.test(expectedHash) ||
+          expectedHash !== createHash("sha256").update(body).digest("hex")
+        )
           return json({ error: "Missing or mismatched X-Backend-Sha256", verified: false }, 400);
         let snapshot: Snapshot;
         try {

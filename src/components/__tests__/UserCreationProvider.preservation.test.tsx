@@ -17,8 +17,17 @@ let user: Doc<"users"> | null = null;
 let queryPlay: (args: unknown) => Promise<unknown>;
 let mergeState: (args: unknown) => Promise<unknown>;
 const createUser = vi.fn();
-vi.mock("@clerk/nextjs", () => ({ useAuth: () => ({ isSignedIn: signedIn }) }));
+vi.mock("@/lib/auth/client", () => ({
+  useAppAuth: () => ({
+    isLoaded: true,
+    isSignedIn: signedIn,
+    userId: signedIn ? "synthetic-existing-account" : null,
+    user: null,
+    refetch: vi.fn(),
+  }),
+}));
 vi.mock("convex/react", () => ({
+  useConvexAuth: () => ({ isLoading: false, isAuthenticated: signedIn, isRefreshing: false }),
   useQuery: () => user,
   useConvex: () => client,
 }));

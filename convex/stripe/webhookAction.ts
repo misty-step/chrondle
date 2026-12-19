@@ -46,6 +46,7 @@ export const processWebhookEvent = action({
     ),
     payload: v.object({
       // For checkout.session.completed - links customer and activates
+      authSubject: v.optional(v.string()),
       clerkId: v.optional(v.string()),
       stripeCustomerId: v.string(),
       // For subscription events
@@ -68,12 +69,13 @@ export const processWebhookEvent = action({
     // Route to appropriate internal mutation based on event type
     switch (eventType) {
       case "checkout.session.completed": {
-        if (!payload.clerkId) {
-          throw new Error("checkout.session.completed requires clerkId");
+        const subject = payload.authSubject ?? payload.clerkId;
+        if (!subject) {
+          throw new Error("checkout.session.completed requires authSubject or clerkId");
         }
         // Link Stripe customer to user
         await ctx.runMutation(internalApi.users.subscriptions.linkStripeCustomer, {
-          clerkId: payload.clerkId,
+          authSubject: subject,
           stripeCustomerId: payload.stripeCustomerId,
         });
         // Activate subscription if status provided

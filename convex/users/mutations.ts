@@ -1,26 +1,9 @@
 import { v } from "convex/values";
 import { mutation, internalMutation } from "../_generated/server";
+import { findUserByIdentity, findUserBySubject, getAuthenticatedUser } from "./helpers";
 
 /**
- * User Mutations - User Management Operations
- *
- * Module: Single responsibility - user CRUD operations
- * Deep Module Value: Hides user creation complexity behind simple interface
- *
- * Exports:
- * - createUser: Internal mutation for user creation (called by webhooks)
- * - getOrCreateCurrentUser: JIT user creation for authenticated users
- * - updateUsername: Update user's display name
- *
- * Dependencies:
- * - Convex auth: getUserIdentity() for authentication
- * - Database: users table
- */
-
-/**
- * Create a new user (internal version)
- *
- * Called by Clerk webhooks to create user records.
+ * Create a new user (internal version).
  * Returns existing user ID if user already exists.
  */
 export const createUser = internalMutation({
@@ -29,21 +12,16 @@ export const createUser = internalMutation({
     email: v.string(),
   },
   handler: async (ctx, { clerkId, email }) => {
-    // Check if user already exists
-    const existing = await ctx.db
-      .query("users")
-      .withIndex("by_clerk", (q) => q.eq("clerkId", clerkId))
-      .first();
-
+    const existing = await findUserBySubject(ctx, clerkId);
     if (existing) {
       return existing._id;
     }
 
-    // Create new user with schema-compliant fields
     const userId = await ctx.db.insert("users", {
       clerkId,
-      email,
-      username: undefined, // Optional, can be set later
+      authSubject: clerkId,
+      email: email.trim().toLowerCase(),
+      username: undefined,
       currentStreak: 0,
       longestStreak: 0,
       totalPlays: 0,
@@ -56,50 +34,57 @@ export const createUser = internalMutation({
 });
 
 /**
- * Get or create current user (JIT user creation)
+ * Get or create current user (JIT user creation + existing-player continuity bridge).
  *
- * Creates user record on-demand for authenticated users.
- * Extracts email and username from Clerk identity.
- * Returns existing user if already created.
+ * - If the verified identity matches an existing `authSubject`, `clerkId`, or
+ *   unlinked legacy account via verified email, preserves `users._id`, legacy
+ *   `clerkId`, streaks, plays, and `stripeCustomerId` and binds `authSubject`.
+ * - Otherwise inserts a new player record.
  */
 export const getOrCreateCurrentUser = mutation({
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
-      throw new Error("Not authenticated - cannot create user without Clerk identity");
+      throw new Error("Not authenticated - cannot create user without verified identity");
     }
 
     try {
-      // Check if user already exists
-      const existingUser = await ctx.db
-        .query("users")
-        .withIndex("by_clerk", (q) => q.eq("clerkId", identity.subject))
-        .first();
+      const existingUser = await findUserByIdentity(ctx, identity);
 
       if (existingUser) {
+        // Only bridge when a returning legacy account matches via verified email
+        // under a new Better Auth subject; leave direct subject matches untouched.
+        if (
+          existingUser.authSubject !== identity.subject &&
+          existingUser.clerkId !== identity.subject
+        ) {
+          await ctx.db.patch(existingUser._id, {
+            authSubject: identity.subject,
+            updatedAt: Date.now(),
+          });
+          const bridged = await ctx.db.get(existingUser._id);
+          if (bridged) return bridged;
+        }
         return existingUser;
       }
 
-      // Create new user with comprehensive field mapping
-      // Extract email with proper type handling
-      let email = "";
-      if (typeof identity.email === "string") {
-        email = identity.email;
-      } else {
-        // Fallback to placeholder email using Clerk ID
-        email = `${identity.subject}@placeholder.local`;
+      let email = `${identity.subject}@placeholder.local`;
+      if (typeof identity.email === "string" && identity.email.trim()) {
+        email = identity.email.trim().toLowerCase();
       }
 
-      // Extract username with proper type handling
       let username: string | undefined = undefined;
-      if (typeof identity.nickname === "string") {
-        username = identity.nickname;
-      } else if (typeof identity.firstName === "string") {
-        username = identity.firstName;
+      if (typeof identity.nickname === "string" && identity.nickname.trim()) {
+        username = identity.nickname.trim();
+      } else if (typeof identity.firstName === "string" && identity.firstName.trim()) {
+        username = identity.firstName.trim();
+      } else if (typeof identity.name === "string" && identity.name.trim()) {
+        username = identity.name.trim();
       }
 
       const userId = await ctx.db.insert("users", {
         clerkId: identity.subject,
+        authSubject: identity.subject,
         email,
         username,
         currentStreak: 0,
@@ -109,7 +94,6 @@ export const getOrCreateCurrentUser = mutation({
         updatedAt: Date.now(),
       });
 
-      // Retrieve and return the created user record
       const newUser = await ctx.db.get(userId);
       if (!newUser) {
         throw new Error("Failed to retrieve newly created user record");
@@ -120,23 +104,18 @@ export const getOrCreateCurrentUser = mutation({
       const errorMessage = error instanceof Error ? error.message : String(error);
       console.error("[getOrCreateCurrentUser] Failed to create user:", {
         error: errorMessage,
-        clerkId: identity.subject,
-        email: identity.email,
+        subject: identity.subject,
         identityKeys: Object.keys(identity),
         timestamp: new Date().toISOString(),
       });
 
-      // Re-throw error to prevent silent failures
       throw new Error(`User creation failed: ${errorMessage}`);
     }
   },
 });
 
 /**
- * Update username
- *
- * Updates authenticated user's display name.
- * Throws error if not authenticated or user not found.
+ * Update authenticated user's display name.
  */
 export const updateUsername = mutation({
   args: {
@@ -148,11 +127,7 @@ export const updateUsername = mutation({
       throw new Error("Not authenticated");
     }
 
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_clerk", (q) => q.eq("clerkId", identity.subject))
-      .first();
-
+    const user = await getAuthenticatedUser(ctx);
     if (!user) {
       throw new Error("User not found");
     }

@@ -2,13 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, renderHook, act, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { useStreak } from "../useStreak";
-import * as clerk from "@clerk/nextjs";
+import * as authClient from "@/lib/auth/client";
 import * as convex from "convex/react";
 import { anonymousStreakStorage } from "@/lib/secureStorage";
 
-// Mock Clerk authentication
-vi.mock("@clerk/nextjs", () => ({
-  useUser: vi.fn(),
+// Mock Better Auth client session
+vi.mock("@/lib/auth/client", () => ({
+  useAppAuth: vi.fn(),
 }));
 
 // Mock Convex queries and mutations
@@ -31,7 +31,7 @@ describe("useStreak", () => {
     vi.clearAllMocks();
 
     // Default mock implementations
-    vi.mocked(clerk.useUser).mockReturnValue({
+    vi.mocked(authClient.useAppAuth).mockReturnValue({
       isSignedIn: false,
       user: null,
       isLoaded: true,
@@ -181,7 +181,7 @@ describe("useStreak", () => {
   describe("Authenticated Users (Convex)", () => {
     beforeEach(() => {
       // Mock authenticated state
-      vi.mocked(clerk.useUser).mockReturnValue({
+      vi.mocked(authClient.useAppAuth).mockReturnValue({
         isSignedIn: true,
         user: { id: "user_123" } as any,
         isLoaded: true,
@@ -250,7 +250,7 @@ describe("useStreak", () => {
         lastCompletedDate: "2025-01-15",
       });
 
-      vi.mocked(clerk.useUser).mockReturnValue({
+      vi.mocked(authClient.useAppAuth).mockReturnValue({
         isSignedIn: false,
         user: null,
         isLoaded: true,
@@ -259,7 +259,7 @@ describe("useStreak", () => {
       const { rerender } = renderHook(() => useStreak());
 
       // Transition to authenticated
-      vi.mocked(clerk.useUser).mockReturnValue({
+      vi.mocked(authClient.useAppAuth).mockReturnValue({
         isSignedIn: true,
         user: { id: "user_123" } as any,
         isLoaded: true,
@@ -299,7 +299,7 @@ describe("useStreak", () => {
         lastCompletedDate: "2025-01-15",
       });
 
-      vi.mocked(clerk.useUser).mockReturnValue({
+      vi.mocked(authClient.useAppAuth).mockReturnValue({
         isSignedIn: false,
         user: null,
         isLoaded: true,
@@ -308,7 +308,7 @@ describe("useStreak", () => {
       const { rerender } = renderHook(() => useStreak());
 
       // Transition to authenticated
-      vi.mocked(clerk.useUser).mockReturnValue({
+      vi.mocked(authClient.useAppAuth).mockReturnValue({
         isSignedIn: true,
         user: { id: "user_123" } as any,
         isLoaded: true,
@@ -338,7 +338,7 @@ describe("useStreak", () => {
         lastCompletedDate: "",
       });
 
-      vi.mocked(clerk.useUser).mockReturnValue({
+      vi.mocked(authClient.useAppAuth).mockReturnValue({
         isSignedIn: false,
         user: null,
         isLoaded: true,
@@ -347,7 +347,7 @@ describe("useStreak", () => {
       const { rerender } = renderHook(() => useStreak());
 
       // Transition to authenticated
-      vi.mocked(clerk.useUser).mockReturnValue({
+      vi.mocked(authClient.useAppAuth).mockReturnValue({
         isSignedIn: true,
         user: { id: "user_123" } as any,
         isLoaded: true,
@@ -382,7 +382,7 @@ describe("useStreak", () => {
         lastCompletedDate: "2025-01-15",
       });
 
-      vi.mocked(clerk.useUser).mockReturnValue({
+      vi.mocked(authClient.useAppAuth).mockReturnValue({
         isSignedIn: true,
         user: { id: "user_123" } as any,
         isLoaded: true,
@@ -413,7 +413,7 @@ describe("useStreak", () => {
 
   describe("Edge Cases", () => {
     it("should handle missing Convex user gracefully", () => {
-      vi.mocked(clerk.useUser).mockReturnValue({
+      vi.mocked(authClient.useAppAuth).mockReturnValue({
         isSignedIn: true,
         user: { id: "user_123" } as any,
         isLoaded: true,
@@ -450,7 +450,7 @@ describe("useStreak", () => {
         lastCompletedDate: "2025-01-15",
       });
 
-      vi.mocked(clerk.useUser).mockReturnValue({
+      vi.mocked(authClient.useAppAuth).mockReturnValue({
         isSignedIn: true,
         user: { id: "user_123" } as any,
         isLoaded: true,

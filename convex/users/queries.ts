@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { query } from "../_generated/server";
-import { checkArchiveAccess, getAuthenticatedUser } from "./helpers";
+import { checkArchiveAccess, getAuthenticatedUser, matchesUserSubject } from "./helpers";
 
 /**
  * User Queries - Read-Only User Access
@@ -42,7 +42,7 @@ export const getUserByClerkId = query({
   },
   handler: async (ctx, { clerkId }) => {
     const user = await getAuthenticatedUser(ctx);
-    return user?.clerkId === clerkId ? user : null;
+    return user && matchesUserSubject(user, clerkId) ? user : null;
   },
 });
 
@@ -57,10 +57,16 @@ export const userExists = query({
   },
   handler: async (ctx, { clerkId }) => {
     const user = await getAuthenticatedUser(ctx);
-    if (!user || (clerkId !== undefined && clerkId !== user.clerkId)) {
+    if (!user || (clerkId !== undefined && !matchesUserSubject(user, clerkId))) {
       return { exists: false };
     }
-    return { exists: true, userId: user._id, clerkId: user.clerkId, email: user.email };
+    return {
+      exists: true,
+      userId: user._id,
+      clerkId: user.clerkId,
+      authSubject: user.authSubject ?? user.clerkId,
+      email: user.email,
+    };
   },
 });
 
@@ -116,7 +122,7 @@ export const hasArchiveAccess = query({
   },
   handler: async (ctx, { clerkId }) => {
     const user = await getAuthenticatedUser(ctx);
-    if (!user || (clerkId !== undefined && clerkId !== user.clerkId)) {
+    if (!user || (clerkId !== undefined && !matchesUserSubject(user, clerkId))) {
       return false;
     }
 

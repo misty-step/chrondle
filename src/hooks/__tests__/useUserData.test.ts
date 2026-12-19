@@ -7,8 +7,8 @@ const mockUseUser = vi.fn();
 const mockUseUserCreation = vi.fn();
 const mockUseQuery = vi.fn();
 
-vi.mock("@clerk/nextjs", () => ({
-  useUser: () => mockUseUser(),
+vi.mock("@/lib/auth/client", () => ({
+  useAppAuth: () => mockUseUser(),
 }));
 
 vi.mock("convex/react", () => ({
@@ -188,8 +188,8 @@ describe("useUserData", () => {
 
       renderHook(() => useUserData());
 
-      // Query should be called with undefined (skip)
-      expect(mockUseQuery).toHaveBeenCalledWith("users:getUserStats", undefined);
+      // Query should be called with "skip"
+      expect(mockUseQuery).toHaveBeenCalledWith("users:getUserStats", "skip");
     });
 
     it("executes query when user is ready", () => {

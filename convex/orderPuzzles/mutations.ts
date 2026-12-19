@@ -137,6 +137,7 @@ export const ensureOrderPuzzleForDate = mutation({
 });
 
 import { withObservability } from "../lib/observability";
+import { getAuthenticatedUser } from "../users/helpers";
 import type { Id } from "../_generated/dataModel";
 
 /**
@@ -188,7 +189,8 @@ export const submitOrderPlay = mutation({
       if (!user) {
         throw new Error("User not found");
       }
-      if (user.clerkId !== identity.subject) {
+      const authenticatedUser = await getAuthenticatedUser(ctx);
+      if (!authenticatedUser || authenticatedUser._id !== user._id) {
         throw new Error("Forbidden");
       }
 

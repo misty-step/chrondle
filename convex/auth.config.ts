@@ -1,13 +1,16 @@
-// Auth configuration supporting both development and production domains
+// Dual-issuer JWT configuration: self-hosted Better Auth ES256 JWKS primary,
+// plus transitional Clerk production OIDC support for in-flight tokens during rollout.
 const authConfig = {
   providers: [
     {
-      // Development Clerk domain
-      domain: "https://healthy-doe-23.clerk.accounts.dev",
+      type: "customJwt" as const,
+      issuer: "https://www.chrondle.app",
+      jwks: "https://www.chrondle.app/api/auth/jwks",
+      algorithm: "ES256" as const,
       applicationID: "convex",
     },
     {
-      // Production Clerk domain (when you switch to production keys)
+      // Transitional dual-issuer support for existing unexpired Clerk tokens
       domain: "https://clerk.chrondle.app",
       applicationID: "convex",
     },

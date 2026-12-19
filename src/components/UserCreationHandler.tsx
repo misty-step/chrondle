@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { useUser } from "@clerk/nextjs";
+import { useAppAuth } from "@/lib/auth/client";
 import { useMutationWithRetry } from "@/hooks/useMutationWithRetry";
 import { anyPublicApi } from "@/lib/convexAnyApi";
 import { logger } from "@/lib/logger";
@@ -27,7 +27,7 @@ interface UserCreationHandlerProps {
  * and triggers user creation with appropriate loading state
  */
 export function UserCreationHandler({ authState, children }: UserCreationHandlerProps) {
-  const { isSignedIn } = useUser();
+  const { isSignedIn } = useAppAuth();
   const getOrCreateUser = useMutationWithRetry(
     anyPublicApi.users.getOrCreateCurrentUser,
     useMemo(

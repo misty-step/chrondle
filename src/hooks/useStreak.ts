@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useUser } from "@clerk/nextjs";
+import { useAppAuth } from "@/lib/auth/client";
 import { useQuery, useMutation } from "convex/react";
 import { anonymousStreakStorage } from "@/lib/secureStorage";
 import { anyPublicApi } from "@/lib/convexAnyApi";
@@ -47,11 +47,11 @@ interface UseStreakReturn {
  */
 export function useStreak(): UseStreakReturn {
   const isHydrated = useHydrated();
-  // Clerk authentication state
-  const { isSignedIn, user: clerkUser } = useUser();
+  // Better Auth session state
+  const { isSignedIn, user: authUser } = useAppAuth();
 
   // Convex user data (authenticated users only)
-  const convexUser = useQuery(anyPublicApi.users.getCurrentUser);
+  const convexUser = useQuery(anyPublicApi.users.getCurrentUser, isSignedIn ? {} : "skip");
 
   // Anonymous streak from localStorage
   const [anonymousStreak, setAnonymousStreak] = useState(() => {
@@ -225,7 +225,7 @@ export function useStreak(): UseStreakReturn {
     // Only migrate if signed in and Convex user exists
     // CRITICAL: Must wait for convexUser to be provisioned before attempting migration
     // First-time sign-ins won't have a Convex user until creation mutation completes
-    if (!isSignedIn || !clerkUser || !convexUser) {
+    if (!isSignedIn || !authUser || !convexUser) {
       return;
     }
 
@@ -264,7 +264,7 @@ export function useStreak(): UseStreakReturn {
           logger.error("[useStreak] Non-recoverable migration error - will not retry");
         }
       });
-  }, [isSignedIn, clerkUser, convexUser, anonymousStreak, mergeStreakMutation]);
+  }, [isSignedIn, authUser, convexUser, anonymousStreak, mergeStreakMutation]);
 
   const currentAchievement = useMemo(() => {
     if (streakData.currentStreak <= 0) {

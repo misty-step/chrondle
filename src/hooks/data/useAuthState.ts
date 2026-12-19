@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useUser } from "@clerk/nextjs";
+import { useAppAuth } from "@/lib/auth/client";
 import { useUserCreation } from "@/components/UserCreationProvider";
 import { logger } from "@/lib/logger";
 import { hashIdentifier } from "@/observability/hash";
 import { captureClientException } from "@/observability/reporter";
 
-/**
- * Return type for the useAuthState hook
- */
 interface UseAuthStateReturn {
   userId: string | null;
   isAuthenticated: boolean;
@@ -17,30 +14,17 @@ interface UseAuthStateReturn {
 }
 
 type AuthPhase =
-  | "loading"
-  | "signed-out"
-  | "missing-clerk-id"
-  | "awaiting-convex-user"
-  | "authenticated";
+  "loading" | "signed-out" | "missing-subject" | "awaiting-convex-user" | "authenticated";
 
 /**
- * Hook to provide stable authentication state with Convex database ID
+ * Provides stable authentication state with the Convex database `users._id`.
  *
- * This hook wraps Clerk's useUser and integrates with UserCreationProvider
- * to return the Convex database ID instead of the Clerk external ID.
- * This ensures compatibility with Convex queries that expect database IDs.
- *
- * @returns Object containing Convex user ID, authentication status, and loading state
- *
- * @example
- * const { userId, isAuthenticated, isLoading } = useAuthState();
- *
- * if (isLoading) return <div>Loading auth...</div>;
- * if (isAuthenticated) return <div>Welcome user {userId}</div>;
- * return <div>Please sign in</div>;
+ * Bridges Better Auth (`useAppAuth`) and `UserCreationProvider` so gameplay and
+ * progress hooks always receive the canonical Convex user ID (never an external
+ * subject ID).
  */
 export function useAuthState(): UseAuthStateReturn {
-  const { user, isLoaded, isSignedIn } = useUser();
+  const { user, isLoaded, isSignedIn } = useAppAuth();
   const { currentUser, userCreationLoading } = useUserCreation();
   const prevStateRef = useRef<UseAuthStateReturn | null>(null);
   const prevPhaseRef = useRef<AuthPhase | null>(null);
@@ -53,7 +37,7 @@ export function useAuthState(): UseAuthStateReturn {
       return "signed-out";
     }
     if (!user.id) {
-      return "missing-clerk-id";
+      return "missing-subject";
     }
     if (!currentUser) {
       return "awaiting-convex-user";
@@ -70,7 +54,7 @@ export function useAuthState(): UseAuthStateReturn {
           isLoading: true,
         };
       case "signed-out":
-      case "missing-clerk-id":
+      case "missing-subject":
         return {
           userId: null,
           isAuthenticated: false,
@@ -99,27 +83,26 @@ export function useAuthState(): UseAuthStateReturn {
       switch (authPhase) {
         case "loading":
           logger.debug("[useAuthState] Auth loading...", {
-            clerkLoaded: isLoaded,
+            authLoaded: isLoaded,
             userCreationLoading,
           });
           break;
         case "signed-out":
           logger.debug("[useAuthState] User signed out");
           break;
-        case "missing-clerk-id":
+        case "missing-subject":
           logger.warn("[useAuthState] Edge case: User object exists but no ID found", { user });
           break;
         case "awaiting-convex-user":
-          logger.warn("[useAuthState] Clerk authenticated but Convex user not ready:", {
-            clerkId: user?.id,
-            email: user?.primaryEmailAddress?.emailAddress,
+          logger.warn("[useAuthState] Authenticated session but Convex user not ready:", {
+            subjectId: user?.id,
             currentUser,
           });
           break;
         case "authenticated":
           logger.debug("[useAuthState] User authenticated with Convex ID:", {
             convexId: result.userId,
-            clerkId: user?.id,
+            subjectId: user?.id,
             previousState: prevState,
           });
           break;
@@ -127,17 +110,17 @@ export function useAuthState(): UseAuthStateReturn {
     }
 
     if (authPhase === "awaiting-convex-user" && prevState?.isLoading && prevPhase !== authPhase) {
-      const clerkIdHash = user?.id ? hashIdentifier(user.id) : "unknown";
+      const subjectHash = user?.id ? hashIdentifier(user.id) : "unknown";
       captureClientException(
-        new Error("Auth edge case: Clerk authenticated but Convex user not found"),
+        new Error("Auth edge case: session authenticated but Convex user not found"),
         {
           tags: {
             error_type: "auth_user_not_found",
-            clerk_id_hash: clerkIdHash,
+            subject_hash: subjectHash,
           },
           extras: {
-            clerkIdHash,
-            emailVerified: user?.primaryEmailAddress?.verification?.status,
+            subjectHash,
+            emailVerified: user?.emailVerified,
             userCreationLoading,
             hasCurrentUser: !!currentUser,
           },

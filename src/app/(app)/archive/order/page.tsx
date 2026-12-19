@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { currentUser } from "@clerk/nextjs/server";
+import { getServerSession } from "@/lib/auth/server";
 import { headers } from "next/headers";
 import { AppHeader } from "@/components/AppHeader";
 import { Footer } from "@/components/Footer";
@@ -66,19 +66,19 @@ async function OrderArchivePageContent({
     logger.warn("[OrderArchive] Headers not available:", error);
   }
 
-  let clerkUser = null;
+  let authUser = null;
   if (hasRequestContext) {
     try {
-      clerkUser = await currentUser();
+      authUser = (await getServerSession())?.user ?? null;
     } catch (error) {
-      logger.error("[OrderArchive] Clerk auth failed:", error);
+      logger.error("[OrderArchive] Session lookup failed:", error);
     }
   }
 
   let convexUser = null;
   let completedPuzzleIds = new Set<string>();
 
-  if (clerkUser) {
+  if (authUser) {
     try {
       await authenticateConvexClient(client);
       convexUser = await client.query(api.users.getCurrentUser, {});
@@ -132,7 +132,7 @@ async function OrderArchivePageContent({
   const completedCount = completedPuzzleIds.size;
 
   const authState = {
-    hasClerkUser: !!clerkUser,
+    hasClerkUser: !!authUser,
     hasConvexUser: !!convexUser,
     completedCount,
     totalCount,
@@ -169,7 +169,7 @@ async function OrderArchivePageContent({
             </Link>
           </div>
 
-          {clerkUser && (
+          {authUser && (
             <div className="mb-6" suppressHydrationWarning>
               {convexUser ? (
                 // Show actual completion data
@@ -210,7 +210,7 @@ async function OrderArchivePageContent({
             <>
               {/* Archive grid - filters by local date to hide future puzzles */}
               <ArchiveGrid
-                guest={!clerkUser}
+                guest={!authUser}
                 puzzles={paginatedData}
                 linkPrefix="/archive/order"
                 mode="order"

@@ -8,8 +8,7 @@ const cloudflare = "https://chrondle-backend.mistystep.io";
 const native = "https://fleet-goldfish-183.convex.cloud";
 const fixtures = {
   NEXT_PUBLIC_CONVEX_URL: cloudflare,
-  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_live_synthetic",
-  CLERK_SECRET_KEY: "sk_synthetic_never_print_this_value",
+  BETTER_AUTH_SECRET: "synthetic_better_auth_secret_never_print_this_value",
   STRIPE_SECRET_KEY: "sk_live_synthetic_never_print_this_value",
   STRIPE_WEBHOOK_SECRET: "whsec_synthetic_never_print_this_value",
   STRIPE_SYNC_SECRET: "synthetic_sync_never_print_this_value",
@@ -82,7 +81,7 @@ test("real CLI retains required Stripe/live-mode boundaries and emits no runtime
   for (const changes of [
     { STRIPE_SYNC_SECRET: "short" },
     { STRIPE_SECRET_KEY: "sk_test_never_print_this_value" },
-    { CLERK_SECRET_KEY: "" },
+    { BETTER_AUTH_SECRET: "" },
   ]) {
     const result = cli("production", changes);
     assert.equal(result.status, 1);

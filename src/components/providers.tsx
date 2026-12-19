@@ -1,14 +1,13 @@
 "use client";
 
 import { AtlasProvider } from "./atlas/AtlasProvider";
-import { ClerkProvider, useAuth } from "@clerk/nextjs";
-import { ConvexReactClient } from "convex/react";
-import { ConvexProviderWithClerk } from "convex/react-clerk";
+import { ConvexProviderWithAuth, ConvexReactClient } from "convex/react";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ClientErrorObserver } from "@/components/ClientErrorObserver";
 import { UserCreationProvider } from "@/components/UserCreationProvider";
 import { MigrationProvider } from "@/components/providers/MigrationProvider";
 import { ToastProvider } from "@/hooks/use-toast";
+import { useConvexBetterAuth } from "@/lib/auth/client";
 import { getEnvErrorMessage, getPublicBootstrapEnv, isProduction } from "@/lib/env";
 
 const convexClients = new Map<string, ConvexReactClient>();
@@ -51,16 +50,6 @@ function MissingEnvironmentVariables({ variables }: { variables: string[] }) {
 
               <div className="space-y-4">
                 <div>
-                  <h2 className="mb-2 font-semibold">For hosted deployments:</h2>
-                  <ol className="text-muted-foreground list-inside list-decimal space-y-2 text-sm">
-                    <li>Update the root-owned host environment file</li>
-                    <li>Build and install a new standalone release</li>
-                    <li>Restart the systemd service</li>
-                    <li>Verify the public health endpoint</li>
-                  </ol>
-                </div>
-
-                <div>
                   <h2 className="mb-2 font-semibold">For local development:</h2>
                   <ol className="text-muted-foreground list-inside list-decimal space-y-2 text-sm">
                     <li>
@@ -89,13 +78,9 @@ function MissingEnvironmentVariables({ variables }: { variables: string[] }) {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const {
-    missingVars: missingEnvVars,
-    convexUrl,
-    clerkPublishableKey: clerkKey,
-  } = getPublicBootstrapEnv();
+  const { missingVars: missingEnvVars, convexUrl } = getPublicBootstrapEnv();
 
-  if (missingEnvVars.length > 0 || !convexUrl || !clerkKey) {
+  if (missingEnvVars.length > 0 || !convexUrl) {
     return (
       <ErrorBoundary>
         <MissingEnvironmentVariables variables={missingEnvVars} />
@@ -110,13 +95,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <ClientErrorObserver />
       <ToastProvider>
         <MigrationProvider>
-          <ClerkProvider publishableKey={clerkKey} dynamic>
-            <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
-              <UserCreationProvider>
-                <AtlasProvider client={convex}>{children}</AtlasProvider>
-              </UserCreationProvider>
-            </ConvexProviderWithClerk>
-          </ClerkProvider>
+          <ConvexProviderWithAuth client={convex} useAuth={useConvexBetterAuth}>
+            <UserCreationProvider>
+              <AtlasProvider client={convex}>{children}</AtlasProvider>
+            </UserCreationProvider>
+          </ConvexProviderWithAuth>
         </MigrationProvider>
       </ToastProvider>
     </ErrorBoundary>

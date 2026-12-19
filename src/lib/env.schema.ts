@@ -37,8 +37,8 @@ export const envSchemas = {
   NEXT_PUBLIC_CONVEX_URL: z
     .string()
     .refine(isBackendOrigin, "Must be a supported HTTPS backend origin"),
-  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().startsWith("pk_"),
-  CLERK_SECRET_KEY: z.string().startsWith("sk_"),
+  BETTER_AUTH_SECRET: z.string().min(32, "Must be at least 32 characters"),
+  EMAIL_FROM: z.string().email("Must be a valid sender email address").optional(),
 
   // Stripe Keys
   STRIPE_SECRET_KEY: z.string().regex(/^sk_(test|live)_/, "Must start with sk_test_ or sk_live_"),
@@ -65,7 +65,7 @@ export const envSchemas = {
 
 export const REQUIRED_VARS = {
   // All environments need these
-  all: ["NEXT_PUBLIC_CONVEX_URL", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "CLERK_SECRET_KEY"] as const,
+  all: ["NEXT_PUBLIC_CONVEX_URL", "BETTER_AUTH_SECRET"] as const,
 
   // Production and Preview need Stripe
   production: [

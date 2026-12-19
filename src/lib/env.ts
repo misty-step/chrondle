@@ -13,16 +13,12 @@ interface EnvValidationResult {
   warnings: string[];
 }
 
-const REQUIRED_PUBLIC_BOOTSTRAP_ENV_VARS = [
-  "NEXT_PUBLIC_CONVEX_URL",
-  "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
-] as const;
+const REQUIRED_PUBLIC_BOOTSTRAP_ENV_VARS = ["NEXT_PUBLIC_CONVEX_URL"] as const;
 
 type PublicBootstrapEnvKey = (typeof REQUIRED_PUBLIC_BOOTSTRAP_ENV_VARS)[number];
 
 interface PublicBootstrapEnv {
   convexUrl: string | null;
-  clerkPublishableKey: string | null;
   missingVars: PublicBootstrapEnvKey[];
 }
 
@@ -36,15 +32,11 @@ export function getPublicBootstrapEnv(): PublicBootstrapEnv {
   // the client bundle. Dynamic process.env indexing is not reliable here.
   const envValues: Record<PublicBootstrapEnvKey, string | null> = {
     NEXT_PUBLIC_CONVEX_URL: normalizeEnvValue(process.env.NEXT_PUBLIC_CONVEX_URL),
-    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: normalizeEnvValue(
-      process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
-    ),
   };
   const missingVars = REQUIRED_PUBLIC_BOOTSTRAP_ENV_VARS.filter((key) => !envValues[key]);
 
   return {
     convexUrl: envValues.NEXT_PUBLIC_CONVEX_URL,
-    clerkPublishableKey: envValues.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
     missingVars,
   };
 }

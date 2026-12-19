@@ -29,7 +29,7 @@ else:
 PROVIDER = "https://api.cloudflare.com/client/v4"
 HOSTS = ("https://chrondle.mistystep.io", "https://chrondle.app", "https://www.chrondle.app")
 BACKEND = "https://chrondle-backend.mistystep.io"
-PUBLIC_KEYS = {"NEXT_PUBLIC_CONVEX_URL", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY",
+PUBLIC_KEYS = {"NEXT_PUBLIC_CONVEX_URL",
                "NEXT_PUBLIC_POSTHOG_KEY", "NEXT_PUBLIC_POSTHOG_HOST", "NEXT_PUBLIC_POSTHOG_ENVIRONMENT"}
 
 
@@ -93,7 +93,7 @@ def config_at(repo, sha, path="wrangler.jsonc"):
 
 def public_at(repo, sha):
     values = json.loads(command("git", "show", sha + ":web/production.json", cwd=repo))
-    if set(values) != PUBLIC_KEYS or not values["NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"].startswith("pk_live_"):
+    if set(values) != PUBLIC_KEYS:
         raise RuntimeError("Expected the explicit public production compiler contract")
     if values["NEXT_PUBLIC_POSTHOG_ENVIRONMENT"] != "production":
         raise RuntimeError("Production measurement must remain enabled")
@@ -128,6 +128,16 @@ def stage(source, target, config, public):
         expected["services"] = config["services"]
     if "r2_buckets" in config:
         expected["r2_buckets"] = config["r2_buckets"]
+    if "d1_databases" in config:
+        expected["d1_databases"] = [
+            {k: v for k, v in db.items() if k in ("binding", "database_name", "database_id")}
+            for db in config["d1_databases"]
+        ]
+    if "send_email" in config:
+        expected["send_email"] = [
+            {k: v for k, v in entry.items() if k in ("name", "remote")}
+            for entry in config["send_email"]
+        ]
     if packaged != expected or not re.fullmatch(r"worker/[\w.-]+\.m?js", packaged["main"]):
         raise RuntimeError("Artifact config differs from trusted source contract")
     if any(p.parts[0] not in ("worker", "assets", "wrangler.json") for p in map(Path, hashes(source))):

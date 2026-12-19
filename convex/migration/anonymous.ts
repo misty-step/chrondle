@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { getAuthenticatedUser } from "../users/helpers";
 import { mutation } from "../_generated/server";
 import { isConsecutiveDay, getUTCDateString } from "../lib/streakCalculation";
 
@@ -210,11 +211,8 @@ export const mergeAnonymousState = mutation({
       throw new Error("Not authenticated - cannot merge anonymous state");
     }
 
-    // Get the current user
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_clerk", (q) => q.eq("clerkId", identity.subject))
-      .first();
+    // Get the current user (supports bridged Better Auth & legacy identities)
+    const user = await getAuthenticatedUser(ctx);
 
     if (!user) {
       throw new Error("User not found - cannot merge anonymous state");
@@ -341,11 +339,8 @@ export const mergeAnonymousStreak = mutation({
       throw new Error("Not authenticated - cannot merge anonymous streak");
     }
 
-    // Get or create the current user
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_clerk", (q) => q.eq("clerkId", identity.subject))
-      .first();
+    // Get the current user (supports bridged Better Auth & legacy identities)
+    const user = await getAuthenticatedUser(ctx);
 
     if (!user) {
       throw new Error("User not found - cannot merge anonymous streak");

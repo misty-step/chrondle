@@ -1,20 +1,32 @@
-import { SignUp } from "@clerk/nextjs";
+import { redirect } from "next/navigation";
+import { AppHeader } from "@/components/AppHeader";
+import { Footer } from "@/components/Footer";
+import { PasswordlessSignIn } from "@/components/auth/PasswordlessSignIn";
+import { getServerSession } from "@/lib/auth/server";
+import { sanitizeRedirectUrl } from "@/lib/auth/shared";
 
-export default function SignUpPage() {
+export const dynamic = "force-dynamic";
+
+interface SignUpPageProps {
+  searchParams: Promise<{ redirect_url?: string; error?: string }>;
+}
+
+export default async function SignUpPage({ searchParams }: SignUpPageProps) {
+  const params = await searchParams;
+  const target = sanitizeRedirectUrl(params.redirect_url, "/");
+  const session = await getServerSession();
+
+  if (session) {
+    redirect(target);
+  }
+
   return (
-    <div className="bg-background flex min-h-screen items-center justify-center">
-      <SignUp
-        appearance={{
-          elements: {
-            formButtonPrimary: "bg-primary text-body-primary-foreground hover:bg-primary/90",
-            footerActionLink: "text-body-primary hover:text-body-primary/90",
-          },
-        }}
-        routing="path"
-        path="/sign-up"
-        signInUrl="/sign-in"
-        afterSignUpUrl="/"
-      />
+    <div className="bg-background flex min-h-dvh flex-col">
+      <AppHeader />
+      <main className="flex flex-1 items-center justify-center">
+        <PasswordlessSignIn redirectUrl={target} initialError={params.error} mode="sign-up" />
+      </main>
+      <Footer />
     </div>
   );
 }

@@ -3,14 +3,14 @@
 The Chrondle Admin Dashboard is the command center for managing the event pool, monitoring costs, and ensuring puzzle quality.
 
 **URL:** `/admin/dashboard`  
-**Access:** Requires `admin` role in Clerk public metadata.
+**Access:** Requires `admin` role in Better Auth (`user.role = "admin"`).
 
 ---
 
 ## 0. Access & Permissions
 
-- Sign in with your normal Chrondle account.
-- Your Clerk user must have `publicMetadata.role = "admin"` (set by an engineer).
+- Sign in with your normal Chrondle account (email link or passkey).
+- Your account must have `role = "admin"` (managed via Better Auth `admin()` plugin / `ADMIN_EMAILS`).
 - Navigate directly to `/admin/dashboard`.
 - If you see a 403 or redirect to the home page, you are not provisioned as an admin.
 

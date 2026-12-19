@@ -1,0 +1,280 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/kit/Card";
+import { Button } from "@/components/ui/button";
+import {
+  CheckCircle,
+  Fingerprint,
+  Key,
+  SignOut,
+  Trash,
+  WarningCircle,
+} from "@/components/kit/icons";
+import {
+  addPasskeyToAccount,
+  deleteUserPasskey,
+  listUserPasskeys,
+  signOutAccount,
+  type UserPasskeyRecord,
+} from "@/lib/auth/client";
+import { playSound } from "@/lib/sound/soundEngine";
+
+interface AccountSecurityCardProps {
+  displayEmail: string | null;
+  emailVerified: boolean;
+  isAdmin: boolean;
+}
+
+function formatCreatedDate(value?: string | Date | null): string {
+  if (!value) return "Added recently";
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "Added recently";
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+export function AccountSecurityCard({
+  displayEmail,
+  emailVerified,
+  isAdmin,
+}: AccountSecurityCardProps) {
+  const router = useRouter();
+  const [passkeys, setPasskeys] = useState<UserPasskeyRecord[]>([]);
+  const [loadingList, setLoadingList] = useState(true);
+  const [deviceName, setDeviceName] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [passkeySupported, setPasskeySupported] = useState(true);
+
+  const loadPasskeys = useCallback(async () => {
+    setLoadingList(true);
+    try {
+      const items = await listUserPasskeys();
+      setPasskeys(items);
+    } catch {
+      // Non-fatal: keep empty list with retry option on action
+    } finally {
+      setLoadingList(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    setPasskeySupported(
+      typeof window !== "undefined" && typeof window.PublicKeyCredential !== "undefined",
+    );
+    void loadPasskeys();
+  }, [loadPasskeys]);
+
+  async function handleAddPasskey(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAdding(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const label = deviceName.trim() || "This device";
+      await addPasskeyToAccount(label);
+      setDeviceName("");
+      setNotice(`Passkey "${label}" added. Next time you can sign in with one tap.`);
+      playSound("success");
+      await loadPasskeys();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Couldn’t add a passkey on this device. Try again shortly.",
+      );
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleDeletePasskey(id: string) {
+    setDeletingId(id);
+    setError(null);
+    setNotice(null);
+    try {
+      await deleteUserPasskey(id);
+      setPasskeys((prev) => prev.filter((item) => item.id !== id));
+      setNotice("Passkey removed.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn’t remove that passkey.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await signOutAccount();
+      router.replace("/");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Account &amp; Passkeys</CardTitle>
+        <CardDescription>Passwordless sign-in via email links and device passkeys.</CardDescription>
+      </CardHeader>
+
+      <CardContent className="space-y-6">
+        <div className="border-outline-default/60 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+          <div className="min-w-0 space-y-1">
+            <div className="text-muted-foreground font-mono text-xs font-medium tracking-wider uppercase">
+              Signed in as
+            </div>
+            <div className="text-foreground text-base font-medium break-words">
+              {displayEmail ?? "Passkey-only account"}
+            </div>
+            <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+              {displayEmail && emailVerified && (
+                <span className="text-feedback-success inline-flex items-center gap-1">
+                  <CheckCircle className="h-3.5 w-3.5" weight="bold" aria-hidden="true" />
+                  Verified email
+                </span>
+              )}
+              {isAdmin && (
+                <span className="border-outline-default bg-surface-inset text-foreground rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase">
+                  Admin
+                </span>
+              )}
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            className="min-h-11 gap-2"
+          >
+            <SignOut className="h-4 w-4" aria-hidden="true" />
+            <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+          </Button>
+        </div>
+
+        <div className="space-y-4">
+          <div className="space-y-1">
+            <h3 className="text-foreground flex items-center gap-2 text-base font-semibold">
+              <Fingerprint className="h-5 w-5" weight="bold" aria-hidden="true" />
+              <span>Device passkeys</span>
+            </h3>
+            <p className="text-muted-foreground text-sm">
+              Add a passkey to sign in with Touch ID, Face ID, or your device lock screen without
+              waiting for an email.
+            </p>
+          </div>
+
+          {notice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="border-feedback-success/40 bg-feedback-success/10 text-feedback-success flex items-start gap-2 rounded-md border px-3.5 py-2.5 text-sm"
+            >
+              <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" weight="bold" aria-hidden="true" />
+              <span>{notice}</span>
+            </div>
+          )}
+
+          {error && (
+            <div
+              role="alert"
+              className="border-feedback-error/40 bg-feedback-error/10 text-feedback-error flex items-start gap-2 rounded-md border px-3.5 py-2.5 text-sm"
+            >
+              <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="bold" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {loadingList ? (
+            <p className="text-muted-foreground text-sm">Loading saved passkeys…</p>
+          ) : passkeys.length > 0 ? (
+            <ul className="divide-outline-default/50 border-outline-default/60 divide-y rounded-md border">
+              {passkeys.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Key className="text-muted-foreground h-4 w-4 shrink-0" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="text-foreground truncate text-sm font-medium">
+                        {item.name || "Device passkey"}
+                      </p>
+                      <p className="text-muted-foreground text-xs">
+                        {formatCreatedDate(item.createdAt)}
+                        {item.backedUp ? " · Synced" : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={deletingId === item.id}
+                    onClick={() => handleDeletePasskey(item.id)}
+                    aria-label={`Remove passkey ${item.name || "Device passkey"}`}
+                    className="text-muted-foreground hover:text-feedback-error min-h-11 gap-1.5"
+                  >
+                    <Trash className="h-4 w-4" aria-hidden="true" />
+                    <span>{deletingId === item.id ? "Removing…" : "Remove"}</span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="border-outline-default/60 bg-surface-inset text-muted-foreground rounded-md border px-4 py-3 text-sm">
+              No passkeys added yet.
+            </p>
+          )}
+        </div>
+      </CardContent>
+
+      <CardFooter>
+        {passkeySupported ? (
+          <form
+            onSubmit={handleAddPasskey}
+            className="flex w-full flex-col gap-3 sm:flex-row sm:items-center"
+          >
+            <label htmlFor="passkey-name" className="sr-only">
+              Passkey label
+            </label>
+            <input
+              id="passkey-name"
+              type="text"
+              maxLength={48}
+              value={deviceName}
+              onChange={(event) => setDeviceName(event.target.value)}
+              placeholder="Label (optional, e.g. MacBook or iPhone)"
+              disabled={adding}
+              className="border-outline-default bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-ring min-h-11 flex-1 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+            />
+            <Button type="submit" disabled={adding} className="min-h-11 shrink-0 gap-2">
+              <Fingerprint className="h-4 w-4" weight="bold" aria-hidden="true" />
+              <span>{adding ? "Adding passkey…" : "Add passkey for this device"}</span>
+            </Button>
+          </form>
+        ) : (
+          <p className="text-muted-foreground text-xs">
+            This browser doesn’t support device passkeys. Email sign-in links remain available.
+          </p>
+        )}
+      </CardFooter>
+    </Card>
+  );
+}

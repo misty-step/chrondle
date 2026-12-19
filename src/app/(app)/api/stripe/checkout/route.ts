@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
-import { currentUser } from "@clerk/nextjs/server";
+import { getServerSession } from "@/lib/auth/server";
 import { requireConvexClient, api } from "@/lib/convexServer";
 import { authenticateConvexClient } from "@/lib/convexAuth";
 import { getStripe, getPriceId, PricePlan, getAppOrigin } from "@/lib/stripe";
@@ -10,17 +10,16 @@ import { logger } from "@/lib/logger";
  * POST /api/stripe/checkout
  *
  * Creates a Stripe Checkout Session for subscription purchase.
- * Requires authenticated user. Returns checkout URL for redirect.
+ * Requires authenticated Better Auth session. Returns checkout URL for redirect.
  */
 export async function POST(req: NextRequest) {
   try {
-    // Validate user is authenticated
-    const user = await currentUser();
-    if (!user) {
+    const authSession = await getServerSession(req.headers);
+    if (!authSession) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    const { user } = authSession;
 
-    // Parse request body
     const body = await req.json();
     const plan = body.plan as PricePlan;
 
@@ -31,41 +30,40 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // getPriceId throws if env var not configured
     const priceId = getPriceId(plan);
-
-    // Get user's primary email
-    const email = user.emailAddresses.find(
-      (e) => e.id === user.primaryEmailAddressId,
-    )?.emailAddress;
-
-    // Build success/cancel URLs
     const origin = getAppOrigin(req);
     const successUrl = `${origin}/archive?checkout=success`;
     const cancelUrl = `${origin}/pricing`;
 
-    // Check if user has remaining trial time (business model: honor trial on upgrade)
+    // Check existing Convex account (ensuring continuity-bridged customer & trial preservation)
     let trialEnd: number | undefined;
+    let existingStripeCustomerId: string | undefined;
     try {
       const convex = requireConvexClient();
-      await authenticateConvexClient(convex);
-      const dbUser = await convex.query(api.users.getCurrentUser, {});
+      await authenticateConvexClient(convex, req.headers);
+      let dbUser = await convex.query(api.users.getCurrentUser, {});
+      if (!dbUser) {
+        dbUser = await convex.mutation(api.users.getOrCreateCurrentUser, {});
+      }
+      if (dbUser?.stripeCustomerId) {
+        existingStripeCustomerId = dbUser.stripeCustomerId;
+      }
       if (dbUser?.trialEndsAt && dbUser.trialEndsAt > Date.now()) {
-        // Convert ms to seconds for Stripe (Stripe uses Unix timestamps in seconds)
         trialEnd = Math.floor(dbUser.trialEndsAt / 1000);
         logger.info(
           `[checkout] User ${user.id} has trial ending at ${new Date(dbUser.trialEndsAt).toISOString()}`,
         );
       }
     } catch (err) {
-      // Non-fatal: proceed without trial if we can't check
-      logger.warn("[checkout] Failed to check trial status, proceeding without trial:", err);
+      logger.warn(
+        "[checkout] Failed to inspect user record, proceeding with session identity:",
+        err,
+      );
     }
 
-    // Build subscription_data with optional trial_end
     const subscriptionData: Stripe.Checkout.SessionCreateParams["subscription_data"] = {
       metadata: {
-        clerkId: user.id,
+        authSubject: user.id,
         plan,
       },
     };
@@ -73,8 +71,7 @@ export async function POST(req: NextRequest) {
       subscriptionData.trial_end = trialEnd;
     }
 
-    // Create Checkout Session
-    const session = await getStripe().checkout.sessions.create({
+    const sessionParams: Stripe.Checkout.SessionCreateParams = {
       mode: "subscription",
       payment_method_types: ["card"],
       line_items: [
@@ -83,18 +80,21 @@ export async function POST(req: NextRequest) {
           quantity: 1,
         },
       ],
-      // Link session to user via clerkId for webhook processing
+      // Link session to Better Auth subject for webhook processing
       client_reference_id: user.id,
-      // Pre-fill email for new customers
-      customer_email: email,
-      // Redirect URLs
       success_url: successUrl,
       cancel_url: cancelUrl,
-      // Allow promotion codes if we add them later
       allow_promotion_codes: false,
-      // Subscription metadata
       subscription_data: subscriptionData,
-    });
+    };
+
+    if (existingStripeCustomerId) {
+      sessionParams.customer = existingStripeCustomerId;
+    } else if (user.displayEmail) {
+      sessionParams.customer_email = user.displayEmail;
+    }
+
+    const session = await getStripe().checkout.sessions.create(sessionParams);
 
     logger.info(
       `[checkout] Created session for user ${user.id}, plan: ${plan}${trialEnd ? `, trial_end: ${trialEnd}` : ""}`,

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
+import { useAppAuth } from "@/lib/auth/client";
 import { AppHeader } from "@/components/AppHeader";
 import { Footer } from "@/components/Footer";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/kit/Card";
@@ -14,7 +14,7 @@ type Plan = "monthly" | "annual";
 
 export default function PricingPage() {
   const router = useRouter();
-  const { isSignedIn } = useAuth();
+  const { isSignedIn } = useAppAuth();
   const [loading, setLoading] = useState<Plan | null>(null);
 
   const handleSubscribe = async (plan: Plan) => {

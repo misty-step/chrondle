@@ -7,7 +7,24 @@ const mock = vi.hoisted(() => ({
   files: new Map<string, string>(),
   query: vi.fn(),
 }));
-vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: mock.user }) }));
+vi.mock("@/lib/auth/server", () => ({
+  getServerSession: async () =>
+    mock.user
+      ? {
+          user: {
+            id: mock.user,
+            email: `${mock.user}@example.com`,
+            displayEmail: `${mock.user}@example.com`,
+            emailVerified: true,
+            name: "",
+            role: "user",
+            isAdmin: false,
+            createdAt: new Date(0),
+          },
+          session: { id: "sess", userId: mock.user, expiresAt: new Date(Date.now() + 60_000) },
+        }
+      : null,
+}));
 vi.mock("@/lib/convexAuth", () => ({ authenticateConvexClient: async () => {} }));
 vi.mock("@/lib/convexServer", () => ({
   requireConvexClient: () => ({ query: mock.query }),
@@ -67,6 +84,32 @@ it("returns the saved collection only to the signed-in owner on another device",
   expect(await (await post(blank(), "two")).json()).toEqual(blank());
   expect([...mock.files.keys()]).toEqual(["v1/one"]);
 });
+it("preserves legacy R2 keepsakes at v1/<legacyId> via read-fallback without deleting legacy object", async () => {
+  const legacyBook = {
+    editions: [
+      {
+        mode: "Classic",
+        number: 42,
+        archive: false,
+        stories: [{ year: 1969, text: "Apollo 11 lands on the Moon" }],
+      },
+    ],
+    marks: { deadbeef00112233: { at: 99, on: true } },
+  };
+  mock.files.set("v1/user_legacy_clerk_42", JSON.stringify(legacyBook));
+  mock.user = "ba_migrated_42";
+  mock.query.mockResolvedValueOnce({
+    _id: "convex_user_42",
+    clerkId: "user_legacy_clerk_42",
+    authSubject: "ba_migrated_42",
+  });
+
+  const res = await post(blank(), "ba_migrated_42");
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual(legacyBook);
+  expect(mock.files.has("v1/user_legacy_clerk_42")).toBe(true);
+  expect(JSON.parse(mock.files.get("v1/ba_migrated_42")!)).toEqual(legacyBook);
+});
 it("restores completed stories only and never infers a score from old play records", async () => {
   const p = {
     _id: "seen",
@@ -76,7 +119,7 @@ it("restores completed stories only and never infers a score from old play recor
     events: ["Discovered"],
   };
   mock.query
-    .mockResolvedValueOnce({ _id: "authenticated-player" })
+    .mockResolvedValueOnce({ _id: "authenticated-player", clerkId: "one" })
     .mockResolvedValueOnce([{ puzzleId: "seen" }])
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce({

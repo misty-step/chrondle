@@ -1,28 +1,8 @@
 #!/usr/bin/env node
 
-import { resolveCname as resolveCnameCallback } from "node:dns";
-import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 
-const DEFAULT_APP_ORIGIN = "https://chrondle.app";
-const DEFAULT_CLERK_HOST = "clerk.chrondle.app";
-// Clerk's production domain requires every one of these DNS-only CNAMEs
-// (Clerk Backend API GET /v1/domains, field dns_targets). The 2026-10-13
-// Cloudflare cutover kept only the first and broke Clerk email until 2026-10-20.
-const EXPECTED_CLERK_CNAMES = [
-  ["clerk.chrondle.app", "frontend-api.clerk.services"],
-  ["accounts.chrondle.app", "accounts.clerk.services"],
-  ["clkmail.chrondle.app", "mail.h8zn0um1i4rl.clerk.services"],
-  ["clk._domainkey.chrondle.app", "dkim1.h8zn0um1i4rl.clerk.services"],
-  ["clk2._domainkey.chrondle.app", "dkim2.h8zn0um1i4rl.clerk.services"],
-];
-const MISSING_RECORD_CODES = new Set(["ENOTFOUND", "ENODATA"]);
-
-const systemResolveCname = promisify(resolveCnameCallback);
-
-function normalizedHost(value) {
-  return value.toLowerCase().replace(/\.$/, "");
-}
+const DEFAULT_APP_ORIGIN = "https://www.chrondle.app";
 
 async function capture(name, check) {
   try {
@@ -32,22 +12,12 @@ async function capture(name, check) {
   }
 }
 
-async function resolveCnameRecords(resolveCname, host) {
-  try {
-    return { records: (await resolveCname(host)).map(normalizedHost) };
-  } catch (error) {
-    if (MISSING_RECORD_CODES.has(error?.code)) return { records: [], missingCode: error.code };
-    throw error;
-  }
-}
-
 async function fetchStatus(fetchImpl, url, init) {
-  const response = await fetchImpl(url, {
+  return fetchImpl(url, {
     redirect: "follow",
     signal: AbortSignal.timeout(15_000),
     ...init,
   });
-  return response;
 }
 
 async function defaultQueryConvexCorpus() {
@@ -68,35 +38,21 @@ async function defaultQueryConvexCorpus() {
 
 export async function verifyHostingParity({
   appOrigin = DEFAULT_APP_ORIGIN,
-  clerkHost = DEFAULT_CLERK_HOST,
   fetchImpl = fetch,
-  resolveCname = systemResolveCname,
   queryConvexCorpus = defaultQueryConvexCorpus,
 } = {}) {
   const checks = [];
 
-  for (const [host, target] of EXPECTED_CLERK_CNAMES) {
-    checks.push(
-      await capture(`clerk-cname:${host}`, async () => {
-        const { records, missingCode } = await resolveCnameRecords(resolveCname, host);
-        const ok = records.includes(target);
-        const got = records.length
-          ? records.join(", ")
-          : `no CNAME${missingCode ? ` (${missingCode})` : ""}`;
-        return {
-          ok,
-          detail: ok
-            ? `${host} resolved to ${target}`
-            : `${host}: expected CNAME ${target}; got ${got}`,
-        };
-      }),
-    );
-  }
-
   checks.push(
-    await capture("clerk-client", async () => {
-      const response = await fetchStatus(fetchImpl, `https://${clerkHost}/v1/client`);
-      return { ok: response.status === 200, detail: `HTTP ${response.status}` };
+    await capture("auth-jwks", async () => {
+      const response = await fetchStatus(fetchImpl, `${appOrigin}/api/auth/jwks`);
+      const body = await response.json().catch(() => null);
+      const keys = Array.isArray(body?.keys) ? body.keys : [];
+      const hasEs256 = keys.some((key) => key?.alg === "ES256" && key?.kty === "EC");
+      return {
+        ok: response.status === 200 && hasEs256,
+        detail: `HTTP ${response.status}; keys=${keys.length}; es256=${hasEs256}`,
+      };
     }),
   );
 
@@ -127,10 +83,10 @@ export async function verifyHostingParity({
     await capture("sign-in-route", async () => {
       const response = await fetchStatus(fetchImpl, `${appOrigin}/sign-in`);
       const body = await response.text();
-      const referencesClerkDomain = body.includes(clerkHost);
+      const hasPasswordlessUi = body.includes("Email me a sign-in link") && body.includes("passkey");
       return {
-        ok: response.status === 200 && referencesClerkDomain,
-        detail: `HTTP ${response.status}; custom-domain-reference=${referencesClerkDomain}`,
+        ok: response.status === 200 && hasPasswordlessUi,
+        detail: `HTTP ${response.status}; passwordless-ui=${hasPasswordlessUi}`,
       };
     }),
   );
@@ -158,7 +114,6 @@ export async function verifyHostingParity({
   return {
     ok: checks.every(({ ok }) => ok),
     appOrigin,
-    clerkHost,
     observedAtUtc: observedAt.toISOString(),
     observedAtLocal: observedAt.toLocaleString("en-US", { timeZoneName: "short" }),
     checks,

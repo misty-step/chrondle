@@ -60,7 +60,7 @@ describe("/api/webhooks/stripe", () => {
       "checkout.session.completed",
       { client_reference_id: "user_test", customer: "cus_test", subscription: null },
       {
-        clerkId: "user_test",
+        authSubject: "user_test",
         stripeCustomerId: "cus_test",
         subscriptionStatus: null,
         subscriptionPlan: null,

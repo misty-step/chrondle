@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@clerk/nextjs/server", () => ({
-  currentUser: vi.fn(),
+vi.mock("@/lib/auth/server", () => ({
+  getServerSession: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -23,7 +23,7 @@ vi.mock("@/app/(app)/admin/dashboard/components/AdminTabs", () => ({
 import { dynamic } from "@/app/(app)/admin/dashboard/page";
 
 describe("AdminDashboardPage module", () => {
-  it("forces dynamic rendering to avoid build-time Clerk evaluation", () => {
+  it("forces dynamic rendering for request-time session verification", () => {
     expect(dynamic).toBe("force-dynamic");
   });
 });

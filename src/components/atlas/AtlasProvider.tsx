@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useAuth } from "@clerk/nextjs";
+import { useAppAuth } from "@/lib/auth/client";
 import { blank, mergeBooks, type Book } from "@/lib/atlas";
 import type { ConvexReactClient } from "convex/react";
 import { persist, sync, needsGuestImport } from "@/lib/atlasStore";
@@ -37,7 +37,7 @@ export function AtlasProvider({
   children: ReactNode;
   client: ConvexReactClient;
 }) {
-  const { userId, isLoaded } = useAuth();
+  const { userId, isLoaded } = useAppAuth();
   const owner = isLoaded ? (userId ?? "guest") : null;
   const [snapshot, setSnapshot] = useState<{ owner: string; book: Book; notice: string }>();
   const book = snapshot?.owner === owner ? snapshot.book : undefined;

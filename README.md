@@ -25,7 +25,7 @@ Play today's puzzle at **[chrondle.app](https://chrondle.app)**.
 - **Optional Sound:** off by default, with a persistent header toggle. Short synthesized cues confirm deliberate actions; completed games do not replay a celebration on reload.
 - **Local-Day Puzzles:** "today" is your local calendar day — the daily puzzle rolls over at YOUR midnight, and every surface (homepage, game pages, archive, countdown, streaks) agrees on which puzzle is today's.
 - **Daily Notifications:** optional reminders to play each day's puzzle, with a customizable time. See [Notifications](docs/guides/notifications.md) for setup and troubleshooting.
-- **Accounts:** play anonymously with local-storage progress, or sign in (email magic link or Google) for cross-device sync and permanent history.
+- **Accounts:** play anonymously with local-storage progress, or sign in passwordlessly (one-tap email link or device passkey) for cross-device sync and permanent history.
 
 ### Free / Paid Boundary
 
@@ -99,11 +99,11 @@ Chrondle supports both anonymous and authenticated gameplay:
 
 ### Authenticated Play
 
-- **Sign in with email:** use magic links for passwordless authentication
-- **Google sign-in:** quick authentication with your Google account
-- **Cross-device sync:** your progress syncs across all your devices
+- **Sign in with email:** one-tap magic links for passwordless authentication via Cloudflare Email Sending
+- **Device passkeys:** sign in or register with Touch ID, Face ID, or your device passkey (WebAuthn)
+- **Cross-device sync:** your progress, Atlas keepsakes, and subscription sync across all your devices
 - **Permanent history:** all your past games are saved permanently
-- **Automatic migration:** when you create an account, your anonymous progress automatically transfers
+- **Automatic migration:** when you sign in, your anonymous progress automatically transfers and returning accounts stay intact by verified email
 
 ### Mobile Authentication
 
@@ -162,7 +162,6 @@ version in `.bun-version` and Node 24. Then run the native entry in a fresh Boat
 ```bash
 bun run check --mode fast
 NEXT_PUBLIC_CONVEX_URL=https://handsome-raccoon-955.convex.cloud \
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_aGVhbHRoeS1kb2UtMjMuY2xlcmsuYWNjb3VudHMuZGV2JA \
 bun run check --mode full
 ```
 
@@ -199,9 +198,8 @@ The repo-local wrapper lives at [`scripts/dagger-local.sh`](./scripts/dagger-loc
 
 Before deploying Chrondle, you'll need accounts for:
 
-- **[Cloudflare](https://www.cloudflare.com/)** - For the Next.js Worker and authoritative DNS
-- **[Convex](https://convex.dev)** - For the backend database and real-time sync
-- **[Clerk](https://clerk.com)** - For authentication (optional but recommended)
+- **[Cloudflare](https://www.cloudflare.com/)** - For the OpenNext Worker, D1 (`chrondle-auth`), R2 (`chrondle-atlas`), Email Sending, and authoritative DNS
+- **[Convex](https://convex.dev)** or **Cloudflare Durable Objects (`chrondle-backend`)** - For real-time game state sync
 
 ### Environment Setup
 
@@ -209,18 +207,17 @@ Chrondle requires several environment variables for production deployment. Copy 
 
 #### Required Variables
 
-**Convex Configuration:**
+**Backend Configuration:**
 
-- `NEXT_PUBLIC_CONVEX_URL` - Your Convex deployment URL (e.g., `https://your-project.convex.cloud`)
-- `CONVEX_DEPLOY_KEY` - Generate from Convex Dashboard → Settings → Deploy Keys
+- `NEXT_PUBLIC_CONVEX_URL` - Your backend URL (e.g., `https://chrondle-backend.mistystep.io`)
 
-**Clerk Authentication:**
+**Better Auth (Passwordless Email Links & Passkeys):**
 
-- `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` - From Clerk Dashboard → API Keys
-- `CLERK_SECRET_KEY` - From Clerk Dashboard → API Keys (keep secure!)
+- `BETTER_AUTH_SECRET` - 32+ character signing secret stored as a Cloudflare Worker secret
+- `AUTH_DB` - Cloudflare D1 database binding (`chrondle-auth`)
+- `EMAIL` / `EMAIL_FROM` - Cloudflare Email Sending binding (`chrondle@forms.mistystep.io`)
 
-Accounts are provisioned from verified Clerk identities on authenticated requests.
-No Clerk webhook or sync secret is required; see [authentication](docs/AUTHENTICATION.md).
+Accounts are provisioned and continuity-bridged from verified Better Auth ES256 JWTs on authenticated requests; see [authentication](docs/AUTHENTICATION.md).
 
 #### Optional Variables
 

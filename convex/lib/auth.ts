@@ -5,9 +5,10 @@ import { ConvexError } from "convex/values";
 export type AuthIdentity = {
   subject?: string;
   email?: string;
-  // Clerk JWT uses snake_case for metadata fields
+  emailVerified?: boolean;
+  role?: string | string[];
+  // Legacy Clerk JWT metadata fields (kept for transition compatibility)
   public_metadata?: Record<string, unknown>;
-  // Legacy/alternative paths (kept for compatibility)
   publicMetadata?: Record<string, unknown>;
   metadata?: Record<string, unknown>;
   [key: string]: unknown;
@@ -19,11 +20,27 @@ export type AuthCtx = {
   };
 };
 
+function hasAdminRoleValue(value: unknown): boolean {
+  if (typeof value === "string") {
+    return value
+      .split(",")
+      .map((part) => part.trim().toLowerCase())
+      .includes("admin");
+  }
+  if (Array.isArray(value)) {
+    return value.some(
+      (entry) => typeof entry === "string" && entry.trim().toLowerCase() === "admin",
+    );
+  }
+  return false;
+}
+
 /**
  * Server-side admin check.
  *
- * - Derives role from the authenticated identity's public metadata (Clerk).
- * - Rejects when unauthenticated or role !== "admin".
+ * - Derives role strictly from the verified JWT identity (`role` claim from
+ *   Better Auth `admin()` plugin, plus legacy metadata shapes during transition).
+ * - Rejects when unauthenticated or lacking the `admin` role.
  * - Never trusts client-provided flags or user IDs.
  */
 export async function requireAdmin(ctx: AuthCtx) {
@@ -33,17 +50,17 @@ export async function requireAdmin(ctx: AuthCtx) {
     throw new ConvexError("Unauthorized");
   }
 
-  // Convex custom JWT providers flatten nested claims to dotted field names.
-  // Retain the nested Clerk/legacy shapes used by the other supported runtimes.
-  const role =
-    identity["public_metadata.role"] ??
-    identity["publicMetadata.role"] ??
-    identity["metadata.role"] ??
-    (identity.public_metadata?.role as string | undefined) ??
-    (identity.publicMetadata?.role as string | undefined) ??
-    (identity.metadata?.role as string | undefined);
+  const candidateRoles: unknown[] = [
+    identity.role,
+    identity["public_metadata.role"],
+    identity["publicMetadata.role"],
+    identity["metadata.role"],
+    identity.public_metadata?.role,
+    identity.publicMetadata?.role,
+    identity.metadata?.role,
+  ];
 
-  if (role !== "admin") {
+  if (!candidateRoles.some(hasAdminRoleValue)) {
     throw new ConvexError("Forbidden: admin only");
   }
 

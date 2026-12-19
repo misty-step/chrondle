@@ -10,6 +10,18 @@
   "send_metrics": false,
   "observability": { "enabled": true },
   "services": [{ "binding": "TABLE", "service": "chrondle-table" }],
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "chrondle-auth",
+      "database_id": "300c23e6-cd3b-4c29-aaa4-fad259fb54ea",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "send_email": [{ "name": "EMAIL", "remote": true }],
+  "vars": {
+    "EMAIL_FROM": "chrondle@forms.mistystep.io",
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS",
@@ -22,9 +34,19 @@
       "preview_urls": false,
       "routes": [{ "pattern": "chrondle-preview.mistystep.io", "custom_domain": true }],
       "services": [{ "binding": "TABLE", "service": "chrondle-table-preview" }],
+      "d1_databases": [
+        {
+          "binding": "AUTH_DB",
+          "database_name": "chrondle-auth",
+          "database_id": "300c23e6-cd3b-4c29-aaa4-fad259fb54ea",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "send_email": [{ "name": "EMAIL", "remote": true }],
       "vars": {
         "NEXT_PUBLIC_CONVEX_URL": "https://chrondle-backend-preview.mistystep.io",
-        "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY": "pk_test_aGVhbHRoeS1kb2UtMjMuY2xlcmsuYWNjb3VudHMuZGV2JA",
+        "EMAIL_FROM": "chrondle@forms.mistystep.io",
+        "BETTER_AUTH_JWT_ISSUER": "https://chrondle-preview.mistystep.io",
       },
     },
     // Staging: workers.dev URL only. No routes, no custom domain.
@@ -32,17 +54,24 @@
     "staging": {
       "name": "chrondle-staging",
       "workers_dev": true,
-      // Backends intentionally match the live Caddy origin (prod Convex
-      // deployment + prod-scoped Clerk keys): staging proves the
-      // new web runtime against the real contracts.
       "services": [{ "binding": "TABLE", "service": "chrondle-table-staging" }],
+      "d1_databases": [
+        {
+          "binding": "AUTH_DB",
+          "database_name": "chrondle-auth",
+          "database_id": "300c23e6-cd3b-4c29-aaa4-fad259fb54ea",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "send_email": [{ "name": "EMAIL", "remote": true }],
       "vars": {
         "NEXT_PUBLIC_CONVEX_URL": "https://fleet-goldfish-183.convex.cloud",
         "NEXT_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
+        "EMAIL_FROM": "chrondle@forms.mistystep.io",
+        "BETTER_AUTH_JWT_ISSUER": "https://www.chrondle.app",
       },
     },
-    // Production domains share one source-bound Worker. Registrar delegation
-    // for chrondle.app is a separate, reversible cutover; see deployment-guide.
+    // Production domains share one source-bound Worker.
     "production": {
       "name": "chrondle",
       "workers_dev": false,
@@ -53,8 +82,19 @@
       ],
       "services": [{ "binding": "TABLE", "service": "chrondle-table" }],
       "r2_buckets": [{ "binding": "ATLAS", "bucket_name": "chrondle-atlas" }],
+      "d1_databases": [
+        {
+          "binding": "AUTH_DB",
+          "database_name": "chrondle-auth",
+          "database_id": "300c23e6-cd3b-4c29-aaa4-fad259fb54ea",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "send_email": [{ "name": "EMAIL", "remote": true }],
       "vars": {
         "NEXT_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
+        "EMAIL_FROM": "chrondle@forms.mistystep.io",
+        "BETTER_AUTH_JWT_ISSUER": "https://www.chrondle.app",
       },
     },
   },

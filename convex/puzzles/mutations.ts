@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, internalMutation } from "../_generated/server";
+import { getAuthenticatedUser } from "../users/helpers";
 import { Id } from "../_generated/dataModel";
 import { updatePuzzleStats } from "../lib/puzzleHelpers";
 import { updateUserStreak } from "../lib/streakHelpers";
@@ -94,10 +95,7 @@ export const submitGuess = mutation({
       throw new Error("Authentication required");
     }
 
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_clerk", (q) => q.eq("clerkId", identity.subject))
-      .first();
+    const user = await getAuthenticatedUser(ctx);
     if (!user) {
       throw new Error("User not found");
     }
@@ -205,10 +203,7 @@ export const submitRange = mutation({
       throw new Error("Authentication required");
     }
 
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_clerk", (q) => q.eq("clerkId", identity.subject))
-      .first();
+    const user = await getAuthenticatedUser(ctx);
     if (!user) {
       throw new Error("User not found");
     }

@@ -254,7 +254,8 @@ export default defineSchema({
 
   // User accounts
   users: defineTable({
-    clerkId: v.string(),
+    clerkId: v.string(), // Legacy external ID (preserved for R2 Atlas v1/<legacyId> fallback and snapshots)
+    authSubject: v.optional(v.string()), // Current Better Auth user ID once created or bridged
     email: v.string(),
     username: v.optional(v.string()), // For future leaderboards
     currentStreak: v.number(),
@@ -283,6 +284,8 @@ export default defineSchema({
     lastStripeEventTimestamp: v.optional(v.number()), // Unix timestamp (seconds) of that event
   })
     .index("by_clerk", ["clerkId"])
+    .index("by_auth_subject", ["authSubject"])
+    .index("by_email", ["email"])
     .index("by_stripe", ["stripeCustomerId"]),
 
   // Event generation logs (for autonomous event pipeline monitoring)
