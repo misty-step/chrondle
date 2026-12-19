@@ -189,7 +189,7 @@ export function useConvexBetterAuth() {
  * Strips internal Zod/schema path prefixes (e.g. `[body.email] ...`) so raw
  * validation internals never reach players.
  */
-function unwrapAuthError(
+export function unwrapAuthError(
   error: { message?: string; code?: string; status?: number } | null | undefined,
   fallback: string,
 ): string {
@@ -201,6 +201,13 @@ function unwrapAuthError(
     return "Sign-in by email is temporarily unavailable. Try again shortly or use a passkey.";
   }
   const raw = error.message?.trim() ?? "";
+  if (
+    error.code === "AUTH_CANCELLED" ||
+    /^auth cancelled$/i.test(raw) ||
+    /notallowederror/i.test(raw)
+  ) {
+    return fallback;
+  }
   if (!raw) return fallback;
   if (/invalid email/i.test(raw) || error.code === "INVALID_EMAIL") {
     return "Enter a valid email address, like you@example.com.";
@@ -235,7 +242,7 @@ export async function signInWithPasskey() {
     throw new Error(
       unwrapAuthError(
         result.error,
-        "That passkey didn’t sign you in. Try again, or use an email sign-in link.",
+        "No Chrondle passkey was used on this device. Try again, or use an email sign-in link above.",
       ),
     );
   }
