@@ -93,7 +93,7 @@ export function AuthButtons({ className }: AuthButtonsProps) {
           <div
             role="menu"
             aria-label="Account options"
-            className="border-outline-default bg-surface-elevated shadow-elevation-2 absolute top-full right-0 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-lg border p-1.5"
+            className="border-outline-default bg-surface-elevated shadow-elevation-2 absolute top-full right-0 z-50 mt-2 w-56 max-w-[calc(100vw-2rem)] rounded-xl border p-1.5"
           >
             <div className="border-outline-default border-b px-3 py-2.5">
               <p className="text-foreground truncate text-sm font-medium" title={label}>

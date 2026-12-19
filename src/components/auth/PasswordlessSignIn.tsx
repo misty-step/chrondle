@@ -125,176 +125,195 @@ export function PasswordlessSignIn({
     }
   }
 
-  const heading = mode === "sign-up" ? "Save your progress" : "Sign in";
+  const headingLead = mode === "sign-up" ? "Save " : "Sign in to ";
+  const headingAccent = mode === "sign-up" ? "your progress" : "your edition";
 
   return (
-    <section className="mx-auto w-full max-w-md px-4 py-8 sm:py-14" aria-labelledby="auth-heading">
-      <div className="instrument rounded-none sm:rounded-[2px]">
-        <h1
-          id="auth-heading"
-          className="font-display text-foreground text-4xl leading-tight tracking-tight sm:text-5xl"
-        >
-          {heading}
-        </h1>
-        <p className="text-muted-foreground mt-3 text-sm leading-relaxed sm:text-base">
-          Keep your streak, archive history, Atlas keepsakes, and subscription in sync across
-          devices — no password needed.
-        </p>
-
-        {error && (
-          <div
-            role="alert"
-            className="border-feedback-error/40 bg-feedback-error/10 text-feedback-error mt-5 flex items-start gap-2.5 rounded-md border px-3.5 py-3 text-sm leading-snug"
+    <section
+      className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-16"
+      aria-labelledby="auth-heading"
+    >
+      <div className="grid items-start gap-8 md:grid-cols-[1.05fr_1fr] md:gap-12">
+        <div className="space-y-5 md:pt-2">
+          <h1
+            id="auth-heading"
+            className="font-display text-foreground text-4xl leading-[0.98] tracking-tight sm:text-5xl md:text-6xl"
           >
-            <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="bold" aria-hidden="true" />
-            <span>{error}</span>
+            {headingLead}
+            <em className="text-[var(--mb-accent-text)] italic">{headingAccent}</em>
+          </h1>
+
+          <p className="text-muted-foreground max-w-md text-base leading-relaxed">
+            Keep your daily streak, solved archive, Atlas keepsakes, and supporter plan in sync
+            across phone and desktop — without a password to remember.
+          </p>
+
+          <div className="border-outline-default border-t pt-4">
+            <p className="text-muted-foreground max-w-md text-sm leading-relaxed">
+              <strong className="text-foreground font-medium">Returning player?</strong> Enter the
+              same email address you used before and your history, keepsakes, and subscription stay
+              right where you left them.
+            </p>
           </div>
-        )}
 
-        {sentTo ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="border-outline-default bg-surface-inset mt-6 rounded-md border p-5"
-          >
-            <div className="flex items-start gap-3">
-              <CheckCircle
-                className="text-feedback-success mt-0.5 h-5 w-5 shrink-0"
-                weight="bold"
-                aria-hidden="true"
-              />
-              <div className="min-w-0 space-y-1.5">
-                <h2 className="text-foreground text-base font-semibold">Check your inbox</h2>
-                <p className="text-muted-foreground text-sm leading-relaxed break-words">
-                  We sent a one-tap sign-in link to{" "}
-                  <strong className="text-foreground font-medium">{sentTo}</strong>. It works once
-                  and expires in ten minutes.
-                </p>
+          <p className="text-muted-foreground flex items-center gap-1 text-sm">
+            <span>Prefer to play first?</span>
+            <Link
+              href="/classic"
+              className="text-foreground inline-flex min-h-11 items-center px-1.5 font-medium underline underline-offset-4 hover:text-[var(--mb-accent-text)]"
+            >
+              Continue as a guest
+            </Link>
+          </p>
+        </div>
+
+        <div className="border-outline-default bg-surface-elevated rounded-xl border p-6 shadow-sm sm:p-7">
+          {error && (
+            <div
+              role="alert"
+              className="border-feedback-error/40 bg-feedback-error/10 text-feedback-error mb-5 flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-sm leading-snug"
+            >
+              <WarningCircle className="mt-0.5 h-4 w-4 shrink-0" weight="bold" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {sentTo ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="border-outline-default bg-surface-inset rounded-lg border p-5"
+            >
+              <div className="flex items-start gap-3">
+                <CheckCircle
+                  className="text-feedback-success mt-0.5 h-5 w-5 shrink-0"
+                  weight="bold"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 space-y-1.5">
+                  <h2 className="text-foreground text-base font-semibold">Check your inbox</h2>
+                  <p className="text-muted-foreground text-sm leading-relaxed break-words">
+                    We sent a one-tap sign-in link to{" "}
+                    <strong className="text-foreground font-medium">{sentTo}</strong>. It works once
+                    and expires in ten minutes.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    setBusy("email");
+                    setError("");
+                    void sendSignInLink(sentTo, targetUrl)
+                      .catch((err) => {
+                        setError(
+                          err instanceof Error
+                            ? err.message
+                            : "Couldn’t resend the sign-in link right now.",
+                        );
+                      })
+                      .finally(() => setBusy(null));
+                  }}
+                  className="border-outline-default bg-background text-foreground hover:bg-surface-elevated inline-flex min-h-11 items-center justify-center rounded-full border px-4 text-sm font-medium transition active:translate-y-px disabled:opacity-50"
+                >
+                  {busy === "email" ? "Sending…" : "Send another link"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    setSentTo(null);
+                    setError("");
+                  }}
+                  className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center px-3 text-sm underline underline-offset-4"
+                >
+                  Use a different email
+                </button>
               </div>
             </div>
+          ) : (
+            <form onSubmit={handleEmailSubmit} className="space-y-4" noValidate>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="auth-email"
+                  className="text-muted-foreground block font-mono text-xs font-medium tracking-wider uppercase"
+                >
+                  Email address
+                </label>
+                <input
+                  id="auth-email"
+                  name="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email webauthn"
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  disabled={busy !== null}
+                  className="border-outline-default bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-ring min-h-12 w-full rounded-lg border px-3.5 py-2.5 text-base shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] focus-visible:ring-2 focus-visible:outline-none"
+                />
+              </div>
 
-            <div className="mt-5 flex flex-wrap gap-2.5">
               <button
-                type="button"
+                type="submit"
                 disabled={busy !== null}
-                onClick={() => {
-                  setBusy("email");
-                  setError("");
-                  void sendSignInLink(sentTo, targetUrl)
-                    .catch((err) => {
-                      setError(
-                        err instanceof Error
-                          ? err.message
-                          : "Couldn’t resend the sign-in link right now.",
-                      );
-                    })
-                    .finally(() => setBusy(null));
-                }}
-                className="press text-foreground inline-flex min-h-11 items-center justify-center px-4 text-sm font-medium disabled:opacity-50"
+                className="bg-foreground text-background focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-medium shadow-xs transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:translate-y-px disabled:opacity-60 sm:text-base"
               >
-                {busy === "email" ? "Sending…" : "Send another link"}
+                <EnvelopeSimple className="h-5 w-5 shrink-0" weight="bold" aria-hidden="true" />
+                <span>
+                  {busy === "email" ? "Sending sign-in link…" : "Email me a sign-in link"}
+                </span>
               </button>
-              <button
-                type="button"
-                disabled={busy !== null}
-                onClick={() => {
-                  setSentTo(null);
-                  setError("");
-                }}
-                className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center px-3 text-sm underline underline-offset-4"
-              >
-                Use a different email
-              </button>
-            </div>
+            </form>
+          )}
+
+          <div className="my-5 flex items-center gap-3" aria-hidden="true">
+            <div className="border-outline-default flex-1 border-t" />
+            <span className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
+              or
+            </span>
+            <div className="border-outline-default flex-1 border-t" />
           </div>
-        ) : (
-          <form onSubmit={handleEmailSubmit} className="mt-6 space-y-4" noValidate>
-            <div className="space-y-1.5">
-              <label
-                htmlFor="auth-email"
-                className="text-muted-foreground block font-mono text-xs font-medium tracking-wider uppercase"
-              >
-                Email address
-              </label>
-              <input
-                id="auth-email"
-                name="email"
-                type="email"
-                inputMode="email"
-                autoComplete="email webauthn"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@example.com"
-                disabled={busy !== null}
-                className="border-outline-default bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-ring min-h-12 w-full rounded-[5px] border px-3.5 py-2.5 text-base focus-visible:ring-2 focus-visible:outline-none"
-              />
-            </div>
 
-            <button
-              type="submit"
-              disabled={busy !== null}
-              className="ink-btn inline-flex items-center justify-center gap-2 font-medium disabled:opacity-60"
-            >
-              <EnvelopeSimple className="h-5 w-5 shrink-0" weight="bold" aria-hidden="true" />
-              <span>{busy === "email" ? "Sending sign-in link…" : "Email me a sign-in link"}</span>
-            </button>
-
-            <p className="text-muted-foreground text-xs leading-relaxed">
-              Returning player? Use the same email address you played with before to keep your
-              streaks, Atlas keepsakes, and subscription intact.
-            </p>
-          </form>
-        )}
-
-        <div className="my-6 flex items-center gap-3" aria-hidden="true">
-          <div className="border-outline-default flex-1 border-t" />
-          <span className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
-            or
-          </span>
-          <div className="border-outline-default flex-1 border-t" />
-        </div>
-
-        <div className="space-y-2.5">
-          <button
-            type="button"
-            disabled={busy !== null || !passkeySupported}
-            onClick={handlePasskeySignIn}
-            className="press text-foreground inline-flex min-h-12 w-full items-center justify-center gap-2.5 text-sm font-medium disabled:opacity-50 sm:text-base"
-          >
-            <Fingerprint className="h-5 w-5 shrink-0" weight="bold" aria-hidden="true" />
-            <span>{busy === "passkey-in" ? "Waiting for passkey…" : "Sign in with a passkey"}</span>
-          </button>
-
-          {passkeySupported ? (
+          <div className="space-y-2.5">
             <button
               type="button"
-              disabled={busy !== null}
-              onClick={handlePasskeyCreate}
-              className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md px-3 text-sm transition-colors disabled:opacity-50"
+              disabled={busy !== null || !passkeySupported}
+              onClick={handlePasskeySignIn}
+              className="border-outline-default bg-background text-foreground hover:bg-surface-inset focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full border px-5 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:translate-y-px disabled:opacity-50 sm:text-base"
             >
-              <Key className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <Fingerprint className="h-5 w-5 shrink-0" weight="bold" aria-hidden="true" />
               <span>
-                {busy === "passkey-new" ? "Creating passkey…" : "Create an account with a passkey"}
+                {busy === "passkey-in" ? "Waiting for passkey…" : "Sign in with a passkey"}
               </span>
             </button>
-          ) : (
-            <p className="text-muted-foreground text-center text-xs">
-              Passkeys aren’t supported in this browser — use an email sign-in link above.
-            </p>
-          )}
+
+            {passkeySupported ? (
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={handlePasskeyCreate}
+                className="text-muted-foreground hover:text-foreground inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-sm transition-colors disabled:opacity-50"
+              >
+                <Key className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {busy === "passkey-new"
+                    ? "Creating passkey…"
+                    : "Create an account with a passkey"}
+                </span>
+              </button>
+            ) : (
+              <p className="text-muted-foreground text-center text-xs">
+                Passkeys aren’t supported in this browser — use an email sign-in link above.
+              </p>
+            )}
+          </div>
         </div>
       </div>
-
-      <p className="text-muted-foreground mt-4 flex items-center justify-center gap-1 text-center text-sm">
-        <span>Want to play first?</span>
-        <Link
-          href="/classic"
-          className="text-foreground hover:text-mode-classic-accent inline-flex min-h-11 items-center px-1.5 font-medium underline underline-offset-4"
-        >
-          Continue as a guest
-        </Link>
-      </p>
     </section>
   );
 }

@@ -156,16 +156,15 @@ export function AccountSecurityCard({
             </div>
           </div>
 
-          <Button
+          <button
             type="button"
-            variant="outline"
             onClick={handleSignOut}
             disabled={signingOut}
-            className="min-h-11 gap-2"
+            className="border-outline-default bg-background text-foreground hover:bg-surface-inset focus-visible:ring-ring inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 text-sm font-medium transition focus-visible:ring-2 focus-visible:outline-none active:translate-y-px disabled:opacity-50"
           >
             <SignOut className="h-4 w-4" aria-hidden="true" />
             <span>{signingOut ? "Signing out…" : "Sign out"}</span>
-          </Button>
+          </button>
         </div>
 
         <div className="space-y-4">
@@ -262,12 +261,16 @@ export function AccountSecurityCard({
               onChange={(event) => setDeviceName(event.target.value)}
               placeholder="Label (optional, e.g. MacBook or iPhone)"
               disabled={adding}
-              className="border-outline-default bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-ring min-h-11 flex-1 rounded-md border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
+              className="border-outline-default bg-background text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-ring min-h-11 flex-1 rounded-lg border px-3.5 text-sm shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] focus-visible:ring-2 focus-visible:outline-none"
             />
-            <Button type="submit" disabled={adding} className="min-h-11 shrink-0 gap-2">
+            <button
+              type="submit"
+              disabled={adding}
+              className="bg-foreground text-background focus-visible:ring-ring focus-visible:ring-offset-background inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium shadow-xs transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:translate-y-px disabled:opacity-50"
+            >
               <Fingerprint className="h-4 w-4" weight="bold" aria-hidden="true" />
               <span>{adding ? "Adding passkey…" : "Add passkey for this device"}</span>
-            </Button>
+            </button>
           </form>
         ) : (
           <p className="text-muted-foreground text-xs">
