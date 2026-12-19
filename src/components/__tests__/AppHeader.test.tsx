@@ -5,8 +5,18 @@ import { AppHeader } from "@/components/AppHeader";
 
 vi.mock("next/link", () => ({
   __esModule: true,
-  default: ({ children, href }: { children: React.ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
+  default: ({
+    children,
+    href,
+    ...rest
+  }: {
+    children: React.ReactNode;
+    href: string;
+    [key: string]: unknown;
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
   ),
 }));
 
@@ -66,5 +76,19 @@ describe("AppHeader", () => {
     const wordmark = screen.getByRole("link", { name: /chrondle/i });
     const href = wordmark.getAttribute("href") ?? "";
     expect(href).toMatch(/^\/\?all=.+/); // e.g. /?all=1 — never bare /?all
+  });
+
+  it("does not highlight Classic on non-game pages when mode is omitted", () => {
+    render(<AppHeader />);
+    expect(screen.getByRole("link", { name: "classic" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "order" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "table" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Atlas" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("highlights Classic only when mode is explicitly classic", () => {
+    render(<AppHeader mode="classic" />);
+    expect(screen.getByRole("link", { name: "classic" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "order" })).not.toHaveAttribute("aria-current");
   });
 });

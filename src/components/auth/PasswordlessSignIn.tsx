@@ -130,11 +130,11 @@ export function PasswordlessSignIn({
 
   return (
     <section
-      className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-16"
+      className="mx-auto w-full max-w-4xl px-4 py-5 sm:px-6 sm:py-12 md:py-16"
       aria-labelledby="auth-heading"
     >
-      <div className="grid items-start gap-8 md:grid-cols-[1.05fr_1fr] md:gap-12">
-        <div className="space-y-5 md:pt-2">
+      <div className="grid items-start gap-5 md:grid-cols-[1.05fr_1fr] md:gap-x-12 md:gap-y-5">
+        <div className="space-y-2.5 md:col-start-1 md:row-start-1 md:space-y-4 md:pt-2">
           <h1
             id="auth-heading"
             className="font-display text-foreground text-4xl leading-[0.98] tracking-tight sm:text-5xl md:text-6xl"
@@ -143,31 +143,12 @@ export function PasswordlessSignIn({
             <em className="text-[var(--mb-accent-text)] italic">{headingAccent}</em>
           </h1>
 
-          <p className="text-muted-foreground max-w-md text-base leading-relaxed">
-            Keep your daily streak, solved archive, Atlas keepsakes, and supporter plan in sync
-            across phone and desktop — without a password to remember.
-          </p>
-
-          <div className="border-outline-default border-t pt-4">
-            <p className="text-muted-foreground max-w-md text-sm leading-relaxed">
-              <strong className="text-foreground font-medium">Returning player?</strong> Enter the
-              same email address you used before and your history, keepsakes, and subscription stay
-              right where you left them.
-            </p>
-          </div>
-
-          <p className="text-muted-foreground flex items-center gap-1 text-sm">
-            <span>Prefer to play first?</span>
-            <Link
-              href="/classic"
-              className="text-foreground inline-flex min-h-11 items-center px-1.5 font-medium underline underline-offset-4 hover:text-[var(--mb-accent-text)]"
-            >
-              Continue as a guest
-            </Link>
+          <p className="text-muted-foreground max-w-md text-sm leading-relaxed sm:text-base">
+            Sync your streak, archive, Atlas keepsakes, and supporter plan — no password needed.
           </p>
         </div>
 
-        <div className="border-outline-default bg-surface-elevated rounded-xl border p-6 shadow-sm sm:p-7">
+        <div className="border-outline-default bg-surface-elevated rounded-xl border p-5 shadow-sm sm:p-7 md:col-start-2 md:row-span-2 md:row-start-1">
           {error && (
             <div
               role="alert"
@@ -312,6 +293,24 @@ export function PasswordlessSignIn({
               </p>
             )}
           </div>
+        </div>
+
+        <div className="border-outline-default space-y-3 border-t pt-4 md:col-start-1 md:row-start-2">
+          <p className="text-muted-foreground max-w-md text-sm leading-relaxed">
+            <strong className="text-foreground font-medium">Returning player?</strong> Enter the
+            same email address you used before and your history, keepsakes, and subscription stay
+            right where you left them.
+          </p>
+
+          <p className="text-muted-foreground flex items-center gap-1 text-sm">
+            <span>Prefer to play first?</span>
+            <Link
+              href="/classic"
+              className="text-foreground inline-flex min-h-11 items-center px-1.5 font-medium underline underline-offset-4 hover:text-[var(--mb-accent-text)]"
+            >
+              Continue as a guest
+            </Link>
+          </p>
         </div>
       </div>
     </section>

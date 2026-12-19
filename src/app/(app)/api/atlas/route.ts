@@ -100,8 +100,10 @@ export async function POST(request: Request) {
   if (!parsed.success) return new Response(null, { status: 400, headers });
 
   const { env } = getCloudflareContext();
-  const bucket = (env as unknown as { ATLAS?: AtlasBucket }).ATLAS;
+  const cfEnv = env as unknown as { ATLAS?: AtlasBucket; ATLAS_KEY_PREFIX?: string };
+  const bucket = cfEnv.ATLAS;
   if (!bucket) return new Response(null, { status: 503, headers });
+  const keyPrefix = cfEnv.ATLAS_KEY_PREFIX?.trim() || "";
 
   // Resolve any legacy pre-migration keepsake owner ID (`v1/<legacyId>`) via Convex.
   let resolvedConvex: { client: ConvexHttpClient; player: CurrentPlayer } | null = null;
@@ -117,7 +119,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const book = await saveBook(bucket, userId, parsed.data, legacyUserId);
+    const book = await saveBook(bucket, userId, parsed.data, legacyUserId, keyPrefix);
     if (new URL(request.url).searchParams.has("history")) {
       try {
         return Response.json(await recover(book, request.headers, resolvedConvex), { headers });

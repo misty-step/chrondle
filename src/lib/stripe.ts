@@ -23,13 +23,22 @@ export function getStripe(): Stripe {
 
 export type PricePlan = "monthly" | "annual";
 
+export function isStripeConfigured(): boolean {
+  return Boolean(process.env.STRIPE_SECRET_KEY?.trim());
+}
+
+export function isStripeCheckoutConfigured(plan: PricePlan): boolean {
+  const envKey = plan === "monthly" ? "STRIPE_PRICE_MONTHLY" : "STRIPE_PRICE_ANNUAL";
+  return isStripeConfigured() && Boolean(process.env[envKey]?.trim());
+}
+
 /**
  * Get validated price ID from environment.
  * Throws if price ID is not configured (fail fast on misconfiguration).
  */
 export function getPriceId(plan: PricePlan): string {
   const envKey = plan === "monthly" ? "STRIPE_PRICE_MONTHLY" : "STRIPE_PRICE_ANNUAL";
-  const priceId = process.env[envKey];
+  const priceId = process.env[envKey]?.trim();
   if (!priceId) {
     throw new Error(`${envKey} is not configured. Add it to your environment variables.`);
   }

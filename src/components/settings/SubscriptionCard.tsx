@@ -83,9 +83,7 @@ export function SubscriptionCard({
   initialEndDate,
 }: SubscriptionCardProps) {
   const subscription = useQuery(anyPublicApi.users.getSubscriptionStatus) as
-    | (SubscriptionSnapshot & { hasArchiveAccess?: boolean })
-    | null
-    | undefined;
+    (SubscriptionSnapshot & { hasArchiveAccess?: boolean }) | null | undefined;
   const [portalLoading, setPortalLoading] = useState(false);
   const [portalError, setPortalError] = useState<string | null>(null);
 
@@ -134,7 +132,7 @@ export function SubscriptionCard({
 
       if (!response.ok || !data?.url) {
         logger.error("[SubscriptionCard] Portal session failed:", response.status, data);
-        setPortalError("Unable to open the customer portal.");
+        setPortalError(data?.error || "Unable to open the customer portal.");
         setPortalLoading(false);
         return;
       }
@@ -177,7 +175,7 @@ export function SubscriptionCard({
                     className={cn(
                       "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
                       statusMeta?.badgeClass ??
-                        "border-outline-default/40 bg-surface-elevated text-muted-foreground",
+                        "border-outline-default bg-surface-elevated text-muted-foreground",
                     )}
                   >
                     {statusMeta?.label ?? "No subscription"}

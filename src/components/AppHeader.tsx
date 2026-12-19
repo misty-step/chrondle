@@ -47,7 +47,7 @@ export function AppHeader({
   isDebugMode,
   puzzleNumber,
   isArchive,
-  mode = "classic",
+  mode,
 }: AppHeaderProps) {
   return (
     <header className="mastbar play-bar">
@@ -95,7 +95,7 @@ export function AppHeader({
           <span>
             <span>
               {isArchive ? "Archive · " : ""}
-              {mode}
+              {mode ?? "classic"}
             </span>{" "}
             {puzzleNumber ? "#" + puzzleNumber : ""}
           </span>

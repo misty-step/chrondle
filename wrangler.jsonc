@@ -34,6 +34,7 @@
       "preview_urls": false,
       "routes": [{ "pattern": "chrondle-preview.mistystep.io", "custom_domain": true }],
       "services": [{ "binding": "TABLE", "service": "chrondle-table" }],
+      "r2_buckets": [{ "binding": "ATLAS", "bucket_name": "chrondle-atlas" }],
       "d1_databases": [
         {
           "binding": "AUTH_DB",
@@ -47,6 +48,7 @@
         "NEXT_PUBLIC_CONVEX_URL": "https://chrondle-backend-preview.mistystep.io",
         "EMAIL_FROM": "chrondle@forms.mistystep.io",
         "BETTER_AUTH_JWT_ISSUER": "https://chrondle-preview.mistystep.io",
+        "ATLAS_KEY_PREFIX": "preview/",
       },
     },
     // Staging: workers.dev URL only. No routes, no custom domain.

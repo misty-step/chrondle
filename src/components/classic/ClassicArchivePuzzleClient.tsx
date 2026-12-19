@@ -94,7 +94,7 @@ export function ClassicArchivePuzzleClient({
         isArchive={true}
         headerContent={
           <>
-            <AppHeader isArchive puzzleNumber={puzzleNumber} />
+            <AppHeader isArchive mode="classic" puzzleNumber={puzzleNumber} />
             <ArchiveNav puzzleNumber={puzzleNumber} last={last} />
           </>
         }

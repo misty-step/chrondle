@@ -3,7 +3,13 @@ import type Stripe from "stripe";
 import { getServerSession } from "@/lib/auth/server";
 import { requireConvexClient, api } from "@/lib/convexServer";
 import { authenticateConvexClient } from "@/lib/convexAuth";
-import { getStripe, getPriceId, PricePlan, getAppOrigin } from "@/lib/stripe";
+import {
+  getStripe,
+  getPriceId,
+  isStripeCheckoutConfigured,
+  PricePlan,
+  getAppOrigin,
+} from "@/lib/stripe";
 import { logger } from "@/lib/logger";
 
 /**
@@ -30,7 +36,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const priceId = getPriceId(plan);
     const origin = getAppOrigin(req);
     const successUrl = `${origin}/archive?checkout=success`;
     const cancelUrl = `${origin}/pricing`;
@@ -60,6 +65,22 @@ export async function POST(req: NextRequest) {
         err,
       );
     }
+
+    if (!isStripeCheckoutConfigured(plan)) {
+      logger.warn(
+        `[checkout] Stripe billing is not configured in this environment (user ${user.id}, plan ${plan})`,
+      );
+      return NextResponse.json(
+        {
+          error:
+            "Subscription checkout isn’t enabled in this preview environment. Your account is signed in and ready for billing on the live site.",
+          code: "stripe_unconfigured",
+        },
+        { status: 503 },
+      );
+    }
+
+    const priceId = getPriceId(plan);
 
     const subscriptionData: Stripe.Checkout.SessionCreateParams["subscription_data"] = {
       metadata: {

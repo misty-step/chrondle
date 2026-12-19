@@ -21,9 +21,11 @@ export async function saveBook(
   user: string,
   changes: Book,
   legacyUser?: string | null,
+  /** Optional key namespace prefix (e.g. "preview/") so non-production environments stay isolated from live v1/ objects. */
+  prefix = "",
 ) {
-  const key = "v1/" + user;
-  const fallbackKey = legacyUser && legacyUser !== user ? "v1/" + legacyUser : null;
+  const key = prefix + "v1/" + user;
+  const fallbackKey = legacyUser && legacyUser !== user ? prefix + "v1/" + legacyUser : null;
 
   let legacyBook: Book | null = null;
   if (fallbackKey) {

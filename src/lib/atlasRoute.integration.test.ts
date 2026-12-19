@@ -5,6 +5,7 @@ import { blank } from "./atlas";
 const mock = vi.hoisted(() => ({
   user: "one" as string | null,
   files: new Map<string, string>(),
+  prefix: undefined as string | undefined,
   query: vi.fn(),
 }));
 vi.mock("@/lib/auth/server", () => ({
@@ -37,6 +38,7 @@ vi.mock("@/lib/convexServer", () => ({
 vi.mock("@opennextjs/cloudflare", () => ({
   getCloudflareContext: () => ({
     env: {
+      ATLAS_KEY_PREFIX: mock.prefix,
       ATLAS: {
         get: async (key: string) =>
           mock.files.has(key)
@@ -50,6 +52,7 @@ vi.mock("@opennextjs/cloudflare", () => ({
 afterEach(() => {
   mock.files.clear();
   mock.user = "one";
+  mock.prefix = undefined;
   mock.query.mockReset();
 });
 const origin = "https://www.chrondle.app";
@@ -109,6 +112,21 @@ it("preserves legacy R2 keepsakes at v1/<legacyId> via read-fallback without del
   expect(await res.json()).toEqual(legacyBook);
   expect(mock.files.has("v1/user_legacy_clerk_42")).toBe(true);
   expect(JSON.parse(mock.files.get("v1/ba_migrated_42")!)).toEqual(legacyBook);
+});
+it("namespaces R2 writes under ATLAS_KEY_PREFIX when set so preview never touches production v1/ keys", async () => {
+  mock.prefix = "preview/";
+  const book = {
+    editions: [
+      { mode: "Classic", number: 3, archive: false, stories: [{ year: 1903, text: "Kitty Hawk" }] },
+    ],
+    marks: {},
+  };
+  const res = await post(book, "preview_user");
+  mock.user = "preview_user";
+  expect(res.status).toBe(401); // owner mismatch before switching mock.user
+  const okRes = await post(book, "preview_user");
+  expect(okRes.status).toBe(200);
+  expect([...mock.files.keys()]).toEqual(["preview/v1/preview_user"]);
 });
 it("restores completed stories only and never infers a score from old play records", async () => {
   const p = {

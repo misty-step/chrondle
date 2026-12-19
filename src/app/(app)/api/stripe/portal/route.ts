@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "@/lib/auth/server";
 import { api, requireConvexClient } from "@/lib/convexServer";
 import { authenticateConvexClient } from "@/lib/convexAuth";
-import { getStripe, getAppOrigin } from "@/lib/stripe";
+import { getStripe, getAppOrigin, isStripeConfigured } from "@/lib/stripe";
 import { logger } from "@/lib/logger";
 
 /**
@@ -26,6 +26,16 @@ export async function POST(req: NextRequest) {
     if (!dbUser?.stripeCustomerId) {
       logger.warn(`[portal] User ${user.id} tried to access portal without Stripe customer ID`);
       return NextResponse.json({ error: "No subscription found" }, { status: 404 });
+    }
+
+    if (!isStripeConfigured()) {
+      return NextResponse.json(
+        {
+          error: "Billing management isn’t enabled in this preview environment.",
+          code: "stripe_unconfigured",
+        },
+        { status: 503 },
+      );
     }
 
     const origin = getAppOrigin(req);
