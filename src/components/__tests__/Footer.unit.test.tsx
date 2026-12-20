@@ -16,6 +16,8 @@ describe("Footer", () => {
       "href",
       "mailto:hello@mistystep.io",
     );
+    expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
+    expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
     expect(footer).not.toHaveTextContent("@");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });

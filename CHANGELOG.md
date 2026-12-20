@@ -2,6 +2,13 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+# [1.25.0](https://github.com/misty-step/chrondle/compare/v1.24.1...v1.25.0) (2026-12-20)
+
+### Features
+
+- add comprehensive `intent/overview.md` and `PRODUCT.md` baseline documenting the game loop, archive, streaks, Atlas keepsakes, Better Auth D1 continuity, and Stripe supporter checkout
+- publish standalone Light/Dark `/privacy` and `/terms` pages linked from the footer (with permanent redirects from `/legal/privacy` and `/legal/terms`), MIT license metadata, and live release version confirmation via `/api/health`
+
 ## [1.24.1](https://github.com/misty-step/chrondle/compare/v1.24.0...v1.24.1) (2026-12-19)
 
 ### Bug Fixes

@@ -23,8 +23,10 @@ two chat:phaedrus/t3549u (relayed by Kaylee). Research:
   - **Order** is the high-solve game: most players finish it feeling good.
   - **Classic** rewards finding an exact year in as few guesses as possible. Anyone can finish.
 - Table is a separate free, same-room game for two to twelve friends. It never uses or changes daily progress. Duel stays retired.
-- Money is unchanged. Today's puzzles in both modes are free. The archive of
-  past puzzles stays behind the existing subscription.
+- Money is simple and player-first. Every Classic, Order, Archive, and Table
+  puzzle—plus the Atlas of Time—is free to play. Optional monthly ($0.99/month)
+  and annual ($9.99/year) supporter subscriptions via Stripe fund daily puzzle
+  generation, historical event expansion, and long-term maintenance.
 
 ## The daily edition
 
@@ -125,3 +127,15 @@ Open on a choice of games, even when returning. One person can play both dailies
 - I can explore chronologically, move between centuries, see related discoveries, keep favorites and rediscover a story. I can start without an account and carry my collection forward when I sign in. Another player on the same device sees their own collection.
 - Show my personal bests, first-guess distance, strengths across history and change over time when there is enough evidence. Recognize an exact first guess, a one-clue solve in at most three guesses, a first guess within five years, five perfect placements and an exceptional daily pair. Preserve my old scores, daily eligibility and unlimited guesses. Keep answers and private history off share cards.
 - Give me one worthwhile observation after a finish. I can leave satisfied, with nothing to catch up on. No quotas, leaderboards, friend features or new game modes in this edition.
+
+## Passwordless accounts, continuity, and supporter checkout
+
+- **Play without a wall, carry everything forward:** Guests play today's Classic, Order, Archive, and Table immediately with no sign-up gate. Signing in preserves in-progress drafts, daily streaks, completed puzzle history, and the browser's guest Atlas keepsakes seamlessly under the player's account.
+- **Unified passwordless authentication (Better Auth on D1):** Players sign in on phone or desktop using one-tap, single-use email sign-in links (valid for ten minutes) or device passkeys, with no passwords to create or reset. Returning players retain uninterrupted access to their existing profile, streaks, archive history, R2-synced Atlas keepsakes, admin access, and active Stripe billing.
+- **Optional Stripe supporter checkout:** Signed-in players may choose a Monthly ($0.99/month) or Annual ($9.99/year) supporter subscription via Stripe Checkout and manage or cancel anytime in Account Settings through the Stripe billing portal.
+
+## Licensing, legal transparency, and live vitals
+
+- **MIT open-source license:** Chrondle's source code is published under the MIT License (`LICENSE`), while Misty Step retains ownership of its brand marks, original commissioned artwork, and live service operation.
+- **Plain-English Light/Dark legal pages:** Standalone `/privacy` and `/terms` pages linked in the footer follow Chrondle's native Light/Dark/System theme, identify Misty Step (`hello@mistystep.io`) as operator and State of Tennessee as governing law, and transparently describe Better Auth passwordless/passkey accounts, Cloudflare R2 Atlas sync, Stripe supporter billing, anonymous PostHog analytics, and privacy-scrubbed Sentry error reporting.
+- **Live release confirmation:** Production health reporting (`/api/health`) exposes the exact live release version, commit revision, and backend health status so Overmind Vitals and Overview confirm every deployment cleanly.

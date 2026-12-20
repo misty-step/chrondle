@@ -118,6 +118,8 @@ try {
     ["/groups?x=%2F&x=2", "/?x=%2F&x=2"],
     ["/archive/groups", "/archive"],
     ["/archive/groups/42?x=1", "/archive?x=1"],
+    ["/legal/privacy", "/privacy"],
+    ["/legal/terms", "/terms"],
     ["/releases?from=old", "/changelog"],
   ]) {
     const response = await request(path);
@@ -160,7 +162,8 @@ try {
     assert.equal(locations.length, expected());
     assert.equal(new Set(locations).size, locations.length);
     assert.equal(locations[0], "https://chrondle.app");
-    assert.equal(locations[6], "https://chrondle.app/legal/terms");
+    assert.equal(locations[5], "https://chrondle.app/privacy");
+    assert.equal(locations[6], "https://chrondle.app/terms");
     assert.equal([...body.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].length, 5);
     results.push({ name, status: response.status, urls: locations.length });
   };

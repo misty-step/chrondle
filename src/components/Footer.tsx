@@ -29,8 +29,8 @@ export function Footer() {
             <span className="imprint">© {new Date().getFullYear()}</span>
             <a href="mailto:hello@mistystep.io">Contact</a>
             <span className="fine-print">
-              <Link href="/legal/privacy">Privacy</Link>
-              <Link href="/legal/terms">Terms</Link>
+              <Link href="/privacy">Privacy</Link>
+              <Link href="/terms">Terms</Link>
             </span>
           </div>
         </nav>

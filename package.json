@@ -1,6 +1,7 @@
 {
   "name": "chrondle",
-  "version": "1.0.0",
+  "version": "1.25.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "packageManager": "bun@1.4.2",

@@ -48,6 +48,8 @@ pub fn step(state: State, event: Event) -> (State, Option<Effect>) {
 pub fn redirect(path: &str, query: Option<&str>) -> Option<String> {
     let target = match path {
         "/releases" => return Some("/changelog".into()),
+        "/legal/privacy" => "/privacy",
+        "/legal/terms" => "/terms",
         "/duel" => "/",
         p if p.starts_with("/duel/") => "/",
         "/groups" => "/",
@@ -72,8 +74,8 @@ pub fn sitemap(counts: Option<(u64, u64)>, now: &str) -> String {
         ("/order", "daily", "0.9", true),
         ("/archive", "daily", "0.8", true),
         ("/archive/order", "daily", "0.8", true),
-        ("/legal/privacy", "monthly", "0.3", false),
-        ("/legal/terms", "monthly", "0.3", false),
+        ("/privacy", "monthly", "0.3", false),
+        ("/terms", "monthly", "0.3", false),
     ] {
         write!(xml, "<url><loc>{BASE}{path}</loc>").unwrap();
         if dated {
@@ -292,6 +294,12 @@ mod tests {
         assert_eq!(
             redirect("/releases", Some("from=legacy")),
             Some("/changelog".into())
+        );
+        assert_eq!(redirect("/legal/privacy", None), Some("/privacy".into()));
+        assert_eq!(redirect("/legal/terms", None), Some("/terms".into()));
+        assert_eq!(
+            redirect("/legal/privacy", Some("ref=footer")),
+            Some("/privacy?ref=footer".into())
         );
         for path in [
             "/duel-other",

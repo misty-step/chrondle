@@ -125,7 +125,12 @@ async function main() {
     const origin = new URL(await worker.url);
     origin.hostname = "localhost";
     const probes = [
-      { path: "/legal/privacy", status: 200, markers: ["Privacy"] },
+      { path: "/privacy", status: 200, markers: ["Privacy Policy", "Misty Step", "Better Auth"] },
+      {
+        path: "/terms",
+        status: 200,
+        markers: ["Terms of Service", "State of Tennessee", "MIT License"],
+      },
       { path: "/sign-in", status: 200, markers: ["Sign in", "Email me a sign-in link"] },
       {
         path: "/changelog",
@@ -184,6 +189,8 @@ async function main() {
       ["/duel/old-run?from=legacy", "/?from=legacy"],
       ["/groups?x=1", "/?x=1"],
       ["/archive/groups/42?x=1", "/archive?x=1"],
+      ["/legal/privacy", "/privacy"],
+      ["/legal/terms", "/terms"],
     ]) {
       const response = await worker.fetch(new URL(path, origin), { redirect: "manual" });
       assert.equal(response.status, 308);

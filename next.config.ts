@@ -23,7 +23,11 @@ const withBundleAnalyzer = bundleAnalyzer({
 const nextConfig: NextConfig = {
   output: "standalone",
   async redirects() {
-    return [{ source: "/duel/:path*", destination: "/", permanent: true }];
+    return [
+      { source: "/duel/:path*", destination: "/", permanent: true },
+      { source: "/legal/privacy", destination: "/privacy", permanent: true },
+      { source: "/legal/terms", destination: "/terms", permanent: true },
+    ];
   },
   generateBuildId: async () => process.env.CHRONDLE_REVISION || null,
   // Expose version to client
