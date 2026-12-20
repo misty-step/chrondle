@@ -10,9 +10,9 @@
 
 .legal-sheet {
   width: var(--sheet);
-  max-width: 760px;
+  max-width: 780px;
   margin: 0 auto;
-  padding: clamp(28px, 5vw, 56px) 0 clamp(40px, 6vw, 72px);
+  padding: clamp(28px, 5vw, 52px) 0 clamp(44px, 6vw, 72px);
   color: var(--mb-ink);
   font: 400 16px/1.65 var(--mb-sans);
   overflow-wrap: anywhere;
@@ -20,12 +20,11 @@
 
 .legal-header {
   padding-bottom: 24px;
-  border-bottom: var(--crease);
 }
 
 .legal-header h1 {
-  font: 400 clamp(40px, 6vw, 60px) / 1.04 var(--mb-display);
-  letter-spacing: -0.025em;
+  font: 400 clamp(42px, 6vw, 62px) / 1.02 var(--mb-display);
+  letter-spacing: -0.028em;
   color: var(--mb-ink);
   text-wrap: balance;
   margin: 0;
@@ -42,7 +41,8 @@
   margin: 16px 0 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  align-items: center;
+  gap: 8px 18px;
   font: 500 12px/1.5 var(--mb-mono);
   letter-spacing: 0.04em;
   color: var(--mb-muted);
@@ -55,43 +55,52 @@
   text-underline-offset: 3px;
 }
 
-.legal-ledger {
-  margin: 24px 0 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.legal-ledger-item {
+/* Stacked-paper almanac register: matches Chrondle's double-ruled ticket folio. */
+.legal-register {
+  margin: 0;
   background: var(--mb-surface);
-  border: var(--rule);
-  border-radius: 8px;
-  padding: 16px;
-  display: grid;
-  gap: 6px;
-  align-content: start;
+  border-top: 3px double var(--mb-ink);
+  border-inline: var(--rule);
+  border-bottom: var(--crease);
+  box-shadow:
+    0 1px 0 var(--mb-line),
+    0 4px 0 -1px var(--mb-surface),
+    0 5px 0 -1px var(--mb-line);
 }
 
-.legal-ledger-item dt {
+.legal-register-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 210px) minmax(0, 1fr);
+  gap: 6px 24px;
+  padding: 16px 20px;
+  border-top: var(--rule);
+  align-items: baseline;
+}
+
+.legal-register-row:first-child {
+  border-top: none;
+}
+
+.legal-register-row dt {
   font: 500 12px/1.4 var(--mb-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--mb-accent-text);
 }
 
-.legal-ledger-item dd {
+.legal-register-row dd {
   margin: 0;
-  font: 400 14.5px/1.5 var(--mb-sans);
+  font: 400 15px/1.55 var(--mb-sans);
   color: var(--mb-ink);
 }
 
 .legal-toc {
-  margin: 24px 0 0;
-  padding: 12px 0;
+  margin: 28px 0 0;
+  padding: 10px 0;
   border-block: var(--rule);
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 4px 18px;
 }
 
 .legal-toc a {
@@ -114,7 +123,7 @@
 .legal-sheet a:focus-visible {
   outline: 3px solid var(--tone);
   outline-offset: 3px;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
 .legal-body {
@@ -192,36 +201,60 @@
 }
 
 .legal-switch {
-  margin-top: 16px;
-  padding-top: 20px;
-  border-top: var(--crease);
+  margin-top: 20px;
+  padding-top: 24px;
+  border-top: 3px double var(--mb-ink);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 20px;
+  gap: 12px 16px;
 }
 
-.legal-switch a {
+.legal-action {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 18px;
+  border: var(--crease);
+  border-radius: 5px;
+  background: var(--mb-surface);
+  color: var(--mb-ink);
   font: 500 15px/1.3 var(--mb-sans);
-  color: var(--mb-accent-text);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration: none;
+  box-shadow: 0 2px 0 var(--mb-line);
+  transition:
+    transform 160ms cubic-bezier(0.2, 0.95, 0.32, 1.35),
+    box-shadow 140ms,
+    background-color 140ms,
+    color 140ms;
 }
 
-.legal-switch a:hover {
-  color: var(--mb-ink);
+.legal-action:hover {
+  background: var(--surface-elevated-hover);
+  color: var(--mb-accent-text);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 var(--mb-line);
+}
+
+.legal-action:active {
+  transform: translateY(2px);
+  box-shadow: none;
 }
 
 @media (max-width: 640px) {
-  .legal-ledger {
+  .legal-register-row {
     grid-template-columns: 1fr;
+    padding: 14px 16px;
+    gap: 4px;
   }
 
   .legal-section {
     padding: 24px 0;
+  }
+
+  .legal-action {
+    width: 100%;
   }
 }

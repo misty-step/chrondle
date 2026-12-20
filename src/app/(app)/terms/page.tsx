@@ -15,14 +15,14 @@ const SUMMARY_ITEMS = [
       "Every daily Classic and Order puzzle, the full Archive, Table, and your Atlas of Time are free to play.",
   },
   {
-    label: "Open-source code (MIT)",
+    label: "Open-source code",
     detail:
-      "Chrondle's source code is published under the MIT License; Misty Step's brand marks and artwork remain ours.",
+      "Chrondle's source code is published under the MIT License; Misty Step's brand marks and commissioned artwork remain ours.",
   },
   {
-    label: "Optional Stripe support",
+    label: "Voluntary support",
     detail:
-      "Monthly or annual supporter plans are voluntary, billed through Stripe, and can be canceled anytime.",
+      "Optional monthly or annual supporter plans are billed through Stripe and can be canceled anytime in Account Settings.",
   },
   {
     label: "Governing law",

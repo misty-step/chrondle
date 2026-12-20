@@ -52,9 +52,9 @@ export function LegalDocumentShell({
           </p>
         </header>
 
-        <dl className="legal-ledger" aria-label="Plain-English summary">
+        <dl className="legal-register" aria-label="Plain-English summary">
           {summaryItems.map((item) => (
-            <div key={item.label} className="legal-ledger-item">
+            <div key={item.label} className="legal-register-row">
               <dt>{item.label}</dt>
               <dd>{item.detail}</dd>
             </div>
@@ -72,8 +72,12 @@ export function LegalDocumentShell({
         <div className="legal-body">{children}</div>
 
         <nav className="legal-switch" aria-label="Related pages">
-          <Link href={siblingHref}>{siblingLabel}</Link>
-          <Link href="/?all=1">Back to today&apos;s edition</Link>
+          <Link href={siblingHref} className="legal-action">
+            {siblingLabel}
+          </Link>
+          <Link href="/?all=1" className="legal-action">
+            Back to today&apos;s edition
+          </Link>
         </nav>
       </main>
       <Footer />

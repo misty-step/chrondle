@@ -10,24 +10,24 @@ export const metadata: Metadata = {
 
 const SUMMARY_ITEMS = [
   {
-    label: "Play without an account",
+    label: "No sign-up wall",
     detail:
-      "Daily Classic, Order, the Archive, Table, and your local Atlas work immediately with no sign-up required.",
+      "Play daily Classic, Order, the Archive, Table, and your local Atlas immediately without creating an account.",
   },
   {
     label: "Passwordless sign-in",
     detail:
-      "Accounts use Better Auth one-tap email links and device passkeys stored in Cloudflare D1—never passwords.",
+      "When you sign in, Chrondle uses one-tap email links or device passkeys—no passwords are ever created or stored.",
   },
   {
-    label: "Private Atlas & billing",
+    label: "Private sync & billing",
     detail:
-      "Signed-in Atlas keepsakes sync privately to Cloudflare R2, and optional supporter payments run through Stripe.",
+      "Your signed-in Atlas keepsakes sync privately across devices, and optional supporter subscriptions run through Stripe.",
   },
   {
     label: "No ads or data selling",
     detail:
-      "PostHog analytics are anonymous with IP zeroing and Do Not Track honored; Sentry strips personal details.",
+      "Usage metrics stay anonymous with Do Not Track honored, and crash reports strip personal details before leaving your browser.",
   },
 ];
 
