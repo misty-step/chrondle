@@ -7,7 +7,8 @@ export type CardData = {
   seal?: string;
 };
 
-export function cardContent(data: CardData) {
+/** Pass the site being played on: a table's room exists only there. */
+export function cardContent(data: CardData, origin = "https://www.chrondle.app") {
   const { mode, number, summary, detail, invite } = data;
   const path = invite
     ? "/table?room=" + encodeURIComponent(invite)
@@ -22,7 +23,7 @@ export function cardContent(data: CardData) {
       : "Start your own table:";
   const title = "Chrondle " + mode + (number ? " #" + number : "");
   const text = [title, summary, data.seal, detail].filter(Boolean).join("\n");
-  const url = "https://www.chrondle.app" + path;
+  const url = origin + path;
   return { title, text, url, promise, copy: text + "\n" + promise + "\n" + url };
 }
 

@@ -21,6 +21,9 @@ describe("Share receipts", () => {
       "https://www.chrondle.app/table?room=TEST",
     );
     expect(cardContent(table).url).toBe("https://www.chrondle.app/table");
+    expect(cardContent({ ...table, invite: "TEST" }, "https://staging.example").copy).toContain(
+      "https://staging.example/table?room=TEST",
+    );
   });
   it("always links to the numbered puzzle, which today’s address would lose at midnight", () => {
     expect(cardContent({ mode: "Order", number: 12, summary: "3 of 5", detail: "" }).url).toBe(

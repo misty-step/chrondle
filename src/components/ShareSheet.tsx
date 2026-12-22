@@ -63,7 +63,7 @@ async function draw(canvas: HTMLCanvasElement, data: CardData) {
     ctx.textAlign = "left";
   }
   line(
-    cardContent(data).url.replace("https://www.", ""),
+    cardContent(data, location.origin).url.replace(/^https?:\/\/(www\.)?/, ""),
     72,
     1027,
     34,
@@ -92,7 +92,7 @@ export function ShareSheet({
   const [message, setMessage] = useState("");
   const [manual, setManual] = useState(false);
   const [failed, setFailed] = useState(false);
-  const { copy, title, text, promise, url } = cardContent(data);
+  const { copy, title, text, promise, url } = cardContent(data, globalThis.location?.origin);
   const [href, setHref] = useState("");
   useEffect(() => {
     if (!file) return;
