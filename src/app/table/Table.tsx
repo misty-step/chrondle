@@ -45,14 +45,17 @@ function gapLabel(room: TableView, i: number) {
   return year(before) + " – " + year(after);
 }
 
-export function Table({ initialCode }: { initialCode: string }) {
+export function Table({ initialCode, cutOff }: { initialCode: string; cutOff: boolean }) {
+  const whole = Boolean(initialCode) && !cutOff;
   const [code, setCode] = useState(initialCode);
-  const [joining, setJoining] = useState(false);
-  const [arriving, setArriving] = useState(Boolean(initialCode));
+  const [joining, setJoining] = useState(cutOff);
+  const [arriving, setArriving] = useState(whole);
   const [name, setName] = useState("");
   const [room, setRoom] = useState<TableView>();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    cutOff ? "This link lost part of its room code. Enter the four characters to join." : "",
+  );
   const [offline, setOffline] = useState(false);
 
   const activeRequest = useRef(false);
@@ -122,8 +125,8 @@ export function Table({ initialCode }: { initialCode: string }) {
   // The invitation is the first turn: sit down on arrival, with no form in the way.
   useEffect(() => {
     setName(read(nickname));
-    if (initialCode) sit(initialCode, read(nickname));
-  }, [initialCode, sit]);
+    if (whole) sit(initialCode, read(nickname));
+  }, [initialCode, sit, whole]);
 
   const activeCode = room?.code;
   useEffect(() => {

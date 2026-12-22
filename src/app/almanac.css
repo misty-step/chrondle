@@ -931,16 +931,41 @@ body::after {
 .timeline:not(:has([aria-pressed="true"])) + .lock-row {
   position: static;
 }
-/* Before the clock starts, the caption sits beside the print so every place fits one screen. */
+/* On a phone every place on the timeline fits one screen, even for a friend who joins late. */
 @media (max-width: 540px) {
-  .table-page:not(:has(.table-clock)) .story-engraving[data-print] {
+  .table-page .story-engraving[data-print] {
     float: left;
+    position: relative;
+    z-index: 2;
     width: 60%;
     margin-right: 14px;
   }
-  .table-page:not(:has(.table-clock)) .table-story h2 {
+  .table-page .table-story h2 {
     clear: left;
     padding-top: 8px;
+  }
+  .table-page:not(:has(.timeline p ~ p ~ p ~ p ~ p)) .folio-meta:has(.table-clock) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  /* A long timeline keeps its years. The full stories return with the reveal. */
+  .table-spread .timeline:has(.gap):has(p ~ p ~ p) p {
+    display: block;
+    padding: 5px 10px;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .table-spread .timeline:has(.gap):has(p ~ p ~ p) b {
+    margin-right: 8px;
+  }
+  .table-spread .timeline:has(.gap):has(p ~ p ~ p) .story-stamp,
+  .table-spread .timeline:has(.gap):has(p ~ p ~ p) p::before {
+    display: none;
+  }
+  .table-page:has(.gap):has(.timeline p ~ p ~ p ~ p ~ p) .story-engraving[data-print] {
+    display: none;
   }
 }
 @media (min-width: 900px) {
