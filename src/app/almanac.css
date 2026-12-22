@@ -933,7 +933,8 @@ body::after {
 }
 /* On a phone every place on the timeline fits one screen, even for a friend who joins late. */
 @media (max-width: 540px) {
-  .table-page .story-engraving[data-print] {
+  /* Outweighs the full-width print rule in notes.css, which loads later. */
+  .table-page.together .story-engraving[data-print] {
     float: left;
     position: relative;
     z-index: 2;
