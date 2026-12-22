@@ -927,6 +927,22 @@ body::after {
     margin-top: 6px;
   }
 }
+/* Until a place is chosen there is nothing to lock in, so never cover a choice. */
+.timeline:not(:has([aria-pressed="true"])) + .lock-row {
+  position: static;
+}
+/* Before the clock starts, the caption sits beside the print so every place fits one screen. */
+@media (max-width: 540px) {
+  .table-page:not(:has(.table-clock)) .story-engraving[data-print] {
+    float: left;
+    width: 60%;
+    margin-right: 14px;
+  }
+  .table-page:not(:has(.table-clock)) .table-story h2 {
+    clear: left;
+    padding-top: 8px;
+  }
+}
 @media (min-width: 900px) {
   .table-page:has(.table-spread) {
     max-width: 1096px;
