@@ -52,11 +52,13 @@ describe("Chrondle Table", () => {
   it("enforces anonymous room boundaries and host authority", () => {
     const room = lobby();
     expect(() => play(room, guest, "start")).toThrow();
-    expect(() => play(room, "c".repeat(32), "join", { name: " ADA " })).toThrow();
+    const twin = play(room, "c".repeat(32), "join", { name: " ADA " });
+    expect(twin.players[2].name).toBe("Player 3");
+    expect(() => play(twin, "c".repeat(32), "name", { name: "ada" })).toThrow("taken");
+    expect(play(twin, "c".repeat(32), "name", { name: "Cy" }).players[2].name).toBe("Cy");
     expect(() => play(room, host, "sync", {}, 10 + lifetime)).toThrow();
     expect(() => play(room, host, "start", {}, 50000)).toThrow();
     const open = play(room, host, "start");
-    expect(() => play(open, "c".repeat(32), "join", { name: "Cy" })).toThrow();
     const timedOut = play(open, guest, "sync", {}, 65000);
     expect(timedOut.host).toBe(guest);
     expect(timedOut.phase).toBe("reveal");
@@ -104,5 +106,59 @@ describe("Chrondle Table", () => {
     expect(again.players.map((p) => p.score)).toEqual([0, 0]);
     expect(again.deck.every((e) => !room.deck.some((p) => p.year === e.year))).toBe(true);
     expect(again.cycle).toBe(2);
+  });
+  it("gives an invited friend the first story at once and keeps that guess for the game", () => {
+    const room = lobby();
+    const seen = view(room, guest, 100);
+    expect(seen).toMatchObject({ phase: "lobby", year: null, correct: null });
+    expect(seen.story).toBe(view(room, host, 100).story);
+    const early = play(room, guest, "place", { slot: 1, double: false });
+    expect(() => play(early, guest, "place", { slot: 0, double: false })).toThrow("closed");
+    // The friend's phone is asleep when the host starts a few minutes later.
+    const later = play(early, host, "sync", {}, 300_000);
+    const open = play(later, host, "start", {}, 300_000);
+    expect(view(open, guest, 300_000)).toMatchObject({
+      phase: "picking",
+      story: seen.story,
+      pick: { slot: 1 },
+    });
+    const both = play(open, host, "place", { slot: 1, double: false }, 300_000);
+    expect(both.phase).toBe("reveal");
+    expect(new Set(both.players.map((p) => p.score)).size).toBe(1);
+  });
+  it("reveals at once when everyone guessed before the start", () => {
+    let room = play(lobby(), guest, "place", { slot: 0, double: false });
+    room = play(room, host, "place", { slot: 2, double: false });
+    expect(play(room, host, "start").phase).toBe("reveal");
+  });
+  it("seats a late friend at a live story, and after a reveal at the next one", () => {
+    const late = "c".repeat(32);
+    const open = play(lobby(), host, "start");
+    const live = play(open, late, "join");
+    expect(view(live, late, 100)).toMatchObject({ phase: "picking", story: open.deck[2].story });
+    const shown = play(open, host, "sync", {}, 45_100);
+    const between = play(shown, late, "join", {}, 45_200);
+    const seen = view(between, late, 45_200);
+    expect(seen).toMatchObject({ phase: "lobby", between: true, year: null });
+    expect(seen.story).toBe(open.deck[3].story);
+    const early = play(between, late, "place", { slot: 3, double: false }, 45_300);
+    const next = play(early, host, "next", {}, 45_400);
+    expect(view(next, late, 45_400)).toMatchObject({ round: 2, pick: { slot: 3 }, goal: 9 });
+  });
+  it("keeps finished scores up for the players while a new friend starts the next game", () => {
+    let room = play(lobby(), host, "start");
+    for (let i = 1; i <= 5; i++) {
+      room = play(room, host, "place", { slot: 0, double: false });
+      room = play(room, guest, "place", { slot: 0, double: false });
+      if (i < 5) room = play(room, host, "next");
+    }
+    const late = "c".repeat(32);
+    const joined = play(room, late, "join");
+    expect(view(joined, host, 100)).toMatchObject({ phase: "finished" });
+    expect(view(joined, late, 100).phase).toBe("lobby");
+    const early = play(joined, late, "place", { slot: 0, double: false });
+    const again = play(early, host, "start");
+    expect(view(again, late, 100)).toMatchObject({ round: 1, pick: { slot: 0 } });
+    expect(again.players.find((p) => p.playerId === host)?.pick).toBeUndefined();
   });
 });

@@ -86,7 +86,10 @@
 }
 .fine-print {
   display: flex;
-  gap: 18px;
+  gap: 8px;
+}
+.fine-print a {
+  min-width: 44px;
 }
 .maker {
   color: var(--mb-muted);

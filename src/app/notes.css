@@ -141,6 +141,9 @@
 .share-page {
   margin: auto;
   padding: 0;
+  font: 400 16px/1.4 var(--mb-sans);
+  letter-spacing: normal;
+  text-transform: none;
   border: var(--crease);
   border-radius: 9px;
   color: var(--mb-ink);

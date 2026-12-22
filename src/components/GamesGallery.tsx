@@ -39,7 +39,7 @@ function Ticket({
       <span className="ticket-copy">
         <span className="imprint">
           <span>{meta}</span>
-          <span>{mode === "table" ? "Parlor" : "Daily"}</span>
+          <span>{mode === "table" ? "With friends" : "Daily"}</span>
         </span>
         <strong>{label}</strong>
         <span>{descriptions[mode]}</span>

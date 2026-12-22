@@ -11,7 +11,7 @@ export function LoadingExperience({
 }: LoadingProps) {
   const page = (
     <div
-      className={`opening-page ${intent === "order" ? "order" : "classic"}`}
+      className={`opening-page ${intent === "order" ? "order" : intent === "table" ? "together" : "classic"}`}
       role="status"
       data-stage={stage}
     >

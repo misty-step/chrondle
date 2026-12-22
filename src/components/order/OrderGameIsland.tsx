@@ -19,10 +19,14 @@ interface OrderGameIslandProps {
 }
 
 export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
-  const puzzle = usePreloadedQuery(preloadedPuzzle);
+  return <OrderDaily initialPuzzle={usePreloadedQuery(preloadedPuzzle)} />;
+}
+
+/** Today's Order by the player's local date, with or without a server seed. */
+export function OrderDaily({ initialPuzzle }: { initialPuzzle?: unknown }) {
   const { addToast } = useToast();
   const { gameState, draftId, finish, reorderEvents, submitAttempt, isSubmitting, lastError } =
-    useOrderGame(undefined, puzzle, addToast);
+    useOrderGame(undefined, initialPuzzle, addToast);
   const loadError = gameState.status === "error" ? gameState.error : null;
   const retryLoad = useCallback(() => {
     window.location.reload();

@@ -23,6 +23,8 @@ export function ClassicArchivePuzzleClient({
   puzzleNumber,
   last,
 }: ClassicArchivePuzzleClientProps) {
+  // A friend further east can share a puzzle that is not in this archive yet.
+  const ahead = last !== undefined && puzzleNumber > last;
   const confettiRef = useRef<ConfettiRef>(null);
   // Use the game hook - fetches archive puzzle by number client-side
   const chrondle = useRangeGame(puzzleNumber);
@@ -94,8 +96,8 @@ export function ClassicArchivePuzzleClient({
         isArchive={true}
         headerContent={
           <>
-            <AppHeader isArchive mode="classic" puzzleNumber={puzzleNumber} />
-            <ArchiveNav puzzleNumber={puzzleNumber} last={last} />
+            <AppHeader isArchive={!ahead} mode="classic" puzzleNumber={puzzleNumber} />
+            {!ahead && <ArchiveNav puzzleNumber={puzzleNumber} last={last} />}
           </>
         }
       />

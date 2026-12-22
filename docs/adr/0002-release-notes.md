@@ -4,6 +4,11 @@
 - Date: 2026-10-15
 - Release unit: the Chrondle application.
 
+> **2026-12-22:** semantic-release is retired. It can only count up from 1.x, and
+> Chrondle has not earned a 1.0. Each delivery now writes a plain-language
+> CHANGELOG.md heading, sets the same version in package.json and tags it. The
+> notes consumer below is unchanged.
+
 ## Context
 
 The semantic-release tag history reaches v1.7.3 (source

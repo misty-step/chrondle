@@ -15,10 +15,6 @@ vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({ addToast: vi.fn() }),
 }));
 
-vi.mock("@/hooks/useWebShare", () => ({
-  useWebShare: () => ({ share: vi.fn(), shareMethod: "clipboard" }),
-}));
-
 vi.mock("@/hooks/useOrderGame", () => ({
   useOrderGame: () => ({
     gameState: {

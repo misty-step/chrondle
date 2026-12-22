@@ -56,3 +56,20 @@ export const siteMetadata: Metadata = {
     description: siteConfig.description,
   },
 };
+
+/** What a chat app shows under a shared link: the puzzle it opens, never a clue or a year. */
+export function invitation(mode: "Classic" | "Order" | "Table", number?: number): Metadata {
+  const title = "Chrondle " + mode + (number ? " #" + number : "");
+  const description =
+    mode === "Table"
+      ? "You’re invited to a history game with friends. Your first story is waiting. No account needed."
+      : (mode === "Classic"
+          ? "Can you find the year from the clues?"
+          : "Can you put five stories in order?") + " Free, and no account needed.";
+  return {
+    title,
+    description,
+    openGraph: { ...siteMetadata.openGraph, title, description, url: undefined },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}

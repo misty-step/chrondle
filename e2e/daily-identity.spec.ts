@@ -121,15 +121,14 @@ test.describe("Past editions", () => {
       }
       await expect(page.getByRole("link", { name: "Next", exact: true })).toHaveCount(0);
       await page.goto(base + today);
-      await expect(page.getByRole("heading", { name: "This is today’s puzzle" })).toBeVisible({
-        timeout: 15000,
-      });
-      await page.goto(base + (today + 1));
-      await expect(page.getByRole("heading", { name: "Outside the archive" })).toBeVisible({
-        timeout: 15000,
-      });
-      await expect(page.locator(".gap, .instrument")).toHaveCount(0);
-      await expect(page.getByRole("textbox", { name: "Year", exact: true })).toHaveCount(0);
+      // A friend's link to today's puzzle is today's puzzle, not a detour.
+      expect(await readHeaderPuzzleNumber(page)).toBe(today);
+      const turn =
+        mode === "Classic"
+          ? page.getByRole("textbox", { name: "Year", exact: true })
+          : page.locator(".gap").first();
+      await expect(turn).toBeInViewport({ timeout: 15000 });
+      await expect(page.getByRole("navigation", { name: "Archive puzzles" })).toHaveCount(0);
     });
   }
 });

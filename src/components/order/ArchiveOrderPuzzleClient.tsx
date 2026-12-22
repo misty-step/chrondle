@@ -25,6 +25,8 @@ export function ArchiveOrderPuzzleClient({
   initialPuzzle,
   last,
 }: ArchiveOrderPuzzleClientProps): React.ReactElement {
+  // A friend further east can share a puzzle that is not in this archive yet.
+  const ahead = last !== undefined && puzzleNumber > last;
   const { addToast } = useToast();
   const { gameState, draftId, finish, reorderEvents, submitAttempt, isSubmitting, lastError } =
     useOrderGame(puzzleNumber, initialPuzzle, addToast);
@@ -64,10 +66,10 @@ export function ArchiveOrderPuzzleClient({
   if (gameState.status === "completed") {
     return (
       <div className="bg-background flex min-h-screen flex-col">
-        <AppHeader puzzleNumber={gameState.puzzle.puzzleNumber} isArchive={true} mode="order" />
+        <AppHeader puzzleNumber={gameState.puzzle.puzzleNumber} isArchive={!ahead} mode="order" />
         <main className="flex-1 py-6">
           <LayoutContainer className="flex max-w-3xl flex-col gap-6">
-            <ArchiveNav order puzzleNumber={puzzleNumber} last={last} />
+            {!ahead && <ArchiveNav order puzzleNumber={puzzleNumber} last={last} />}
             <OrderReveal
               date={gameState.puzzle.date}
               attempts={gameState.attempts}
@@ -87,13 +89,13 @@ export function ArchiveOrderPuzzleClient({
   return (
     <ArchiveErrorBoundary>
       <div className="bg-background flex min-h-screen flex-col">
-        <AppHeader puzzleNumber={gameState.puzzle.puzzleNumber} isArchive={true} mode="order" />
+        <AppHeader puzzleNumber={gameState.puzzle.puzzleNumber} isArchive={!ahead} mode="order" />
         <main
           className="flex-1 py-6"
           style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 24px)" }}
         >
           <LayoutContainer className="flex w-full max-w-[1120px] flex-col gap-6">
-            <ArchiveNav order puzzleNumber={puzzleNumber} last={last} />
+            {!ahead && <ArchiveNav order puzzleNumber={puzzleNumber} last={last} />}
             <OrderGameBoard
               gameState={gameState as ReadyState}
               finish={finish}

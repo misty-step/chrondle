@@ -20,8 +20,13 @@ type Player = {
   eligibleFromCycle: number;
   score: number;
   usedDouble: boolean;
-  pick?: { slot: number; double: boolean };
+  pick?: Pick;
+  /** A guess on the story this player will meet next, made while others wait. */
+  early?: Pick;
+  /** First story of the game this player counts in. Unset means the first. */
+  from?: number;
 };
+type Pick = { slot: number; double: boolean };
 export type Room = {
   code: string;
   created: number;
@@ -32,6 +37,8 @@ export type Room = {
   closes: number;
   phase: "lobby" | "picking" | "reveal" | "finished";
   deck: EventCard[];
+  /** The next game's hand, dealt early so an invited friend can already guess. */
+  next?: EventCard[];
   rules?: Rules;
 };
 
@@ -76,8 +83,27 @@ export function draw(previous: EventCard[], events: readonly EventCard[]) {
   ];
 }
 
-function timeline(room: Room) {
-  return room.deck.slice(0, room.round + 1).sort((a, b) => a.year - b.year);
+const isWaiting = (room: Room) => room.phase === "lobby" || room.phase === "finished";
+const inGame = (room: Room, p: Player) =>
+  p.eligibleFromCycle <= room.cycle && (p.from ?? 1) <= room.round;
+
+/**
+ * The hand and round in front of one player. Someone between games, or who
+ * arrived during a reveal, is already looking at the story everyone meets next.
+ */
+function table(room: Room, p: Player) {
+  if (inGame(room, p)) return { deck: room.deck, round: room.round, ahead: false };
+  return isWaiting(room)
+    ? { deck: room.next ?? [], round: 1, ahead: true }
+    : { deck: room.deck, round: room.round + 1, ahead: true };
+}
+/** Whether this caller is between games with no story to guess yet. */
+export function needsHand(room: Room, token: string) {
+  const p = room.players.find((p) => p.playerId === token);
+  return isWaiting(room) && !room.next && !(p && inGame(room, p));
+}
+function timeline({ deck, round }: { deck: EventCard[]; round: number }) {
+  return deck.slice(0, round + 1).sort((a, b) => a.year - b.year);
 }
 function gap(room: Room) {
   return timeline(room).filter((card) => card.year < room.deck[room.round + 1].year).length;
@@ -96,7 +122,31 @@ function advance(room: Room, now: number) {
   room.round++;
   room.phase = "picking";
   room.closes = now + duration(room);
-  for (const p of room.players) delete p.pick;
+  for (const p of room.players) {
+    p.pick = p.early;
+    delete p.early;
+    if (p.pick?.double) p.usedDouble = true;
+  }
+  if (room.players.every((p) => p.pick)) settle(room);
+}
+
+const taken = (room: Room, name: string, self?: Player) =>
+  room.players.some((p) => p !== self && p.name.toLowerCase() === name.toLowerCase());
+function readName(input: unknown) {
+  const name = normalizeDisplayName(input);
+  requireThat(
+    name.ok && !/[\p{Cc}\p{Cf}]/u.test(name.value),
+    "Choose a name of 1 to 24 characters.",
+  );
+  return name.value;
+}
+// An invitation never waits on a form: a friend can play first and sign later.
+function seatName(room: Room, input: unknown, seatIndex: number) {
+  const name = input ? readName(input) : "";
+  if (name && !taken(room, name)) return name;
+  let n = seatIndex + 1;
+  while (taken(room, "Player " + n)) n++;
+  return "Player " + n;
 }
 
 export type Command = {
@@ -135,37 +185,32 @@ export function apply(
           deck: [],
         }
       : live;
-  requireThat(room, "No table with this code. Check with your host.");
-  const waiting = room.phase === "lobby" || room.phase === "finished";
+  requireThat(room, "No open table with this code. Tables close after six hours.");
+  // Close an expired story first, so nobody sits down to one that is already over.
+  if (room.phase === "picking" && now >= room.closes) settle(room);
+  const waiting = isWaiting(room);
   let me = room.players.find((p) => p.playerId === token);
   if (!me) {
     requireThat(action === "create" || action === "join", "Your seat has expired. Join again.");
-    requireThat(waiting, "A game is in progress. Join after the last reveal.");
-    const name = normalizeDisplayName(input.name);
-    requireThat(
-      name.ok && !/[\p{Cc}\p{Cf}]/u.test(name.value),
-      "Choose a name of 1 to 24 characters.",
-    );
-    if (room.phase === "lobby") room.players = room.players.filter((p) => !isHostStale(p, now));
+    if (room.phase === "lobby")
+      room.players = room.players.filter((p) => p.early || !isHostStale(p, now));
     requireThat(room.players.length < MAX_SEATS, "This table is full.");
-    requireThat(
-      !room.players.some((p) => p.name.toLowerCase() === name.value.toLowerCase()),
-      "That name is taken.",
-    );
     let seatIndex = 0;
     while (room.players.some((p) => p.seatIndex === seatIndex)) seatIndex++;
     me = {
-      name: name.value,
+      name: seatName(room, input.name, seatIndex),
       playerId: token,
       seatIndex,
       joinedAt: now,
       lastSeenAt: now,
-      eligibleFromCycle: room.cycle + 1,
+      eligibleFromCycle: waiting ? room.cycle + 1 : room.cycle,
+      from: waiting ? 1 : room.phase === "reveal" ? room.round + 1 : room.round,
       score: 0,
       usedDouble: false,
     };
     room.players.push(me);
   }
+  if (needsHand(room, token) && library.length) room.next = draw(room.deck, library);
   me.lastSeenAt = now;
   const host = room.players.find((p) => p.playerId === room.host);
   if (!host || isHostStale(host, now)) {
@@ -175,41 +220,58 @@ export function apply(
     });
     if (next.ok) room.host = next.value.playerId;
   }
-  if (room.phase === "picking" && now >= room.closes) settle(room);
-  if (["create", "join", "sync"].includes(action)) return room;
+  if (action === "name") {
+    const name = readName(input.name);
+    requireThat(!taken(room, name, me), "That name is taken.");
+    me.name = name;
+  }
+  if (["create", "join", "sync", "name"].includes(action)) return room;
   requireThat(
     room.cycle === input.cycle && room.round === input.round,
     "The game moved on. Check the latest story.",
   );
   if (action === "start") {
     requireThat(waiting && token === room.host, "Only the host can start a new game.");
+    // A friend who has already guessed keeps the seat after putting the phone down.
     const roster = selectMatchParticipants({
-      members: room.players,
+      members: room.players.map((p) => (p.early ? { ...p, lastSeenAt: now } : p)),
       cycle: room.cycle + 1,
       minPlayers: 2,
       now,
     });
     requireThat(roster.ok, "You need two connected players.");
-    room.players = roster.value.map((p) => ({ ...p, score: 0, usedDouble: false }));
+    const seated = new Set(roster.value.map((p) => p.playerId));
+    room.players = room.players
+      .filter((p) => seated.has(p.playerId))
+      .map((p) => ({ ...p, score: 0, usedDouble: false, from: 1 }));
     room.rules = input.rules === "team" ? "team" : "race";
     room.cycle++;
     room.round = 0;
-    room.deck = draw(room.deck, library);
+    room.deck = room.next ?? draw(room.deck, library);
+    delete room.next;
     advance(room, now);
   } else if (action === "next") {
     requireThat(room.phase === "reveal" && token === room.host, "Wait for the host to advance.");
     advance(room, now);
   } else if (action === "place") {
-    requireThat(room.phase === "picking" && !me.pick, "The choice is closed.");
+    const { deck, round, ahead } = table(room, me);
+    requireThat(
+      ahead ? deck.length && !me.early : room.phase === "picking" && !me.pick,
+      "The choice is closed.",
+    );
     const slot = input.slot;
     requireThat(
-      typeof slot === "number" && Number.isInteger(slot) && slot >= 0 && slot <= room.round + 1,
+      typeof slot === "number" && Number.isInteger(slot) && slot >= 0 && slot <= round + 1,
       "Pick a gap on the timeline.",
     );
     requireThat(
       typeof input.double === "boolean" && !(input.double && me.usedDouble),
       "Your double has already been played.",
     );
+    if (ahead) {
+      me.early = { slot, double: input.double };
+      return room;
+    }
     me.pick = { slot, double: input.double };
     if (input.double) me.usedDouble = true;
     if (room.players.every((p) => p.pick)) settle(room);
@@ -221,25 +283,31 @@ export function apply(
 export function view(room: Room, token: string, now: number) {
   const me = room.players.find((p) => p.playerId === token);
   requireThat(me, "Your seat has expired. Join again.");
-  const reveal = room.phase === "reveal" || room.phase === "finished";
-  const current = room.deck[room.round + 1];
+  const { deck, round, ahead } = table(room, me);
+  const reveal = !ahead && (room.phase === "reveal" || room.phase === "finished");
+  const current = deck[round + 1];
   const correct = reveal ? gap(room) : null;
+  const roster = room.players.filter((p) => inGame(room, p));
   return {
     code: room.code,
     rules: room.rules ?? "race",
     duration: duration(room),
     cycle: room.cycle,
     round: room.round,
-    phase: room.phase,
+    // Waiting for the others, with or without a story already on the table.
+    phase: ahead ? ("lobby" as const) : room.phase,
+    between: ahead && room.phase === "reveal",
     remaining: Math.max(0, room.closes - now),
     story: current?.story,
     print: current?.print,
-    timeline: timeline(room).map(({ year, story, print }) => ({ year, story, print })),
+    timeline: timeline({ deck, round }).map(({ year, story, print }) => ({ year, story, print })),
     year: reveal ? current.year : null,
     correct,
     host: room.host === token,
-    pick: me.pick,
+    pick: ahead ? me.early : me.pick,
     usedDouble: me.usedDouble,
+    // Three points each, or every story left for someone who arrived late.
+    goal: roster.reduce((n, p) => n + Math.min(3, 6 - (p.from ?? 1)), 0),
     players: room.players.map((p) => ({
       name: p.name,
       seat: p.seatIndex,
@@ -247,8 +315,8 @@ export function view(room: Room, token: string, now: number) {
       present: classifyPresence(p, now) === "present",
       me: p === me,
       host: p.playerId === room.host,
-      locked: Boolean(p.pick),
-      playing: p.eligibleFromCycle <= room.cycle,
+      locked: Boolean(ahead ? p.early : p.pick),
+      playing: inGame(room, p),
       pick: reveal ? p.pick : undefined,
       delta: correct === null ? 0 : points(p, correct),
     })),

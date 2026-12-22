@@ -76,7 +76,15 @@ async function draw(canvas: HTMLCanvasElement, data: CardData) {
   );
 }
 
-export function ShareSheet({ data, label = "Share result" }: { data: CardData; label?: string }) {
+export function ShareSheet({
+  data,
+  label = "Share result",
+  primary = !data.invite,
+}: {
+  data: CardData;
+  label?: string;
+  primary?: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [open, setOpen] = useState(false);
@@ -84,7 +92,7 @@ export function ShareSheet({ data, label = "Share result" }: { data: CardData; l
   const [message, setMessage] = useState("");
   const [manual, setManual] = useState(false);
   const [failed, setFailed] = useState(false);
-  const { copy, title, text, url } = cardContent(data);
+  const { copy, title, text, promise, url } = cardContent(data);
   const [href, setHref] = useState("");
   useEffect(() => {
     if (!file) return;
@@ -121,7 +129,7 @@ export function ShareSheet({ data, label = "Share result" }: { data: CardData; l
     }
   }
   async function send(image = false) {
-    const payload: ShareData = { title, text, url };
+    const payload: ShareData = { title, text: text + "\n" + promise, url };
     if (image && file) payload.files = [file];
     try {
       await navigator.share(payload);
@@ -140,7 +148,11 @@ export function ShareSheet({ data, label = "Share result" }: { data: CardData; l
   }
   return (
     <>
-      <button type="button" className={data.invite ? "press" : "ink-btn open-share"} onClick={show}>
+      <button
+        type="button"
+        className={!primary ? "press" : data.invite ? "ink-btn" : "ink-btn open-share"}
+        onClick={show}
+      >
         {label}
       </button>
       <dialog

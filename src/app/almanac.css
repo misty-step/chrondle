@@ -119,7 +119,6 @@ h2,
 .turn-line nav,
 .scale,
 .table-bar,
-.table-utility,
 .folio-meta,
 .verdict,
 .team-total {
@@ -836,7 +835,7 @@ body::after {
     transform: translateY(6px) rotate(0.45deg);
   }
 }
-/* Parlor */
+/* Table */
 .table-page {
   padding: 12px 0 64px;
   max-width: 720px;
@@ -876,13 +875,86 @@ body::after {
 .switch button {
   font: 500 16px var(--mb-sans);
 }
-.table-utility {
-  font-size: 14px;
-  color: var(--mb-muted);
-  min-height: 44px;
+/* On a phone the story stays pinned over its timeline; a desk sets them side by side. */
+.table-spread,
+.table-spread > div {
+  display: contents;
 }
-.table-utility a {
-  padding: 12px 0;
+.table-next {
+  position: sticky;
+  margin-top: 16px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.table-page .plain-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--tone);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.table-page:not(:has(.table-clock)) .lock-row .ink-btn {
+  width: 100%;
+}
+@media (max-width: 899px) {
+  .table-page {
+    padding-top: 0;
+  }
+  .table-bar {
+    padding: 4px 0;
+    border-top: 0;
+  }
+  .table-page .story-engraving[data-print] {
+    margin-top: 10px;
+  }
+  .table-story {
+    padding: 10px 0;
+  }
+  .table-story h2 {
+    font-size: 27px;
+    margin: 6px 0;
+  }
+  .table-spread .timeline {
+    margin-top: 0;
+    padding-top: 0;
+  }
+  .table-spread .timeline p {
+    padding-block: 6px;
+  }
+  .table-spread .lock-row {
+    padding-top: 8px;
+    margin-top: 6px;
+  }
+}
+@media (min-width: 900px) {
+  .table-page:has(.table-spread) {
+    max-width: 1096px;
+  }
+  .table-spread {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+  }
+  .table-spread > div {
+    display: block;
+  }
+  .table-spread > div + div {
+    padding-top: 16px;
+  }
+}
+.rename-form {
+  display: flex;
+  gap: 8px;
+  padding: 8px 0;
+}
+.rename-form input {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 16px;
 }
 .table-bar {
   padding: 12px 0;
@@ -919,9 +991,21 @@ body::after {
 }
 .table-clock progress,
 .team-total progress {
-  accent-color: var(--tone);
+  appearance: none;
   height: 7px;
   max-width: 25vw;
+  border: 0;
+  background: var(--surface-inset);
+  color: var(--tone);
+}
+.table-page progress::-webkit-progress-bar {
+  background: var(--surface-inset);
+}
+.table-page progress::-webkit-progress-value {
+  background: var(--tone);
+}
+.table-page progress::-moz-progress-bar {
+  background: var(--tone);
 }
 .team-total {
   padding-top: 16px;

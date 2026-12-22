@@ -1,7 +1,7 @@
 # src/components/kit — Chrondle's bespoke UI kit
 
 Reusable, game-agnostic-ish building blocks that are **not** managed by the
-shadcn registry: `Card`, `Badge`, `EraToggle`, `SubmitButton`, `ShareButton`,
+shadcn registry: `Card`, `Badge`, `EraToggle`, `SubmitButton`,
 `ProgressBar`, the icon adapter (`icons/`), etc.
 
 **Contract**

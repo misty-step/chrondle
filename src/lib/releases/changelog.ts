@@ -1,4 +1,4 @@
-/** Read semantic-release's generated Markdown; never decide a version or author notes. */
+/** Read the published release notes. Their newest heading is the app's version. */
 export function parseChangelog(markdown: string) {
   const releases: { version: string; date: string; notes: string }[] = [];
   let current: (typeof releases)[number] | undefined;

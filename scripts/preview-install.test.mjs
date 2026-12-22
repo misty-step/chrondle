@@ -11,7 +11,6 @@ const workflow = parse(
 for (const [filename, jobName] of [
   ["backend-preview.yml", "preview"],
   ["backend-preview.yml", "frontend"],
-  ["release.yml", "release"],
 ]) {
   test(`${jobName} installs trusted dependencies without downloading CUDA`, () => {
     const source = parse(

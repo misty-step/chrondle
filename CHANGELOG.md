@@ -2,24 +2,36 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+# [0.26.0](https://github.com/misty-step/chrondle/compare/v1.25.0...v0.26.0) (2026-12-22)
+
+### An invitation is your first turn
+
+- Open a friend's Table invite and the first story is already in front of you. Guess right away, then add your name if you like. There is no form and no waiting room first.
+- Hosts can guess the first story while friends arrive. Friends can also join a game that has already started.
+- Put your phone away or reload, and your seat and your guess are still there.
+- A shared Classic or Order result now opens the same puzzle your friend played, even after midnight. Links to today's puzzle work too.
+
+### An honest version number
+
+- Chrondle is still finding its final shape, so its version now starts with 0. This release follows 1.25.0. Nothing you have played is lost.
+
 # [1.25.0](https://github.com/misty-step/chrondle/compare/v1.24.1...v1.25.0) (2026-12-20)
 
 ### Features
 
-- add comprehensive `intent/overview.md` and `PRODUCT.md` baseline documenting the game loop, archive, streaks, Atlas keepsakes, Better Auth D1 continuity, and Stripe supporter checkout
-- publish standalone Light/Dark `/privacy` and `/terms` pages linked from the footer (with permanent redirects from `/legal/privacy` and `/legal/terms`), MIT license metadata, and live release version confirmation via `/api/health`
+- Read the privacy policy and terms on their own pages, in light or dark. Find both in the footer.
 
 ## [1.24.1](https://github.com/misty-step/chrondle/compare/v1.24.0...v1.24.1) (2026-12-19)
 
 ### Bug Fixes
 
-- use Stripe Fetch HTTP client and WebCrypto signature verification on Cloudflare Workers so live subscription checkout and webhooks complete without hanging
+- Subscription checkout finishes reliably instead of hanging.
 
 # [1.24.0](https://github.com/misty-step/chrondle/compare/v1.23.0...v1.24.0) (2026-12-19)
 
 ### Features
 
-- replace Clerk with self-hosted passwordless email sign-in links, device passkeys, and existing-player continuity across streaks, archive history, Atlas keepsakes, admin access, and Stripe subscriptions
+- Sign in with an email link or a passkey, with no password to remember. Existing players keep their streaks, history, Atlas and subscription.
 
 # [1.23.0](https://github.com/misty-step/chrondle/compare/v1.22.1...v1.23.0) (2026-12-17)
 

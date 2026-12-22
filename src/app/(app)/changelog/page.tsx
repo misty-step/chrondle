@@ -8,7 +8,7 @@ import { loadAllReleases } from "@/lib/releases/loader";
 
 export const metadata: Metadata = {
   title: "Changelog | Chrondle",
-  description: "New features and fixes included in this Chrondle build.",
+  description: "What’s new in Chrondle, newest first.",
 };
 
 export default function ChangelogPage() {
@@ -20,7 +20,7 @@ export default function ChangelogPage() {
         <LayoutContainer className="max-w-3xl">
           <header className="mb-10">
             <h1 className="font-heading text-3xl font-bold sm:text-4xl">Changelog</h1>
-            <p className="text-muted-foreground mt-2">Features and fixes included in this build.</p>
+            <p className="text-muted-foreground mt-2">What’s new in Chrondle, newest first.</p>
           </header>
           <article aria-label={`Release ${latest.version}`}>
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">

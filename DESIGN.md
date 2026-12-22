@@ -10,6 +10,12 @@ Buttons travel into the paper and spring back. Make the decision visible on key,
 
 Keep the date of play distinct from the answer. Put an archive label and a path back to the collection on past puzzles. Celebrate the earned date and show how the score was built before asking for another game.
 
+## The invitation
+
+A friend's link is a turn, never a lobby. Deal the first story before anyone arrives and leave it off the clock. Show the story and its gaps first, then the players, the name and the rules. Say where a locked guess stands in the place the eye already is. Late friends sit down at the story everyone meets next. On a phone the one next action stays under the thumb. On a desk it closes the timeline.
+
+A share says exactly what its link opens, and it opens the numbered puzzle, because a daily address changes at midnight.
+
 ## Time in flight
 
 Set Chrondle as a simple, complete typographic wordmark. Use the initial on a square of ink for the favicon. Pair deep petrol ink with limestone paper and a warm copper sun. Preserve the three printed landscapes, the harbor and the paper grain. Use evocative plates alongside clues. Artwork before a guess may reflect only what the story itself reveals. The history of guesses belongs in a vertical, illustrated timeline.

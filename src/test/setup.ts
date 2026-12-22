@@ -40,8 +40,11 @@ const localStorageMock = (() => {
 
 // Keep original timer functions for proper test execution
 
-// Mock crypto.randomUUID for consistent testing
+const realCrypto = globalThis.crypto;
+// Mock crypto.randomUUID for consistent testing. Signatures still need the real rest.
 const mockCrypto = {
+  subtle: realCrypto?.subtle,
+  getRandomValues: <T extends ArrayBufferView>(array: T) => realCrypto.getRandomValues(array),
   randomUUID: () => "test-uuid-1234-5678-9abc-def123456789",
 };
 

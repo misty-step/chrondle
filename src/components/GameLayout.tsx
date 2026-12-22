@@ -286,7 +286,6 @@ function ClassicSession(props: GameLayoutProps) {
                 hasWon={hasWon}
                 puzzleNumber={puzzleNumber}
                 targetYear={targetYear}
-                isArchive={isArchive}
                 events={gameState.puzzle?.events}
               />
             </div>

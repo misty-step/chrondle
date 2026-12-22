@@ -1,7 +1,6 @@
 export type CardData = {
   mode: "Classic" | "Order" | "Table";
   number?: number;
-  archive?: boolean;
   summary: string;
   detail: string;
   invite?: string;
@@ -9,22 +8,27 @@ export type CardData = {
 };
 
 export function cardContent(data: CardData) {
-  const { mode, number, archive, summary, detail, invite } = data;
-  const route = mode.toLowerCase();
+  const { mode, number, summary, detail, invite } = data;
   const path = invite
     ? "/table?room=" + encodeURIComponent(invite)
-    : archive && number
+    : number
       ? "/archive/" + (mode === "Classic" ? "puzzle" : "order") + "/" + number
-      : "/" + route;
+      : "/" + mode.toLowerCase();
+  // Say exactly where the link goes. A daily address would change at midnight.
+  const promise = invite
+    ? "No account needed:"
+    : number
+      ? "Play this same puzzle:"
+      : "Start your own table:";
   const title = "Chrondle " + mode + (number ? " #" + number : "");
   const text = [title, summary, data.seal, detail].filter(Boolean).join("\n");
   const url = "https://www.chrondle.app" + path;
-  return { title, text, url, copy: text + "\n" + url };
+  return { title, text, url, promise, copy: text + "\n" + promise + "\n" + url };
 }
 
 // Each number is the count in hand at submission. Run length notation keeps
 // even a very long game lossless while bounding a share to at most six groups.
-export function classicCard(counts: number[], number?: number, archive?: boolean): CardData {
+export function classicCard(counts: number[], number?: number): CardData {
   const total = counts.length;
   const used = counts[total - 1];
   const runs: { clues: number; times: number }[] = [];
@@ -40,7 +44,6 @@ export function classicCard(counts: number[], number?: number, archive?: boolean
   return {
     mode: "Classic",
     number,
-    archive,
     summary:
       total +
       (total === 1 ? " guess" : " guesses") +

@@ -5,10 +5,10 @@ import { editionKey, illustration } from "./storyArt";
 describe("Share receipts", () => {
   it("keeps all fifteen clue counts without sharing the solution", () => {
     const marks = [1, 1, 2, 3, 3, 3, 4, 5, 5, 6, 6, 6, 6, 6, 6];
-    expect(cardContent(classicCard(marks, 19, true)).copy).toBe(
+    expect(cardContent(classicCard(marks, 19)).copy).toBe(
       "Chrondle Classic #19\n15 guesses · 6 clues\nClues per guess\n" +
         marks.join(" ") +
-        "\nhttps://www.chrondle.app/archive/puzzle/19",
+        "\nPlay this same puzzle:\nhttps://www.chrondle.app/archive/puzzle/19",
     );
   });
   it("makes a lossless compact key for long games", () => {
@@ -22,10 +22,10 @@ describe("Share receipts", () => {
     );
     expect(cardContent(table).url).toBe("https://www.chrondle.app/table");
   });
-  it("links directly back to past Order editions", () => {
-    expect(
-      cardContent({ mode: "Order", number: 12, archive: true, summary: "3 of 5", detail: "" }).url,
-    ).toBe("https://www.chrondle.app/archive/order/12");
+  it("always links to the numbered puzzle, which today’s address would lose at midnight", () => {
+    expect(cardContent({ mode: "Order", number: 12, summary: "3 of 5", detail: "" }).url).toBe(
+      "https://www.chrondle.app/archive/order/12",
+    );
   });
 });
 describe("Event illustrations", () => {

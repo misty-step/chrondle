@@ -1,9 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { LoadingShell } from "@/components/LoadingShell";
+import { GameIsland } from "@/components/GameIsland";
+import { OrderDaily } from "@/components/order/OrderGameIsland";
 import { useTodaysPuzzle } from "@/hooks/useTodaysPuzzle";
 import { useTodaysOrderPuzzle } from "@/hooks/useTodaysOrderPuzzle";
+import { usePuzzleData } from "@/hooks/data/usePuzzleData";
+import { useOrderPuzzleData } from "@/hooks/data/useOrderPuzzleData";
 import { ClassicArchivePuzzleClient } from "@/components/classic/ClassicArchivePuzzleClient";
 import { ArchiveOrderPuzzleClient } from "@/components/order/ArchiveOrderPuzzleClient";
 
@@ -11,47 +14,35 @@ interface EntryProps {
   puzzleNumber: number;
 }
 
-// Wait for the player's local edition before requesting any numbered puzzle.
-// The backend's latest published number can be tomorrow in this time zone.
+// Every shared result points at a numbered puzzle, so a number always opens
+// that exact puzzle. Today's plays as the daily game, streak included. A friend
+// further east can already be on tomorrow's; theirs opens too, but only the
+// link leads there: the archive itself still ends at yesterday.
 export function ClassicEntry({ puzzleNumber }: EntryProps) {
   const today = useTodaysPuzzle();
-  return <Entry mode="classic" puzzleNumber={puzzleNumber} today={today} />;
+  // Ask for the puzzle alongside today's number, not after it.
+  usePuzzleData(puzzleNumber);
+  if (today.isLoading) return <LoadingShell intent="classic" message="Opening Classic…" />;
+  if (today.puzzle?.puzzleNumber === puzzleNumber) return <GameIsland />;
+  return (
+    <ClassicArchivePuzzleClient
+      key={puzzleNumber}
+      puzzleNumber={puzzleNumber}
+      last={today.puzzle ? today.puzzle.puzzleNumber - 1 : undefined}
+    />
+  );
 }
 
 export function OrderEntry({ puzzleNumber }: EntryProps) {
   const today = useTodaysOrderPuzzle();
-  return <Entry mode="order" puzzleNumber={puzzleNumber} today={today} />;
-}
-
-function Entry({
-  mode,
-  puzzleNumber,
-  today,
-}: EntryProps & {
-  mode: "classic" | "order";
-  today: { puzzle: { puzzleNumber: number } | null; isLoading: boolean };
-}) {
-  const last = today.puzzle && today.puzzle.puzzleNumber - 1;
-  if (today.isLoading) {
-    return <LoadingShell intent={mode} message="Checking the local edition…" />;
-  }
-  if (last === null || puzzleNumber > last) {
-    const isToday = today.puzzle?.puzzleNumber === puzzleNumber;
-    return (
-      <main className={"edition " + mode}>
-        <h1 className="question">{isToday ? "This is today’s puzzle" : "Outside the archive"}</h1>
-        <p className="directions">The archive runs through yesterday in your time zone.</p>
-        <div className="continuation">
-          <Link href={"/" + mode}>Play today’s {mode === "order" ? "Order" : "Classic"}</Link>
-          <Link href={mode === "order" ? "/archive/order" : "/archive"}>Back to archive</Link>
-        </div>
-      </main>
-    );
-  }
-  const props = { puzzleNumber, last };
-  return mode === "classic" ? (
-    <ClassicArchivePuzzleClient key={puzzleNumber} {...props} />
-  ) : (
-    <ArchiveOrderPuzzleClient key={puzzleNumber} {...props} />
+  useOrderPuzzleData(puzzleNumber);
+  if (today.isLoading) return <LoadingShell intent="order" message="Opening Order…" />;
+  if (today.puzzle?.puzzleNumber === puzzleNumber) return <OrderDaily />;
+  return (
+    <ArchiveOrderPuzzleClient
+      key={puzzleNumber}
+      puzzleNumber={puzzleNumber}
+      last={today.puzzle ? today.puzzle.puzzleNumber - 1 : undefined}
+    />
   );
 }
