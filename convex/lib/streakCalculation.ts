@@ -449,3 +449,55 @@ export function applyStreakUpdate(
       throw new Error(`Unhandled update type: ${(_exhaustive as StreakUpdate).type}`);
   }
 }
+
+/** A run of consecutive completed days, stored as its length and its last day. */
+export interface StreakRun {
+  currentStreak: number;
+  lastCompletedDate?: string | null;
+}
+
+/**
+ * Join two streak histories of the same player.
+ *
+ * Each run covers known calendar days, so runs that overlap or touch become one
+ * run in which every day counts once. Runs with a gap between them stay apart:
+ * the most recent one is the current streak, because only that one can still
+ * grow. Merging the same run again changes nothing.
+ *
+ * `longestRun` is the longest run seen, so an older, longer run is not forgotten.
+ */
+export function mergeStreaks(
+  a: StreakRun,
+  b: StreakRun,
+): { currentStreak: number; lastCompletedDate?: string; longestRun: number } {
+  const longestRun = Math.max(a.currentStreak, b.currentStreak);
+
+  // An empty side adds nothing; an undated (legacy) run cannot be placed on the calendar.
+  if (
+    a.currentStreak <= 0 ||
+    b.currentStreak <= 0 ||
+    !a.lastCompletedDate ||
+    !b.lastCompletedDate
+  ) {
+    const kept = a.currentStreak >= b.currentStreak ? a : b;
+    const other = kept === a ? b : a;
+    return {
+      currentStreak: kept.currentStreak,
+      lastCompletedDate: kept.lastCompletedDate || other.lastCompletedDate || undefined,
+      longestRun,
+    };
+  }
+
+  const aIsLater = dayDifference(b.lastCompletedDate, a.lastCompletedDate) >= 0;
+  const later = aIsLater ? a : b;
+  const earlier = aIsLater ? b : a;
+  const lastCompletedDate = aIsLater ? a.lastCompletedDate : b.lastCompletedDate;
+  const daysBetweenEnds = Math.abs(dayDifference(a.lastCompletedDate, b.lastCompletedDate));
+
+  const touches = daysBetweenEnds <= later.currentStreak;
+  const currentStreak = touches
+    ? Math.max(later.currentStreak, earlier.currentStreak + daysBetweenEnds)
+    : later.currentStreak;
+
+  return { currentStreak, lastCompletedDate, longestRun: Math.max(longestRun, currentStreak) };
+}

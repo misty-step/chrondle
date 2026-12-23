@@ -5,7 +5,11 @@ import { useAppAuth } from "@/lib/auth/client";
 import { useQuery, useMutation } from "convex/react";
 import { anonymousStreakStorage } from "@/lib/secureStorage";
 import { anyPublicApi } from "@/lib/convexAnyApi";
-import { calculateStreakUpdate, applyStreakUpdate } from "../../convex/lib/streakCalculation";
+import {
+  applyStreakUpdate,
+  calculateStreakUpdate,
+  dayDifference,
+} from "../../convex/lib/streakCalculation";
 import { getLocalDateString } from "@/lib/time/dailyDate";
 import { STREAK_CONFIG } from "@/lib/constants";
 import { logger } from "@/lib/logger";
@@ -28,7 +32,8 @@ export interface StreakData {
  */
 interface UseStreakReturn {
   streakData: StreakData;
-  updateStreak: (hasWon: boolean) => StreakData;
+  /** `puzzleDate` is the day being completed; it defaults to the local calendar day. */
+  updateStreak: (hasWon: boolean, puzzleDate?: string) => StreakData;
   hasNewAchievement: boolean;
   newAchievement: string | null;
   clearNewAchievement: () => void;
@@ -99,20 +104,15 @@ export function useStreak(): UseStreakReturn {
 
   // Update streak function - routes to correct persistence layer
   const updateStreak = useCallback(
-    (hasWon: boolean): StreakData => {
+    (hasWon: boolean, puzzleDate: string = getLocalDateString()): StreakData => {
       if (isSignedIn && convexUser) {
         // Authenticated: Calculate optimistic update while backend processes
         // submitGuess mutation handles actual persistence, but we provide immediate feedback.
-        // Canonical day semantics: the player's LOCAL calendar day — this
-        // matches the date of the daily puzzle being completed (game pages
-        // resolve puzzles by local date) and the server's puzzle-date-based
-        // streak update.
-        const today = getLocalDateString();
-
+        // Day marker: the puzzle's own date, as on the server.
         const update = calculateStreakUpdate(
           convexUser.lastCompletedDate || null,
           convexUser.currentStreak,
-          today,
+          puzzleDate,
           hasWon,
         );
 
@@ -144,8 +144,11 @@ export function useStreak(): UseStreakReturn {
         let resultData: StreakData | null = null;
 
         setAnonymousStreak((prev) => {
-          // Local calendar day: same day marker the daily puzzle carries.
-          const today = getLocalDateString();
+          // Day marker: the puzzle's own date, as on the server. An earlier day
+          // than the last completion never rewinds the streak.
+          const isOlder =
+            prev.lastCompletedDate !== "" && dayDifference(puzzleDate, prev.lastCompletedDate) > 0;
+          const today = isOlder ? prev.lastCompletedDate : puzzleDate;
 
           // Calculate what should happen (explicit command pattern)
           const update = calculateStreakUpdate(
@@ -217,7 +220,13 @@ export function useStreak(): UseStreakReturn {
 
   // Trigger migration when user signs in
   useEffect(() => {
-    // Only migrate once per session
+    // A later sign-in on the same page may bring new guest days
+    if (!isSignedIn) {
+      hasMigratedRef.current = false;
+      return;
+    }
+
+    // Only migrate once per sign-in
     if (hasMigratedRef.current) {
       return;
     }
@@ -225,30 +234,47 @@ export function useStreak(): UseStreakReturn {
     // Only migrate if signed in and Convex user exists
     // CRITICAL: Must wait for convexUser to be provisioned before attempting migration
     // First-time sign-ins won't have a Convex user until creation mutation completes
-    if (!isSignedIn || !authUser || !convexUser) {
+    if (!authUser || !convexUser) {
       return;
     }
 
-    // Only migrate if there's an anonymous streak to merge
-    if (anonymousStreak.currentStreak === 0 || !anonymousStreak.lastCompletedDate) {
+    // Only migrate if there's an anonymous streak to merge.
+    // Read the device copy itself: another tab may have saved a newer day.
+    const sent = anonymousStreakStorage.get();
+    if (!sent || sent.currentStreak === 0 || !sent.lastCompletedDate) {
       return;
     }
 
-    // Trigger migration (mark as complete only AFTER success)
     logger.debug("[useStreak] Attempting anonymous streak migration:", {
-      anonymousStreak: anonymousStreak.currentStreak,
-      anonymousDate: anonymousStreak.lastCompletedDate,
+      anonymousStreak: sent.currentStreak,
+      anonymousDate: sent.lastCompletedDate,
     });
 
     mergeStreakMutation({
-      anonymousStreak: anonymousStreak.currentStreak,
-      anonymousLastCompletedDate: anonymousStreak.lastCompletedDate,
+      anonymousStreak: sent.currentStreak,
+      anonymousLastCompletedDate: sent.lastCompletedDate,
     })
       .then((result) => {
-        // Mark as migrated only after successful merge
+        // The device copy may be the only one: keep it unless the server confirms it has it
+        if (result?.merged !== true) {
+          hasMigratedRef.current = true;
+          logger.error("[useStreak] Streak not merged, keeping the device copy:", result);
+          return;
+        }
+
+        // A day saved while the merge was in flight still has to be merged
+        const stored = anonymousStreakStorage.get();
+        if (
+          stored &&
+          (stored.currentStreak !== sent.currentStreak ||
+            stored.lastCompletedDate !== sent.lastCompletedDate)
+        ) {
+          setAnonymousStreak(stored);
+          return;
+        }
+
         hasMigratedRef.current = true;
         logger.info("[useStreak] Streak migration successful:", result);
-        // Clear localStorage after successful migration
         anonymousStreakStorage.remove();
         setAnonymousStreak({ currentStreak: 0, lastCompletedDate: "" });
       })

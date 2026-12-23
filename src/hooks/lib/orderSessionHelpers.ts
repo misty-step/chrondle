@@ -123,8 +123,59 @@ export function persistSession(puzzleId: Id<"orderPuzzles">, state: OrderSession
   }
 }
 
+/** Every guest session on this device, by storage key. */
+function sessionKeys(): string[] {
+  const keys: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key?.startsWith(ORDER_SESSION_PREFIX)) keys.push(key);
+  }
+  return keys;
+}
+
+export interface FinishedOrderGame {
+  puzzleId: string;
+  ordering: string[];
+  attempts: OrderAttempt[];
+  score: AttemptScore;
+}
+
 /**
- * Remove stale sessions older than SESSION_TTL_MS
+ * Send every game finished as a guest to the signed-in account. A device copy is
+ * removed only once the account holds that same result; anything else stays.
+ */
+export async function reconcileOrderSessions(
+  save: (game: FinishedOrderGame) => Promise<{ status: string } | null | undefined>,
+): Promise<void> {
+  if (typeof window === "undefined") return;
+  try {
+    for (const key of sessionKeys()) {
+      const puzzleId = key.slice(ORDER_SESSION_PREFIX.length);
+      const snapshot = localStorage.getItem(key);
+      const session = readSession(puzzleId as Id<"orderPuzzles">, []);
+      if (!session?.completedAt || !session.attempts.length) continue;
+      try {
+        const result = await save({
+          puzzleId,
+          ordering: session.ordering,
+          attempts: session.attempts,
+          score: { attempts: session.attempts.length },
+        });
+        if (result?.status === "recorded" && localStorage.getItem(key) === snapshot) {
+          localStorage.removeItem(key);
+        }
+      } catch (error) {
+        logger.warn("[orderSessionHelpers] Finished game not saved yet, keeping it here", error);
+      }
+    }
+  } catch (error) {
+    logger.warn("[orderSessionHelpers] Failed to read finished games", error);
+  }
+}
+
+/**
+ * Remove unfinished sessions older than SESSION_TTL_MS. A finished game is the
+ * guest's only record of it and is kept until an account has it.
  * No-op if window is undefined (SSR)
  */
 export function pruneStaleSessions(): void {
@@ -133,16 +184,8 @@ export function pruneStaleSessions(): void {
   }
 
   const now = Date.now();
-  const keysToCheck: string[] = [];
 
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key && key.startsWith(ORDER_SESSION_PREFIX)) {
-      keysToCheck.push(key);
-    }
-  }
-
-  for (const key of keysToCheck) {
+  for (const key of sessionKeys()) {
     try {
       const raw = localStorage.getItem(key);
       if (!raw) {
@@ -150,6 +193,9 @@ export function pruneStaleSessions(): void {
       }
 
       const parsed = JSON.parse(raw) as StoredOrderSession | null;
+      if (parsed?.completedAt) {
+        continue;
+      }
       if (!parsed?.updatedAt || now - parsed.updatedAt > SESSION_TTL_MS) {
         localStorage.removeItem(key);
       }

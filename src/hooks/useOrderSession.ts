@@ -56,13 +56,16 @@ export function useOrderSession(
       baselineOrder.length ? { ...DEFAULT_STATE, ordering: baselineOrder } : DEFAULT_STATE,
     [baselineOrder],
   );
+  // Signed in, the account decides; only a finished guest game that has not
+  // reached the account yet is still shown from this device.
+  const loadState = (): OrderSessionState => {
+    if (!puzzleId) return DEFAULT_STATE;
+    const saved = readSession(puzzleId, baselineOrder);
+    return saved && (!isAuthenticated || saved.completedAt) ? saved : createBaseState();
+  };
   const [storedState, setStoredState] = useState<StoredOrderSessionState>(() => ({
     sessionKey,
-    state: !puzzleId
-      ? DEFAULT_STATE
-      : isAuthenticated
-        ? createBaseState()
-        : (readSession(puzzleId, baselineOrder) ?? createBaseState()),
+    state: loadState(),
   }));
 
   const writeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -98,14 +101,7 @@ export function useOrderSession(
     pruneStaleSessions();
   }, [shouldPersist, puzzleId]);
 
-  const state =
-    storedState.sessionKey === sessionKey
-      ? storedState.state
-      : !puzzleId
-        ? DEFAULT_STATE
-        : isAuthenticated
-          ? createBaseState()
-          : (readSession(puzzleId, baselineOrder) ?? createBaseState());
+  const state = storedState.sessionKey === sessionKey ? storedState.state : loadState();
 
   const updateState = useCallback(
     (updater: (prev: OrderSessionState) => OrderSessionState) => {

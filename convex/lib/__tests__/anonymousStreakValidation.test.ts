@@ -7,111 +7,10 @@
 
 import { describe, it, expect } from "vitest";
 
-// Import the validation function
-// Note: We need to test this indirectly through the mutation
-// For now, we'll create a mock of the validation logic to test
+import { validateAnonymousStreak } from "../../migration/anonymous";
+import { getUTCDateString } from "../streakCalculation";
 
-/**
- * Mock validation function matching the implementation in users.ts
- * This ensures our tests match the actual implementation
- */
-interface StreakValidationResult {
-  isValid: boolean;
-  reason?: string;
-}
-
-function getUTCDateString(date: Date = new Date()): string {
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(date.getUTCDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function validateAnonymousStreak(
-  streakCount: number,
-  lastCompletedDate: string,
-): StreakValidationResult {
-  // Rule 1: Validate date format
-  const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
-  if (!isoDatePattern.test(lastCompletedDate)) {
-    return {
-      isValid: false,
-      reason: "Invalid date format (expected YYYY-MM-DD)",
-    };
-  }
-
-  // Verify it's a real date (not 2024-13-45)
-  const lastDate = new Date(lastCompletedDate + "T00:00:00.000Z");
-  if (isNaN(lastDate.getTime())) {
-    return {
-      isValid: false,
-      reason: "Invalid date value",
-    };
-  }
-
-  // Ensure date roundtrips correctly (catches edge cases)
-  if (getUTCDateString(lastDate) !== lastCompletedDate) {
-    return {
-      isValid: false,
-      reason: "Date does not roundtrip correctly",
-    };
-  }
-
-  // Rule 2: Date must not be in the future
-  const now = new Date();
-  const today = getUTCDateString(now);
-  if (lastCompletedDate > today) {
-    return {
-      isValid: false,
-      reason: "Date cannot be in the future",
-    };
-  }
-
-  // Rule 3: Date must not be too old (90 days is generous limit)
-  const ninetyDaysAgo = new Date(now);
-  ninetyDaysAgo.setUTCDate(ninetyDaysAgo.getUTCDate() - 90);
-  const ninetyDaysAgoString = getUTCDateString(ninetyDaysAgo);
-  if (lastCompletedDate < ninetyDaysAgoString) {
-    return {
-      isValid: false,
-      reason: "Date is too old (>90 days)",
-    };
-  }
-
-  // Rule 4: Streak count must be positive
-  if (streakCount < 0) {
-    return {
-      isValid: false,
-      reason: "Streak count cannot be negative",
-    };
-  }
-
-  // Rule 5: Maximum streak cap (365 days = 1 year)
-  const MAX_ANONYMOUS_STREAK = 365;
-  if (streakCount > MAX_ANONYMOUS_STREAK) {
-    return {
-      isValid: false,
-      reason: `Streak count exceeds maximum (${MAX_ANONYMOUS_STREAK} days)`,
-    };
-  }
-
-  // Rule 6: Streak length must be consistent with date range
-  if (streakCount > 0) {
-    const firstDay = new Date(lastDate);
-    firstDay.setUTCDate(firstDay.getUTCDate() - (streakCount - 1));
-    const firstDayString = getUTCDateString(firstDay);
-
-    // First day must be within our 90-day window
-    if (firstDayString < ninetyDaysAgoString) {
-      return {
-        isValid: false,
-        reason: "Streak extends beyond plausible date range",
-      };
-    }
-  }
-
-  return { isValid: true };
-}
+const FIRST_PUZZLE = "2025-07-01";
 
 describe("Anonymous Streak Validation", () => {
   describe("Date Format Validation", () => {
@@ -153,24 +52,22 @@ describe("Anonymous Streak Validation", () => {
   });
 
   describe("Date Plausibility Validation", () => {
-    it("should reject future dates", () => {
-      const tomorrow = new Date();
-      tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-      const tomorrowString = getUTCDateString(tomorrow);
+    it("should accept tomorrow in UTC, which is already today further east", () => {
+      const tomorrow = getUTCDateString(new Date(Date.now() + 86_400_000));
+      expect(validateAnonymousStreak(1, tomorrow).isValid).toBe(true);
+    });
 
-      const result = validateAnonymousStreak(1, tomorrowString);
+    it("should reject dates no player's calendar has reached", () => {
+      const result = validateAnonymousStreak(
+        1,
+        getUTCDateString(new Date(Date.now() + 2 * 86_400_000)),
+      );
       expect(result.isValid).toBe(false);
       expect(result.reason).toContain("future");
     });
 
-    it("should reject dates more than 90 days old", () => {
-      const tooOld = new Date();
-      tooOld.setUTCDate(tooOld.getUTCDate() - 91);
-      const tooOldString = getUTCDateString(tooOld);
-
-      const result = validateAnonymousStreak(1, tooOldString);
-      expect(result.isValid).toBe(false);
-      expect(result.reason).toContain("too old");
+    it("should accept a streak that ended long ago", () => {
+      expect(validateAnonymousStreak(10, "2025-09-30", FIRST_PUZZLE).isValid).toBe(true);
     });
 
     it("should accept date exactly 90 days ago", () => {
@@ -224,27 +121,18 @@ describe("Anonymous Streak Validation", () => {
       expect(result.isValid).toBe(true);
     });
 
-    it("should reject maximum cap streak (365 days) if it extends beyond window", () => {
-      // A 365-day streak ending today would start 364 days ago,
-      // which exceeds our 90-day validation window
+    it("should reject fractional and non-finite counts", () => {
       const today = getUTCDateString(new Date());
-      const result = validateAnonymousStreak(365, today);
-      expect(result.isValid).toBe(false);
-      expect(result.reason).toContain("plausible date range");
+      for (const count of [1.5, NaN, Infinity]) {
+        expect(validateAnonymousStreak(count, today).isValid).toBe(false);
+      }
     });
 
-    it("should reject streak exceeding maximum (366 days)", () => {
-      const today = getUTCDateString(new Date());
-      const result = validateAnonymousStreak(366, today);
+    it("should accept a streak reaching back to the first puzzle, and not one day more", () => {
+      expect(validateAnonymousStreak(400, "2026-08-04", FIRST_PUZZLE).isValid).toBe(true);
+      const result = validateAnonymousStreak(401, "2026-08-04", FIRST_PUZZLE);
       expect(result.isValid).toBe(false);
-      expect(result.reason).toContain("exceeds maximum");
-    });
-
-    it("should reject arbitrarily large streak (1000 days)", () => {
-      const today = getUTCDateString(new Date());
-      const result = validateAnonymousStreak(1000, today);
-      expect(result.isValid).toBe(false);
-      expect(result.reason).toContain("exceeds maximum");
+      expect(result.reason).toContain("before the first puzzle");
     });
   });
 
@@ -264,18 +152,7 @@ describe("Anonymous Streak Validation", () => {
       expect(result.isValid).toBe(true);
     });
 
-    it("should reject streak that extends beyond 90-day window", () => {
-      const eightyDaysAgo = new Date();
-      eightyDaysAgo.setUTCDate(eightyDaysAgo.getUTCDate() - 80);
-      const dateString = getUTCDateString(eightyDaysAgo);
-
-      // Claiming 85-day streak ending 80 days ago would start 165 days ago
-      const result = validateAnonymousStreak(85, dateString);
-      expect(result.isValid).toBe(false);
-      expect(result.reason).toContain("plausible date range");
-    });
-
-    it("should accept maximum realistic streak (90 days ending today)", () => {
+    it("should accept a 90-day streak ending today", () => {
       const today = getUTCDateString(new Date());
       const result = validateAnonymousStreak(90, today);
       expect(result.isValid).toBe(true);
@@ -283,9 +160,8 @@ describe("Anonymous Streak Validation", () => {
   });
 
   describe("Security Attack Vectors", () => {
-    it("should prevent arbitrary streak inflation (1000 days)", () => {
-      const today = getUTCDateString(new Date());
-      const result = validateAnonymousStreak(1000, today);
+    it("should prevent arbitrary streak inflation", () => {
+      const result = validateAnonymousStreak(10_000, getUTCDateString(new Date()), FIRST_PUZZLE);
       expect(result.isValid).toBe(false);
     });
 
@@ -296,20 +172,8 @@ describe("Anonymous Streak Validation", () => {
     });
 
     it("should prevent ancient date manipulation", () => {
-      const ancientDate = "2020-01-01";
-      const result = validateAnonymousStreak(10, ancientDate);
+      const result = validateAnonymousStreak(10, "2020-01-01", FIRST_PUZZLE);
       expect(result.isValid).toBe(false);
-    });
-
-    it("should prevent streak/date mismatch (small date, huge streak)", () => {
-      const yesterday = new Date();
-      yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-      const yesterdayString = getUTCDateString(yesterday);
-
-      // Claiming 365-day streak ending yesterday would start 364 days ago
-      const result = validateAnonymousStreak(365, yesterdayString);
-      expect(result.isValid).toBe(false);
-      expect(result.reason).toContain("plausible date range");
     });
 
     it("should prevent SQL injection attempts in date string", () => {
@@ -328,8 +192,7 @@ describe("Anonymous Streak Validation", () => {
   describe("Edge Cases", () => {
     it("should handle leap year dates correctly", () => {
       const result = validateAnonymousStreak(1, "2024-02-29");
-      // Will be rejected as too old, but date format should be valid
-      expect(result.reason).not.toContain("Invalid date format");
+      expect(result.isValid).toBe(true);
     });
 
     it("should reject non-leap year Feb 29", () => {
@@ -339,14 +202,12 @@ describe("Anonymous Streak Validation", () => {
 
     it("should handle month boundaries correctly", () => {
       const result = validateAnonymousStreak(1, "2025-01-31");
-      // Will be rejected as too old, but date should be valid
-      expect(result.reason).not.toContain("Invalid date value");
+      expect(result.isValid).toBe(true);
     });
 
     it("should handle year boundaries correctly", () => {
       const result = validateAnonymousStreak(1, "2024-12-31");
-      // Will be rejected as too old, but date should be valid
-      expect(result.reason).not.toContain("Invalid date value");
+      expect(result.isValid).toBe(true);
     });
   });
 
