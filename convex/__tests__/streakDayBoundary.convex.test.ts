@@ -73,6 +73,44 @@ describe("streak day boundaries (local-day semantics)", () => {
     });
   }
 
+  it("keeps the streak when a friend's link opens tomorrow's puzzle before today's is played", async () => {
+    // Evening of 07-06 in Los Angeles; the friend's day is already 07-07.
+    vi.setSystemTime(new Date("2026-07-07T04:00:00.000Z"));
+    const t = convexTest(schema, modules);
+    const clerkId = "invited_ahead";
+    const { puzzleId: tomorrow, userId } = await seed(
+      t,
+      clerkId,
+      { currentStreak: 3, longestStreak: 5, lastCompletedDate: "2026-07-05" },
+      "2026-07-07",
+    );
+    const today = await t.run((ctx) =>
+      ctx.db.insert("puzzles", {
+        puzzleNumber: 99,
+        date: "2026-07-06",
+        targetYear: 1969,
+        events: ["E1", "E2", "E3", "E4", "E5", "E6"],
+        playCount: 0,
+        avgGuesses: 0,
+        updatedAt: Date.now(),
+      }),
+    );
+    const player = t.withIdentity({ subject: clerkId });
+    const hit = { start: 1969, end: 1969, hintsUsed: 0 };
+
+    await player.mutation(puzzlesMutations.submitRange, {
+      ...hit,
+      puzzleId: tomorrow,
+      localDate: "2026-07-06",
+    });
+    expect((await getUser(t, userId))?.currentStreak).toBe(3);
+
+    await player.mutation(puzzlesMutations.submitRange, { ...hit, puzzleId: today });
+    const user = await getUser(t, userId);
+    expect(user?.currentStreak).toBe(5);
+    expect(user?.lastCompletedDate).toBe("2026-07-07");
+  });
+
   it("continues the streak when completing today's LOCAL puzzle after 00:00 UTC", async () => {
     // 2026-07-07T04:00Z = evening of 2026-07-06 in US timezones.
     // The player's local "today" (and thus the puzzle they play) is 07-06.

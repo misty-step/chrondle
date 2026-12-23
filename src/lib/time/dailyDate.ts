@@ -93,3 +93,17 @@ export function getMillisUntilLocalMidnight(now: Date = new Date()): number {
   tomorrow.setHours(0, 0, 0, 0);
   return tomorrow.getTime() - now.getTime();
 }
+
+/**
+ * How many days past the player's local date have already begun somewhere on Earth.
+ *
+ * Clocks run up to UTC+14, so a friend may share a puzzle from a day that has
+ * not reached this player yet. Such a puzzle is out in the world and playable;
+ * anything later is unpublished.
+ *
+ * @param now - Optional current Date (injectable for testing)
+ */
+export function getDaysOpenAhead(now: Date = new Date()): number {
+  const local = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000;
+  return Math.floor((now.getTime() + 14 * 3_600_000) / 86_400_000) - local;
+}

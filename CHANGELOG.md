@@ -2,6 +2,14 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+# [0.26.0](https://github.com/misty-step/chrondle/compare/v1.25.0...v0.26.0) (2026-12-23)
+
+### What's new
+
+- Share today's Classic or Order and your friend opens that exact puzzle, even if it is still yesterday where they live.
+- Playing a friend's puzzle early keeps your streak, and the day counts once you reach it.
+- Chrondle's version now starts with 0, because the game is still finding its shape. This release follows 1.25.0. Nothing was removed, and older releases keep the numbers they had.
+
 # [1.25.0](https://github.com/misty-step/chrondle/compare/v1.24.1...v1.25.0) (2026-12-20)
 
 ### Features

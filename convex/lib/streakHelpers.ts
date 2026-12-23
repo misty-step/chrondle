@@ -1,6 +1,11 @@
 import { DatabaseWriter } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
-import { calculateStreakUpdate, applyStreakUpdate, dayDifference } from "./streakCalculation";
+import {
+  calculateStreakUpdate,
+  applyStreakUpdate,
+  dayDifference,
+  getUTCDateString,
+} from "./streakCalculation";
 import { classifyPuzzle, isDailyPuzzle } from "./puzzleType";
 
 /**
@@ -65,12 +70,14 @@ export function shouldUpdateStreakForPuzzle(
  * @param userId - User ID to update
  * @param hasWon - Whether the user won the puzzle
  * @param puzzleDate - ISO date string (YYYY-MM-DD) of the puzzle being played
+ * @param localDate - The player's own day, when a friend's link opened a later day's puzzle
  */
 export async function updateUserStreak(
   ctx: { db: DatabaseWriter },
   userId: Id<"users">,
   hasWon: boolean,
   puzzleDate: string,
+  localDate?: string,
 ) {
   const user = await ctx.db.get(userId);
   if (!user) {
@@ -92,6 +99,19 @@ export async function updateUserStreak(
       lastCompletedDate: user.lastCompletedDate,
       userId,
     });
+    return;
+  }
+
+  // Playing tomorrow's puzzle from a friend's link while today's is still
+  // unplayed must not count today as missed. Leave the streak as it is;
+  // finishing today's puzzle picks this one up below.
+  if (
+    localDate &&
+    puzzleDate > localDate &&
+    user.currentStreak > 0 &&
+    user.lastCompletedDate &&
+    dayDifference(user.lastCompletedDate, localDate) === 1
+  ) {
     return;
   }
 
@@ -145,4 +165,27 @@ export async function updateUserStreak(
     newStreak: newState.currentStreak,
     longestStreak,
   });
+
+  if (hasWon) {
+    const nextDate = getUTCDateString(new Date(Date.parse(puzzleDate) + 86_400_000));
+    if (await wonPuzzleOf(ctx, userId, nextDate)) {
+      await updateUserStreak(ctx, userId, true, nextDate);
+    }
+  }
+}
+
+async function wonPuzzleOf(ctx: { db: DatabaseWriter }, userId: Id<"users">, date: string) {
+  const puzzle = await ctx.db
+    .query("puzzles")
+    .withIndex("by_date", (q) => q.eq("date", date))
+    .first();
+  if (!puzzle) return false;
+  const play = await ctx.db
+    .query("plays")
+    .withIndex("by_user_puzzle", (q) => q.eq("userId", userId).eq("puzzleId", puzzle._id))
+    .first();
+  return !!(
+    play?.completedAt &&
+    play.ranges?.some((r) => r.start <= puzzle.targetYear && puzzle.targetYear <= r.end)
+  );
 }

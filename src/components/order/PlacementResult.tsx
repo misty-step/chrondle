@@ -43,7 +43,6 @@ export function PlacementResult({
           card={{
             mode: "Order",
             number: puzzleNumber,
-            archive: isArchive,
             summary: score + " of " + max + " correct",
             detail: points.map((p) => (p ? "✓" : "×")).join("  "),
           }}

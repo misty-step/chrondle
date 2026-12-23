@@ -47,11 +47,12 @@ async function handlePostRangeSubmission(
   puzzleDate: string,
   hasWon: boolean,
   hasLost: boolean,
+  localDate?: string,
 ): Promise<void> {
   if (hasWon) {
     await updatePuzzleStats(ctx, puzzleId);
     try {
-      await updateUserStreak(ctx, userId, true, puzzleDate);
+      await updateUserStreak(ctx, userId, true, puzzleDate, localDate);
     } catch (error) {
       console.error("[submitRange] Streak update failed (non-critical):", error);
     }
@@ -60,7 +61,7 @@ async function handlePostRangeSubmission(
 
   if (hasLost) {
     try {
-      await updateUserStreak(ctx, userId, false, puzzleDate);
+      await updateUserStreak(ctx, userId, false, puzzleDate, localDate);
     } catch (error) {
       console.error("[submitRange] Streak update failed (non-critical):", error);
     }
@@ -195,6 +196,7 @@ export const submitRange = mutation({
     start: v.number(),
     end: v.number(),
     hintsUsed: v.number(),
+    localDate: v.optional(v.string()), // Sent only when the puzzle's day has not begun for the player
   },
   handler: async (ctx, args) => {
     // Security: derive userId from auth context, never trust client
@@ -265,7 +267,15 @@ export const submitRange = mutation({
         updatedAt: timestamp,
       });
 
-      await handlePostRangeSubmission(ctx, userId, args.puzzleId, puzzle.date, contained, hasLost);
+      await handlePostRangeSubmission(
+        ctx,
+        userId,
+        args.puzzleId,
+        puzzle.date,
+        contained,
+        hasLost,
+        args.localDate,
+      );
 
       return {
         contained,
@@ -290,7 +300,15 @@ export const submitRange = mutation({
       updatedAt: timestamp,
     });
 
-    await handlePostRangeSubmission(ctx, userId, args.puzzleId, puzzle.date, contained, false);
+    await handlePostRangeSubmission(
+      ctx,
+      userId,
+      args.puzzleId,
+      puzzle.date,
+      contained,
+      false,
+      args.localDate,
+    );
 
     return {
       contained,

@@ -121,10 +121,12 @@ test.describe("Past editions", () => {
       }
       await expect(page.getByRole("link", { name: "Next", exact: true })).toHaveCount(0);
       await page.goto(base + today);
-      await expect(page.getByRole("heading", { name: "This is today’s puzzle" })).toBeVisible({
-        timeout: 15000,
-      });
+      await page.waitForURL("**/" + mode.toLowerCase(), { timeout: 15000 });
+      expect(await readHeaderPuzzleNumber(page)).toBe(today);
+      // The friend's day has begun: their link opens the very puzzle they shared.
       await page.goto(base + (today + 1));
+      expect(await readHeaderPuzzleNumber(page)).toBe(today + 1);
+      await page.goto(base + (today + 2));
       await expect(page.getByRole("heading", { name: "Outside the archive" })).toBeVisible({
         timeout: 15000,
       });
