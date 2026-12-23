@@ -65,6 +65,19 @@ describe("generated changelog consumer", () => {
     expect(loadRelease("9999.0.0")).toBeUndefined();
   });
 
+  it("stays on v0 and ships the version the package names", () => {
+    const [newest] = parseChangelog(readFileSync("CHANGELOG.md", "utf8"));
+    const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+    expect(newest.version).toBe(version);
+    expect(version).toMatch(/^0\./);
+  });
+
+  it("never lists the leftover 1.25.1, which no player was given", () => {
+    const versions = parseChangelog(readFileSync("CHANGELOG.md", "utf8")).map((r) => r.version);
+    expect(versions).not.toContain("1.25.1");
+    expect(versions.findIndex((v) => !v.startsWith("0."))).toBe(versions.indexOf("1.25.0"));
+  });
+
   it("refuses a missing build-time constant instead of reading repository files", () => {
     vi.stubEnv("CHRONDLE_CHANGELOG", undefined);
     expect(() => loadAllReleases()).toThrow("no generated releases");

@@ -16,7 +16,6 @@ interface GameCompleteProps {
   puzzleNumber?: number;
   targetYear?: number;
   events?: string[];
-  isArchive?: boolean;
 }
 
 function breakdownFor(range?: RangeGuess) {
@@ -40,7 +39,6 @@ export function GameComplete({
   puzzleNumber,
   targetYear,
   events,
-  isArchive,
 }: GameCompleteProps) {
   const bet = ranges.at(-1);
   const breakdown = breakdownFor(bet);
@@ -90,7 +88,6 @@ export function GameComplete({
         data={{
           mode: "Classic",
           number: puzzleNumber,
-          archive: isArchive,
           summary: totalScore + " points",
           detail: hasWon ? "Hit" : "Miss",
         }}

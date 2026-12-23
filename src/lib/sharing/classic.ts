@@ -84,13 +84,12 @@ export function generateClassicShareText(
     }
 
     if (options.edition && puzzleNumber) {
-      const path = options.edition === "archive" ? "/archive/puzzle/" + puzzleNumber : "/classic";
       const count = Math.min(6, Math.max(1, 1 + (primaryRange.hintsUsed ?? 0)));
       const marks = "▪️".repeat(count - 1) + (hasWon ? "🟩" : "🟥") + "⬜".repeat(6 - count);
       return [
         buildShareHeader("Classic", puzzleNumber),
         marks + " " + totalScore + "/100",
-        CHRONDLE_URL + path,
+        CHRONDLE_URL + "/archive/puzzle/" + puzzleNumber,
       ].join("\n");
     }
 

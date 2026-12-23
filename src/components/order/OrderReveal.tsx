@@ -142,7 +142,6 @@ function ArrangementResult({
         data={{
           mode: "Order",
           number: puzzleNumber,
-          archive: isArchive,
           summary: score.attempts + " " + attemptLabel,
           detail: archivalDisplay.title,
         }}

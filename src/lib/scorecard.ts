@@ -1,7 +1,6 @@
 export type CardData = {
   mode: "Classic" | "Order" | "Table";
   number?: number;
-  archive?: boolean;
   summary: string;
   detail: string;
   invite?: string;
@@ -9,11 +8,12 @@ export type CardData = {
 };
 
 export function cardContent(data: CardData) {
-  const { mode, number, archive, summary, detail, invite } = data;
+  const { mode, number, summary, detail, invite } = data;
   const route = mode.toLowerCase();
+  // A result names its puzzle, never "today": the friend's today can be another day.
   const path = invite
     ? "/table?room=" + encodeURIComponent(invite)
-    : archive && number
+    : number
       ? "/archive/" + (mode === "Classic" ? "puzzle" : "order") + "/" + number
       : "/" + route;
   const title = "Chrondle " + mode + (number ? " #" + number : "");
@@ -24,7 +24,7 @@ export function cardContent(data: CardData) {
 
 // Each number is the count in hand at submission. Run length notation keeps
 // even a very long game lossless while bounding a share to at most six groups.
-export function classicCard(counts: number[], number?: number, archive?: boolean): CardData {
+export function classicCard(counts: number[], number?: number): CardData {
   const total = counts.length;
   const used = counts[total - 1];
   const runs: { clues: number; times: number }[] = [];
@@ -40,7 +40,6 @@ export function classicCard(counts: number[], number?: number, archive?: boolean
   return {
     mode: "Classic",
     number,
-    archive,
     summary:
       total +
       (total === 1 ? " guess" : " guesses") +
