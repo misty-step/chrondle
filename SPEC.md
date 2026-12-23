@@ -65,32 +65,18 @@ Five stories join two dated anchors. Race allows 45 seconds per story, and tied 
   progress, change game preferences or emit browser gameplay events. Other
   routes retain their existing authorization and browser measurement behavior.
 
-## Native release behavior
+## Production releases
 
-- Reviewed trunk changes are checked on the project's own native executor, not
-  GitHub-hosted compute. A moved-trunk tick selects one immutable source revision,
-  runs slim checks, builds once with public production settings, exercises that
-  artifact locally, and promotes those same bytes. Full checks run twice daily
-  even when trunk has not changed; a full failure does not hold later slim releases.
-- A release reads back the serving revision on all three production hosts and
-  exercises discovery, Classic entry and denied billing requests. Failed release
-  smoke restores the prior Worker only when its actual backend origin matches;
-  recovery is checked and the release still reports failure to the owned intake.
-- A web-only release never deploys, migrates or restores the accepted backend.
-- A release whose candidate changes `backend/` or `convex/` ships the backend in
-  the same train run, before the web: it takes an R2 backup through the
-  backend's operator backup route, deploys the backend's production
-  environment, and reads `/_backend/version` back as the candidate revision.
-  Only then does it deploy the web artifact and read back all three hosts. Any
-  failed step rolls the backend and the web back to their prior versions
-  automatically and reports failure to the owned intake; recovery never restores
-  data, and the pre-deploy backup is the data recovery point.
-- The train runs in a fresh Boat sandbox per release, started on a schedule
-  from outside the repo, with no GitHub Actions and no standing build host in
-  the release path. Production's serving version annotation, not local state,
-  says what was last promoted. Credentials reach the sandbox only after the
-  credential-free build and checks pass, and the sandbox is deleted after the
-  run's evidence is collected.
+- A reviewed merge to master builds once on GitHub Actions with public settings.
+  The tested bundles go to production after a check that master is still current.
+- When backend or Convex source differs from the serving backend, the release
+  requires a backup and verifies the new backend before switching the website.
+  A web-only release leaves the backend in place.
+- Check all three hosts for the exact revision, backend health and discovery.
+  Check game entry and denied billing requests. Failed promotion or readback
+  restores the prior versions independently, checks recovery and reports
+  failure. Never roll back player data or change backend origins automatically.
+  See [production releases](docs/native-release.md).
 
 ## Player account privacy
 

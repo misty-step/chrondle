@@ -1,0 +1,88 @@
+name: Deploy Chrondle
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chrondle-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: Production
+    outputs:
+      current: ${{ steps.head.outputs.current }}
+    env:
+      CHRONDLE_REVISION: ${{ github.sha }}
+      NEXT_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+        env:
+          ONNXRUNTIME_NODE_INSTALL_CUDA: "skip"
+      - name: Check release, sign-in and backup behavior
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          bun run test --maxWorkers=2 streakSignIn.integration orderSignIn.integration mergeAnonymousStreak streakDayBoundary changelog.test
+          bun run backend:test --maxWorkers=2 backup.test adminMaintenance.test
+      - name: Build once with public settings and test the packaged Workers
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo install worker-build --version 0.8.7 --locked
+          jq -er 'to_entries[] | select(.key | startswith("NEXT_PUBLIC_")) | "\(.key)=\(.value)"' web/production.json > "$RUNNER_TEMP/public.env"
+          node --env-file="$RUNNER_TEMP/public.env" -e 'require("child_process").execSync("bun run build:cf", {stdio: "inherit"})'
+          bun scripts/package-worker.mjs
+          bun x --no-install wrangler versions upload --no-experimental-provision --name chrondle-backend --config .release/backend/wrangler.json --dry-run
+          bun x --no-install wrangler versions upload --no-experimental-provision --name chrondle --config .release/wrangler.json --dry-run
+          CHRONDLE_ARTIFACT=.release bun run test:worker-routes
+          CHRONDLE_ARTIFACT=.release bun run test:discovery
+      - name: Skip a superseded merge or rerun
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then echo current=true >> "$GITHUB_OUTPUT"; fi
+      - name: Back up, deploy chrondle-backend then chrondle and roll back on failure
+        if: steps.head.outputs.current == 'true'
+        run: python3 -u scripts/deploy.py
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+
+  release:
+    needs: deploy
+    if: needs.deploy.outputs.current == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish the verified version once, even when it follows a larger number
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(jq -er .version package.json)"
+          if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
+          awk '/^# \[/{if (++n == 2) exit; next} n' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --target "$GITHUB_SHA" --latest --title "$tag" --notes-file "$RUNNER_TEMP/notes.md"

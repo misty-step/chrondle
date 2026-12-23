@@ -264,9 +264,8 @@ A Convex snapshot carries only the application tables. `to-backup --as-of <time>
    the reviewed frontend through the existing workflow, and resume writes on the
    backend. The source compatibility slice may ship first while the setting
    remains on Convex. There is no production Wrangler URL/default to edit or
-   parallel backend selector. `scripts/host-cd.py` remains an inactive native-web
-   recovery path pinned to Convex; it is usable only after the data-preserving
-   reverse migration, not as an automatic Cloudflare-backend rollback.
+   parallel backend selector. The former native host recovery scripts have
+   since been retired. See [production releases](../native-release.md).
 4. Keep Convex paused but intact until the new backend has been proven with real user paths.
 
 **Rollback before any write is accepted on Cloudflare:** restore the previous `NEXT_PUBLIC_CONVEX_URL` and resume Convex.
