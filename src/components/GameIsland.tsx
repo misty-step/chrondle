@@ -118,7 +118,7 @@ export function GameIsland() {
           reportClassicSubmissionError("after_save");
         }
         if (won && draftId) setAcceptedDraft(draftId);
-        updateStreak(won);
+        updateStreak(won, puzzle.date);
       }
       return accepted;
     },

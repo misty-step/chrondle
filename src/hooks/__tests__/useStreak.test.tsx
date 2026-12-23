@@ -237,8 +237,8 @@ describe("useStreak", () => {
     it("should trigger mergeStreakMutation when transitioning from anonymous to authenticated", async () => {
       const mockMergeMutation = vi.fn(() =>
         Promise.resolve({
+          merged: true,
           mergedStreak: 8,
-          source: "combined",
         }),
       );
 
@@ -286,8 +286,8 @@ describe("useStreak", () => {
     it("should clear localStorage after successful migration", async () => {
       const mockMergeMutation = vi.fn(() =>
         Promise.resolve({
+          merged: true,
           mergedStreak: 8,
-          source: "combined",
         }),
       );
 
@@ -369,8 +369,8 @@ describe("useStreak", () => {
     it("should NOT migrate twice for the same session", async () => {
       const mockMergeMutation = vi.fn(() =>
         Promise.resolve({
+          merged: true,
           mergedStreak: 8,
-          source: "combined",
         }),
       );
 

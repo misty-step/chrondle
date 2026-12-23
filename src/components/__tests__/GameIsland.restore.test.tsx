@@ -22,6 +22,7 @@ const ready: ReadyState = {
     targetYear: 2000,
     events: [],
     puzzleNumber: 42,
+    date: "2026-10-21",
   },
   guesses: [],
   ranges: [{ start: 1990, end: 2010, score: 84, hintsUsed: 1, timestamp: 1000 }],
@@ -115,7 +116,7 @@ describe("GameIsland restored completion", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Submit fixture range" }));
     });
-    expect(updateStreak).toHaveBeenCalledExactlyOnceWith(true);
+    expect(updateStreak).toHaveBeenCalledExactlyOnceWith(true, "2026-10-21");
     expect(vi.mocked(useVictoryConfetti).mock.calls.at(-1)?.[1].disabled).toBe(false);
   });
   it("does not award a rejected submission", async () => {
@@ -139,7 +140,7 @@ describe("GameIsland restored completion", () => {
       await expect(commits.latest).resolves.toBe(true);
     });
     expect(submit).toHaveBeenCalledTimes(1);
-    expect(updateStreak).toHaveBeenCalledExactlyOnceWith(true);
+    expect(updateStreak).toHaveBeenCalledExactlyOnceWith(true, "2026-10-21");
     expect(vi.mocked(useVictoryConfetti).mock.calls.at(-1)?.[1].disabled).toBe(false);
   });
 });

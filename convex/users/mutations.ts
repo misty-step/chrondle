@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, internalMutation } from "../_generated/server";
+import { mergeStreaks } from "../lib/streakCalculation";
 import {
   findUnlinkedLegacyUserByVerifiedEmail,
   findUserByIdentity,
@@ -76,8 +77,17 @@ export const getOrCreateCurrentUser = mutation({
               clerkId: `superseded:${existingUser._id}`,
               updatedAt: Date.now(),
             });
+            // The placeholder may already hold a streak merged from this device.
+            const streak = mergeStreaks(legacyMatch, existingUser);
             await ctx.db.patch(legacyMatch._id, {
               authSubject: identity.subject,
+              currentStreak: streak.currentStreak,
+              lastCompletedDate: streak.lastCompletedDate,
+              longestStreak: Math.max(
+                legacyMatch.longestStreak,
+                existingUser.longestStreak,
+                streak.longestRun,
+              ),
               updatedAt: Date.now(),
             });
             const recovered = await ctx.db.get(legacyMatch._id);

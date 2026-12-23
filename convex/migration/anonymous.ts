@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { getAuthenticatedUser } from "../users/helpers";
 import { mutation } from "../_generated/server";
-import { isConsecutiveDay, getUTCDateString } from "../lib/streakCalculation";
+import { dayDifference, getUTCDateString, mergeStreaks } from "../lib/streakCalculation";
 
 /**
  * Anonymous Migration - Anonymous User Data Merge
@@ -15,13 +15,13 @@ import { isConsecutiveDay, getUTCDateString } from "../lib/streakCalculation";
  *
  * Security:
  * - Validates all anonymous data (untrusted client-side localStorage)
- * - Prevents streak manipulation (max 365 days, date validation, consistency checks)
+ * - Bounds streaks by what was playable (no future days, none before the first puzzle)
  * - Defensive error handling (doesn't break auth flow on merge failures)
  *
  * Merge Strategy:
  * - Game state: Prefer more progress (longer guess list)
- * - Streaks: Combine if consecutive, otherwise keep longer streak
- * - Dates: Use most recent for equal-length streaks
+ * - Streaks: Join days that overlap or touch, each counted once; otherwise the most
+ *   recent streak stays current and the longer one is kept as longestStreak
  *
  * Dependencies:
  * - Database: users, plays, puzzles tables
@@ -44,21 +44,22 @@ interface StreakValidationResult {
  * This function ensures the data is plausible and prevents users from
  * arbitrarily inflating their streaks by calling the mutation directly.
  *
- * Validation Rules:
- * 1. Date format must be valid ISO YYYY-MM-DD
- * 2. Date must not be in the future
- * 3. Date must not be too old (>90 days is suspicious)
- * 4. Streak count must be positive
- * 5. Streak count must not exceed maximum cap (365 days)
- * 6. Streak length must be consistent with date range
+ * An honest streak must never be refused, so the only bounds are what was
+ * actually playable:
+ * 1. Date is a real ISO YYYY-MM-DD day
+ * 2. Date is at most one day ahead of UTC (a player's local day can be; see puzzleType.ts)
+ * 3. Streak count is a non-negative whole number
+ * 4. Streak does not begin before the first puzzle was published
  *
  * @param streakCount - Claimed streak length
  * @param lastCompletedDate - Claimed last completion date
+ * @param firstPuzzleDate - Date of the earliest puzzle, when there is one
  * @returns Validation result with isValid flag and optional reason
  */
-function validateAnonymousStreak(
+export function validateAnonymousStreak(
   streakCount: number,
   lastCompletedDate: string,
+  firstPuzzleDate?: string,
 ): StreakValidationResult {
   // Rule 1: Validate date format
   const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -86,89 +87,31 @@ function validateAnonymousStreak(
     };
   }
 
-  // Rule 2: Date must not be in the future
-  // Use proper Date comparison for robustness across edge cases
-  const now = new Date();
-  const today = getUTCDateString(now);
-  const lastDateObj = new Date(lastCompletedDate + "T00:00:00.000Z");
-  const todayDateObj = new Date(today + "T00:00:00.000Z");
-
-  if (lastDateObj > todayDateObj) {
+  // Rule 2: No further ahead than the easternmost player's local day
+  if (dayDifference(getUTCDateString(), lastCompletedDate) > 1) {
     return {
       isValid: false,
       reason: "Date cannot be in the future",
     };
   }
 
-  // Rule 3: Date must not be too old (90 days is generous limit)
-  const ninetyDaysAgo = new Date(now);
-  ninetyDaysAgo.setUTCDate(ninetyDaysAgo.getUTCDate() - 90);
-
-  if (lastDateObj < ninetyDaysAgo) {
+  // Rule 3: Whole, non-negative number of days
+  if (!Number.isSafeInteger(streakCount) || streakCount < 0) {
     return {
       isValid: false,
-      reason: "Date is too old (>90 days)",
+      reason: "Streak count must be a non-negative whole number",
     };
   }
 
-  // Rule 4: Streak count must be positive
-  if (streakCount < 0) {
+  // Rule 4: Every day of the streak needs a puzzle to have been played
+  if (firstPuzzleDate && streakCount > dayDifference(firstPuzzleDate, lastCompletedDate) + 1) {
     return {
       isValid: false,
-      reason: "Streak count cannot be negative",
+      reason: "Streak begins before the first puzzle",
     };
-  }
-
-  // Rule 5: Maximum streak cap (365 days = 1 year)
-  const MAX_ANONYMOUS_STREAK = 365;
-  if (streakCount > MAX_ANONYMOUS_STREAK) {
-    return {
-      isValid: false,
-      reason: `Streak count exceeds maximum (${MAX_ANONYMOUS_STREAK} days)`,
-    };
-  }
-
-  // Rule 6: Streak length must be consistent with date range
-  // If user claims N-day streak ending on lastDate, the first day should be N-1 days before
-  // We can't verify the exact days, but we can ensure it's plausible
-  if (streakCount > 0) {
-    const firstDay = new Date(lastDateObj);
-    firstDay.setUTCDate(firstDay.getUTCDate() - (streakCount - 1));
-
-    // First day must be within our 90-day window
-    if (firstDay < ninetyDaysAgo) {
-      return {
-        isValid: false,
-        reason: "Streak extends beyond plausible date range",
-      };
-    }
   }
 
   return { isValid: true };
-}
-
-/**
- * Calculate the first day of a streak given its last day and length
- *
- * When an anonymous user builds a multi-day streak, we only store the
- * last completion date and streak count. To determine if this streak
- * is consecutive with a server streak, we need to calculate when the
- * anonymous streak STARTED.
- *
- * @param lastDate - Last day of streak (ISO YYYY-MM-DD)
- * @param streakLength - Number of consecutive days
- * @returns First day of streak (ISO YYYY-MM-DD)
- *
- * @example
- * getStreakFirstDay("2025-10-13", 3) → "2025-10-11"
- * getStreakFirstDay("2025-10-13", 1) → "2025-10-13"
- */
-function getStreakFirstDay(lastDate: string, streakLength: number): string {
-  if (streakLength <= 0) return lastDate;
-
-  const date = new Date(lastDate + "T00:00:00.000Z");
-  date.setUTCDate(date.getUTCDate() - (streakLength - 1));
-  return getUTCDateString(date);
 }
 
 /**
@@ -321,12 +264,13 @@ export const mergeAnonymousState = mutation({
  * Merge anonymous streak data when user signs in
  *
  * Called during sign-in to merge localStorage streaks with server streaks.
- * Combines consecutive streaks or keeps the longer streak.
- * Validates all anonymous data to prevent manipulation.
+ * Validates the anonymous data, then joins both histories (see mergeStreaks).
+ * Safe to repeat: merging the same streak again changes nothing.
  *
  * @param anonymousStreak - Anonymous streak length
  * @param anonymousLastCompletedDate - Anonymous last completion date
- * @returns Merged streak result with source indication
+ * @returns Merged streak, and `merged`: whether the account now holds the anonymous
+ *   streak. The device must keep its own copy unless `merged` is true.
  */
 export const mergeAnonymousStreak = mutation({
   args: {
@@ -349,8 +293,8 @@ export const mergeAnonymousStreak = mutation({
     // Don't process if anonymous streak is 0 or invalid
     if (args.anonymousStreak === 0 || !args.anonymousLastCompletedDate) {
       return {
+        merged: true,
         mergedStreak: user.currentStreak,
-        source: "server" as const,
         message: "No anonymous streak to merge",
       };
     }
@@ -358,9 +302,11 @@ export const mergeAnonymousStreak = mutation({
     // CRITICAL SECURITY: Validate anonymous streak data
     // Anonymous data comes from client-side localStorage and is UNTRUSTED
     // Users could manipulate this data or call this mutation directly with fake values
+    const firstPuzzle = await ctx.db.query("puzzles").withIndex("by_date").first();
     const validation = validateAnonymousStreak(
       args.anonymousStreak,
       args.anonymousLastCompletedDate,
+      firstPuzzle?.date,
     );
 
     if (!validation.isValid) {
@@ -374,79 +320,29 @@ export const mergeAnonymousStreak = mutation({
       });
 
       return {
+        merged: false,
         mergedStreak: user.currentStreak,
-        source: "server" as const,
         message: `Invalid anonymous data: ${validation.reason}`,
       };
     }
 
     try {
-      // Calculate first day of anonymous streak to properly check for consecutive days
-      // Example: If anonymous has 3-day streak ending Oct 13, it started Oct 11
-      const anonymousFirstDay =
-        args.anonymousStreak > 0
-          ? getStreakFirstDay(args.anonymousLastCompletedDate, args.anonymousStreak)
-          : args.anonymousLastCompletedDate;
+      const { currentStreak, lastCompletedDate, longestRun } = mergeStreaks(user, {
+        currentStreak: args.anonymousStreak,
+        lastCompletedDate: args.anonymousLastCompletedDate,
+      });
 
-      // Check if streaks can be combined (consecutive days)
-      // We compare server's LAST day with anonymous FIRST day
-      // This handles multi-day anonymous streaks correctly
-      const canCombine =
-        user.lastCompletedDate &&
-        args.anonymousLastCompletedDate &&
-        isConsecutiveDay(user.lastCompletedDate, anonymousFirstDay);
-
-      let mergedStreak: number;
-      let mergedDate: string;
-      let source: "anonymous" | "server" | "combined";
-
-      if (canCombine) {
-        // Streaks are consecutive - combine them
-        mergedStreak = user.currentStreak + args.anonymousStreak;
-        // Use most recent date (whichever is later)
-        mergedDate =
-          user.lastCompletedDate && user.lastCompletedDate > args.anonymousLastCompletedDate
-            ? user.lastCompletedDate
-            : args.anonymousLastCompletedDate;
-        source = "combined";
-      } else {
-        // Streaks are not consecutive - pick the better one
-        mergedStreak = Math.max(user.currentStreak, args.anonymousStreak);
-
-        // Decision logic: prefer longer streak, use recency as tiebreaker
-        if (args.anonymousStreak > user.currentStreak) {
-          // Anonymous streak is longer - use its data
-          mergedDate = args.anonymousLastCompletedDate;
-          source = "anonymous";
-        } else if (args.anonymousStreak < user.currentStreak) {
-          // Server streak is longer - use its data
-          mergedDate = user.lastCompletedDate || args.anonymousLastCompletedDate;
-          source = "server";
-        } else {
-          // Streaks are equal length - use more recent date as tiebreaker
-          // This preserves freshness and avoids next-day gap bugs
-          if (args.anonymousLastCompletedDate > (user.lastCompletedDate || "")) {
-            mergedDate = args.anonymousLastCompletedDate;
-            source = "anonymous";
-          } else {
-            mergedDate = user.lastCompletedDate || args.anonymousLastCompletedDate;
-            source = "server";
-          }
-        }
-      }
-
-      // Update user record with merged streak
       await ctx.db.patch(user._id, {
-        currentStreak: mergedStreak,
-        longestStreak: Math.max(mergedStreak, user.longestStreak),
-        lastCompletedDate: mergedDate,
+        currentStreak,
+        longestStreak: Math.max(user.longestStreak, longestRun),
+        lastCompletedDate,
         updatedAt: Date.now(),
       });
 
       return {
-        mergedStreak,
-        source,
-        message: `Streak merged successfully (${source})`,
+        merged: true,
+        mergedStreak: currentStreak,
+        message: "Streak merged successfully",
       };
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
@@ -460,8 +356,8 @@ export const mergeAnonymousStreak = mutation({
 
       // Don't throw - return error info but don't break auth flow
       return {
+        merged: false,
         mergedStreak: user.currentStreak,
-        source: "server" as const,
         message: `Failed to merge: ${errorMessage}`,
       };
     }
