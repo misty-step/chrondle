@@ -22,3 +22,15 @@ next `feat` or `fix` merge it would have published 1.26.0 over any v0 number.
   Moving to 1.0.0 is Phaedrus's decision and changes that test.
 
 Versions are read by position in CHANGELOG.md, not by size, so 0.26.0 is newest.
+
+## The leftover v1.25.1
+
+Merging #414 on 2026-12-23 made the old tool publish a v1.25.1 tag and GitHub
+release. No player was given it: the site went from 1.25.0 to 0.26.0, and the
+0.26.0 notes carry what it contained. It has no entry in CHANGELOG.md, so the
+site, `/changelog` and `/api/health` cannot show it.
+
+- Never choose the next version from tags or from GitHub's "latest" release;
+  take it from package.json.
+- GitHub picks "latest" by size, so v1.25.1 would keep that label. Publish with
+  `gh release create v<version> --latest`, which sets it explicitly.

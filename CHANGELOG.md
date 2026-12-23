@@ -6,6 +6,7 @@ All notable changes to Chrondle will be documented in this file.
 
 ### What's new
 
+- Signing in keeps what you earned as a guest: your streak, your finished Classic and Order games, and your Atlas stories.
 - Share today's Classic or Order and your friend opens that exact puzzle, even if it is still yesterday where they live.
 - Playing a friend's puzzle early keeps your streak, and the day counts once you reach it.
 - Chrondle's version now starts with 0, because the game is still finding its shape. This release follows 1.25.0. Nothing was removed, and older releases keep the numbers they had.
