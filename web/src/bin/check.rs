@@ -37,7 +37,7 @@ fn main() -> ExitCode {
             "-s",
             "scripts",
             "-p",
-            "test_train.py",
+            "test_*.py",
         ],
         vec!["bun", "run", "type-check"],
         vec!["bun", "run", if full { "test:coverage" } else { "test" }],

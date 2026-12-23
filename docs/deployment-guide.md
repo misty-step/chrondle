@@ -2,16 +2,16 @@
 
 ## Overview
 
-This guide covers the deployment process for Chrondle, including environment configuration, Convex setup, and common troubleshooting steps.
+For a release or rollback, use [production releases](native-release.md). The Convex hosting and Clerk setup below describe the former environment.
 
 ## Deployment Environments
 
-Chrondle uses two separate Convex deployments:
+Chrondle previously used two separate Convex deployments.
 
-| Environment     | Deployment ID          | URL                                       | Purpose                     |
-| --------------- | ---------------------- | ----------------------------------------- | --------------------------- |
-| **Development** | `handsome-raccoon-955` | https://handsome-raccoon-955.convex.cloud | Development and testing     |
-| **Production**  | `fleet-goldfish-183`   | https://fleet-goldfish-183.convex.cloud   | Live production environment |
+| Environment     | Deployment ID          | URL                                       | Purpose                       |
+| --------------- | ---------------------- | ----------------------------------------- | ----------------------------- |
+| **Development** | `handsome-raccoon-955` | https://handsome-raccoon-955.convex.cloud | Development and testing       |
+| **Production**  | `fleet-goldfish-183`   | https://fleet-goldfish-183.convex.cloud   | Former production environment |
 
 Both deployments contain the same data structure:
 
@@ -73,10 +73,8 @@ bun run dev
 
 ### 2. Production Web Deployment (Cloudflare)
 
-The web runtime and authoritative DNS are on Cloudflare. The separately prepared
-Cloudflare application backend and its one-writer cutover/recovery are described
-in [ADR0001](adr/0001-cloudflare-backend.md); the serving backend remains Convex
-until that data move. Clerk, Stripe and PostHog remain external integrations.
+Cloudflare hosts the site and backend. See [ADR0001](adr/0001-cloudflare-backend.md)
+for the data cutover and recovery procedure.
 
 #### A. Source and release authority
 
@@ -93,37 +91,11 @@ Cloudflare owns their proxied DNS records. Staging remains a separate Worker
 with no production custom domains. Do not replace source config with a
 generated OpenNext or dashboard-only config.
 
-The [native train](native-release.md) replaces `ci.yml` and `deploy.yml`.
-`web/production.json` owns the public compiler settings and runtime backend
-origin. The serving backend is now `chrondle-backend.mistystep.io`; this first
-web-only train does not deploy backend code. It refuses changed backend source
-or a different actual backend origin before web activation. Backend changes
-need compatible native deployment when that family is reached; an ordinary
-web release never restores or destructively migrates data.
-
-The OpenNext build receives only public application settings and
-`CHRONDLE_REVISION=<selected exact SHA>`. Server keys, the Convex deploy key and the
-Cloudflare deployment token are not compiler inputs. The native train resolves
-the canonical narrow CD token after verification; existing Worker secrets retain the live
-Clerk/Stripe/sync configuration. `NEXT_PUBLIC_POSTHOG_KEY` must match the
-existing production public setting at build time.
-The backend URL comes from that same public file for both compilation and the
-packaged runtime binding; it is not duplicated in production Wrangler vars.
-`bun run doctor:hosting` likewise requires `NEXT_PUBLIC_CONVEX_URL`; it has no
-fallback to the retired provider. Changing the setting alone does not import or
-resume either data store. Follow ADR0001 before changing it.
-The Open Graph image uses the Node runtime supported by the standard OpenNext
-bundle; changing the runtime does not change its image content.
-
-Normal CD requires the existing Cloudflare zone to be active before Worker
-activation. It saves the previous Worker version, deploys the source-owned
-domains, checks the direct alias's revision, then checks both public apex/www
-revisions, `bun run doctor:hosting` and the canonical Stripe webhook. Health
-reads the real backend `puzzles` table through the unchanged Convex client. A
-failed activation or check restores the saved Worker only if its actual runtime
-backend URL matches the candidate. At a backend-origin change, CD fails loudly
-and leaves both stores untouched: use ADR0001 recovery preserving accepted
-writes, never a blind old-frontend restore or backend resume.
+Follow [production releases](native-release.md) for automatic deployment,
+verification and recovery. The public settings in `web/production.json` supply
+the compiler and the packaged backend origin. The production backend is
+`https://chrondle-backend.mistystep.io`. Older Convex and Clerk examples in
+this document are historical. The workflow leaves existing domains in place.
 
 #### B. Historical first apex/www cutover
 
@@ -179,39 +151,12 @@ The registrar API must accept the actual request egress IP. A valid stored key
 does not bypass Namecheap's IP allowlist. A rejected request is an access
 blocker, not missing cutover permission; do not claim delegation changed.
 
-#### C. Exact rollback and retained native recovery
+#### C. Release rollback
 
-The existing CI saves the currently active 100% Worker version and reads its
-actual backend origin. It restores that version only when its origin matches
-the candidate. Do not run a bare manual Worker rollback across backend origins:
-use ADR0001 to pause, preserve and reconcile all accepted writes before restoring
-the old backend/frontend configuration. A version ID alone is not data recovery.
-The pre-migration Worker version is
-`a82172fe-745e-4426-bb34-974b913a07c6`; it is a historical fallback, not proof of
-current source or privacy parity. Worker rollback does not restore DNS or data.
-
-The historical web-host rollback restored the registrar NS to
-`ns1.digitalocean.com,ns2.digitalocean.com,ns3.digitalocean.com`. Leave the DO
-zone intact: apex A `129.212.153.182`, www CNAME `chrondle.app`, both TTL 30,
-with the existing Clerk CNAME and SPF. Read delegation and the public game
-back again; recursive NS caches can delay recovery. This is not a backend
-rollback and is unsafe after a backend transition without ADR0001 recovery.
-
-The retained native rollback runtime is `chrondle.service`, port `3007`,
-Caddy ingress on `public-apps`, release
-`405b77fd8765a86416e4fd9ad1ac49e7f96314d4` at
-`/opt/public-apps/chrondle/releases/405b77fd8765a86416e4fd9ad1ac49e7f96314d4`.
-The native release/controller/install scripts are retained only for this
-reversible migration. The new workflow has no `Deploy native host` observer;
-the installed controller therefore cannot activate these Cloudflare releases.
-Do not modify another host controller, stop the native service, delete DNS,
-or delete DO resources as part of this web/DNS cutover. Deletion belongs to
-the parent controller after the global dependency and off-DO Postgres export
-gates pass.
-
-Native cron failures reach `bot-chat:kaylee`. A failed release remains failed
-even after a successful rollback. Scheduled execution and recovery receipts
-must be read back before claiming the cutover is live.
+Use the prior version IDs recorded by [Deploy Chrondle](native-release.md).
+The retired host and its timer are no longer a recovery path. For a change
+of data store, follow [ADR 0001](adr/0001-cloudflare-backend.md) to preserve
+accepted writes before changing any backend origin.
 
 ## Environment Configuration Patterns
 

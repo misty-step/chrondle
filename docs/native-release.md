@@ -1,11 +1,75 @@
-# Native releases in fresh Boat sandboxes
+# Production releases
 
-Implements SPEC.md's Native release behavior (31d2ce8; D-188,
-chat:phaedrus/t3624u). One `scripts/train.py` state table owns verification,
-backend-first promotion and version-pointer recovery. The small
-`scripts/release-on-boat` adapter is not another release controller: it only
-selects, creates, invokes, collects and deletes. No Actions or standing build
-host participates.
+[Deploy Chrondle](../.github/workflows/deploy.yml) runs on pushes to `master`
+on GitHub-hosted Linux. Require independent review before merging. Only
+`master` can use the Production environment. Runs are serialized, and the
+workflow skips a superseded commit before promotion. There is no timer.
+
+## First merge and later releases
+
+1. Test sign-in, backups and recovery. Build the exact merge with
+   `web/production.json`, bundle both Workers without secrets and exercise
+   the packaged website locally. The first merge includes 0.26.0 from
+   `014bf8a`. Its live revision will be the new merge commit.
+2. Record the single 100% serving version ID and source commit of each Worker
+   in the run log. Verify the website uses the expected backend. Compare
+   `backend/` and `convex/` against the **serving backend commit**.
+   At cutover the site is at `27d604b` and the backend at `e122c44`.
+3. With backend changes, including this first release, ask the live backend
+   to make a backup. Stop unless it returns a backup name. Record that name,
+   switch `chrondle-backend` to the new version and check Cloudflare and
+   [the backend revision](https://chrondle-backend.mistystep.io/_backend/version).
+   Website-only releases skip backup and backend deployment.
+4. Switch `chrondle`. Check the serving version, health, backend connectivity
+   and discovery on all three domains. Check Classic, Order and Table, the
+   rejection of invalid Table and billing requests at www, and the backend
+   revision again. [Public health](https://www.chrondle.app/api/health)
+   should report 0.26.0, the merge commit and healthy checks.
+5. After success, publish the changelog entry once as a GitHub release
+   using the package version and an explicit Latest label (first `v0.26.0`).
+   A failure publishing notes leaves the verified game running.
+
+## Recovery
+
+If a switch or live check fails, the workflow puts the prior site back first,
+then the prior backend if changed. A lost switch reply counts as an attempted
+change. It tries both recoveries independently, verifies both versions and the
+game, and keeps the run red. **It never restores player data.** The backup
+is for investigated recovery. Restoring it blindly would discard newer plays.
+
+For a runner loss, incomplete recovery or a defect found later, check which
+versions are active first. In Cloudflare Workers & Pages, open each affected
+Worker's Deployments. For the site first and then the backend, select the
+exact ID from that run's `Previous` line and roll back to 100%. Skip any
+already restored Worker. Check the two links above against the recorded
+source commits and open both games. Never switch across a change of backend
+origin or an incompatible migration. Follow [ADR 0001](adr/0001-cloudflare-backend.md)
+for data recovery. Disable Deploy Chrondle in Actions to pause further releases.
+Correct or revert the faulty change on master before resuming. Rerunning the
+current merge repeats verification and skips versions already serving.
+
+## Access and boundaries
+
+Only the promotion step receives the three Production secrets. No secrets
+are needed from the repository. The public log may contain version IDs, commit
+IDs and the backup name. Keep operator responses and backup contents private.
+
+- `CLOUDFLARE_API_TOKEN` needs Workers Scripts Write on account
+  `b069014f6a46558ea9146fb6c4ff8f6c`. The token is account-wide.
+  [The deploy script](../scripts/deploy.py) checks the two Worker names and
+  account before uploading. It disables resource provisioning and changes
+  versions only. No DNS, routes, schedules, storage permissions or database
+  migrations are involved. Changes requiring those need separate review.
+- `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` belong to a Service Auth
+  identity on **Chrondle production backend operators** at
+  `chrondle-backend.mistystep.io/_backend/admin`. The backend must also
+  allow that exact machine ID in `BACKEND_OPERATOR_ACCESS`. The script sends
+  these headers only on `POST /_backend/admin/backup` and refuses redirects.
+
+For an offline recovery rehearsal, run
+`python3 -m unittest discover -s scripts -p 'test_deploy.py'`.
+The tests simulate failures including a lost reply and a failed restore.
+The first reviewed merge is the first test of real production writes.
 
 ## Table service
 
@@ -14,135 +78,6 @@ Table runs behind the web Worker's private TABLE service binding. Its only publi
 For a change to web/table.mjs, web/wrangler.table.json, src/table or the vendored Parlor core, build and verify the room Worker before promoting the web Worker. Run both environments together for local proof with `bun x wrangler dev --local -c .release/wrangler.json -c web/wrangler.table.json`. Check host creation, guest join, hidden choices, simultaneous reveal, recovery and rematch. The preview and staging bindings name their own environments. Never bind them to live rooms.
 
 Package the room Worker with a credential-free `bun x wrangler deploy --config web/wrangler.table.json --dry-run --outdir <stage>`. Promote only the verified bundle, using the same configuration with main set to the emitted module and no_bundle enabled. Keep the room protocol compatible with the prior web client. Read back the serving version before the web release. A failed web launch can restore its prior version while the private service stays in place. Later changes to the room service can restore its previous compatible version without moving the web pointer.
-
-## Scheduler and environment
-
-Run the launcher from Hopper's machine, in a trusted checkout with GitHub read
-access and Boat CLI authentication. Its local Python 3 uses only the standard
-library. The configured `mis-factory-worker` environment must have Python 3,
-Git, Node 24, Bun, Rust with wasm32-unknown-unknown, worker-build, and a trusted
-Wrangler installation on PATH matching this repository's `bun.lock`. Wrangler
-must be outside the candidate checkout. Provision that environment separately;
-the launcher does not list environments or provision credentials. It must contain
-**no production credentials**. There is no Docker build, image, cgroup or host
-mount/tool-path configuration. The fresh sandbox itself is the isolation boundary.
-
-Install the reviewed repo at `/home/hopper/chrondle` and provide an existing local
-0600 regular file at `/home/hopper/.config/chrondle/release.env`. Do not put it in
-the repository or evidence directory. Its literal `KEY=value` format has exactly
-these names (no quotes, shell expansion or multiline values):
-
-- `CLOUDFLARE_API_TOKEN`
-- `CF_ACCESS_CLIENT_ID`
-- `CF_ACCESS_CLIENT_SECRET`
-
-Group/other access, symlinks, missing or duplicate fields are refused. No values
-are printed or put in command arguments. The local scheduler reads this file for
-the read-only serving annotation query; it is transferred to the sandbox via SSH
-stdin, with umask 077, **only after verification succeeds**. Promotion opens it
-only after validating the verified receipt and staged hashes. No compiler or
-candidate build hook runs during promotion. The file is outside source/state;
-only the API token reaches trusted Wrangler, and Access fields reach only backup.
-
-Exact launcher invocation:
-
-```sh
-/home/hopper/chrondle/scripts/release-on-boat \
-  --credentials /home/hopper/.config/chrondle/release.env \
-  --evidence /home/hopper/chrondle-release-evidence
-```
-
-Exact crontab on Hopper's machine (UTC; cron's wrapper delivers stderr):
-
-```cron
-*/30 * * * * /home/hopper/chrondle/scripts/release-on-boat --credentials /home/hopper/.config/chrondle/release.env --evidence /home/hopper/chrondle-release-evidence
-0 0,12 * * * /home/hopper/chrondle/scripts/release-on-boat --mode full --credentials /home/hopper/.config/chrondle/release.env --evidence /home/hopper/chrondle-release-evidence
-```
-
-Full ticks verify even unchanged trunk; they never transfer credentials or promote
-and do not hold later fast releases. A local advisory lock serializes launcher
-ticks. Keep cron disabled until reviewed operational cutover.
-
-## Two invocations, one train
-
-The launcher reads one immutable master SHA, then asks `train.py --phase status`
-for the source annotation of the current 100% production web version. If equal,
-a fast tick exits 0 quietly without creating a sandbox. **Production's serving
-annotation is the last-promoted authority**, never local receipts.
-
-For a moved head it creates a sandbox with:
-
-```sh
-boat --no-update new --environment mis-factory-worker --json
-```
-
-It clones the repo, checks out that exact SHA (not a later moving head), then runs:
-
-```sh
-python3 /home/user/chrondle-candidate/scripts/train.py --phase verify \
-  --repo /home/user/chrondle-candidate --home /home/user/chrondle-release \
-  --sha <selected-40-character-sha> --mode fast
-```
-
-This invocation is credential-free. Build commands get an explicit environment
-allowlist plus public `web/production.json` compiler values. They run directly in
-the sandbox: checks, web build, route/discovery tests, package verification, and
-backend module generation plus Wrangler's production dry-run. Both bundles are
-staged as regular files with trusted config and SHA256 manifests in the per-run
-`events.jsonl`. Verification ends in `VERIFIED`, not promoted or DONE.
-
-Only after exit 0, the launcher writes `/home/user/chrondle-release.env`, then runs:
-
-```sh
-python3 /home/user/chrondle-candidate/scripts/train.py --phase promote \
-  --repo /home/user/chrondle-candidate --home /home/user/chrondle-release \
-  --sha <same-selected-sha> --mode fast \
-  --credentials /home/user/chrondle-release.env
-```
-
-Promotion requires an unused fast VERIFIED receipt for that SHA and matching
-staged hashes before reading credentials; it never rebuilds. Its preflight reads
-production again (including ancestry and the actual backend-origin contract), so
-the scheduler's earlier status query is not the release baseline. Source changes
-under `backend/` or `convex/` relative to the serving source trigger:
-
-1. `BACKING_UP`: POST `https://chrondle-backend.mistystep.io/_backend/admin/backup`
-   with Cloudflare Access service-token headers; fsync the returned key to events.
-2. Record the backend's current 100% provider version/source, then
-   `BACKEND_DEPLOYING`: deploy the staged frozen bundle with trusted Wrangler from
-   `backend/`, `deploy --env production --var REVISION:<sha>`.
-3. Verify provider identity and `/_backend/version`, reaching `BACKEND_VERIFIED`.
-4. `PROMOTING`: deploy the verified web bundle; read back all three hosts,
-   discovery, Classic, denied billing requests, and the backend revision again.
-
-Web-only releases do not deploy or restore the backend. Backend deployment runs
-no build hook and performs no dependency discovery with credentials.
-
-## Recovery and evidence
-
-Any failure from backend deployment onward, including ambiguous deploy failures,
-attempts both prior provider version pointers independently. Unchanged pointers
-need no write; an unreadable pointer cannot suppress a restore attempt. Both
-pointers and serving revisions are read back. A release remains red even after
-successful recovery. **Data is never restored automatically**: the pre-deploy
-backup key is the manual data recovery point.
-
-The launcher collects `events.jsonl` and `train.log` independently into a private
-per-run directory under the local evidence root, then deletes the sandbox in a
-`finally` cleanup on success, failure or handled signal. Collection failure still
-attempts deletion; deletion failure is red. Local `launcher.log` records command
-diagnostics, and `sandbox-id` identifies cleanup failures for operator repair.
-There is no surviving local release status file, only evidence.
-
-The launcher emits one bounded failure line containing repo, SHA, phase, evidence
-path and backup key if collected. No raw production bodies or credentials enter
-that report. Preserve evidence through the operator's retention policy. SIGKILL,
-platform outages, failed deletion or lost create responses still require operator
-cleanup; CLI creation has a finite platform TTL as a final resource bound.
-
-Do not equate mock tests or dry-runs with operational proof. Real creation/SSH,
-provisioned environment tool versions, credential transfer, promotion, rollback,
-cron execution and failure delivery must be verified during reviewed cutover.
 
 ## Daily illustrations
 
@@ -181,13 +116,11 @@ years, two successive hands always have different years.
 
 ### Daily art readiness and recovery
 
-Deploy a changed private press or print reader before web activation. The
-release train checks the production secret binding, schedule and a completed
-scheduled Nano Banana 3 receipt in the private bucket. Promotion needs read
-access to the press settings, schedules, state and ledger. The API key itself
-stays on the private press. Wait for a successful scheduled publication on
-first installation. Do not bypass the check to publish a web build. A failed
-check leaves the serving game in place while the private job is repaired.
+The game release does not deploy the private press or Table. A daily
+illustration can be missing while the game works, so the former private
+batch receipt and bucket checks no longer block a game release. Check
+changes to the illustration service separately, including its schedule,
+Worker secret and a completed publication. Keep the existing bucket intact.
 
 Run `python3 scripts/daily_art.py` without credentials for the public check.
 The Daily illustration coverage workflow runs the same check every 15 minutes

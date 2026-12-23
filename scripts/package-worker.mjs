@@ -67,3 +67,32 @@ const packaged = {
   },
 };
 writeFileSync(".release/wrangler.json", JSON.stringify(packaged, null, 2) + "\n");
+
+// Freeze the backend too. Only this dry run may run the module generator.
+const backend = unstable_readConfig({ config: "backend/wrangler.jsonc", env: "production" });
+const build = spawnSync(
+  "../node_modules/.bin/wrangler",
+  ["deploy", "--env", "production", "--dry-run", "--outdir", "../.release/backend"],
+  { cwd: "backend", stdio: "inherit" },
+);
+if (build.status !== 0) process.exit(build.status || 1);
+const revision = process.env.CHRONDLE_REVISION;
+if (!/^[a-f0-9]{40}$/.test(revision ?? "")) throw new Error("Missing backend revision");
+writeFileSync(
+  ".release/backend/wrangler.json",
+  JSON.stringify({
+    name: backend.name,
+    account_id: backend.account_id,
+    main: "worker.js",
+    no_bundle: true,
+    send_metrics: false,
+    compatibility_date: backend.compatibility_date,
+    compatibility_flags: backend.compatibility_flags,
+    observability: backend.observability,
+    limits: backend.limits,
+    durable_objects: backend.durable_objects,
+    migrations: backend.migrations,
+    r2_buckets: backend.r2_buckets,
+    vars: { ...backend.vars, REVISION: revision },
+  }),
+);

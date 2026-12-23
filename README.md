@@ -157,7 +157,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser to play.
 
 Install the Rust `wasm32-unknown-unknown` target and `worker-build` 0.8.7
 (`cargo install worker-build --version 0.8.7 --locked`), plus the pinned Bun
-version in `.bun-version` and Node 24. Then run the native entry in a fresh Boat sandbox:
+version in `.bun-version` and Node 24. Then run the checks locally.
 
 ```bash
 bun run check --mode fast
@@ -226,31 +226,10 @@ Accounts are provisioned and continuity-bridged from verified Better Auth ES256 
 
 ### Deploying the web service
 
-Merge a reviewed commit after `bun run check --mode fast` passes in a fresh Boat sandbox.
-A cron on Hopper's machine invokes `scripts/release-on-boat` every 30 minutes.
-It compares master to production's serving source annotation, creates a fresh
-Boat sandbox only for a moved head, and runs the train's credential-free verify
-phase before delivering a 0600 credentials file and invoking promote. A separate
-full check runs twice daily even on unchanged trunk, without gating later fast
-releases. Evidence is copied out before the sandbox is deleted. No Actions or
-standing build host participates.
-
-Production server secrets remain Worker secrets; the compiler never receives
-server or deployment keys. Changed backend source is backed up, deployed and
-verified before web. All three public domains must pass exact-revision, discovery,
-Classic and denied-billing checks, followed by backend readback. Failed deployment
-restores both prior version pointers independently and stays red, never restoring
-data. The backup key is the manual data recovery point. The external cron wrapper
-delivers the launcher's bounded stderr report.
-
-`web/production.json` contains public compiler settings only. See
-[native release](docs/native-release.md) for the launcher, exact cron line,
-credential custody, environment requirements and recovery contract.
-
-See the [deployment guide](docs/deployment-guide.md#2-production-web-deployment-cloudflare)
-for the first registrar cutover, exact DNS/Worker rollback, retained native
-recovery, compatibility and verification. Convex/Clerk/Stripe stay external;
-the separate Rust rebuild is not part of the DigitalOcean exit.
+Every reviewed merge to master triggers [Deploy Chrondle](.github/workflows/deploy.yml).
+Backend changes require a backup and a verified backend before the site switches.
+Failed deployments restore previous versions and preserve new player activity.
+See [production releases](docs/native-release.md) for checks, access and recovery.
 
 ### Post-Deployment
 
