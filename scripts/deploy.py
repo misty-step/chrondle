@@ -138,14 +138,15 @@ def upload(worker, sha):
 
 def switch(worker, version):
     print("Setting", worker, "to", version)
-    provider(
-        worker,
-        "deployments",
-        {
-            "strategy": "percentage",
-            "versions": [{"version_id": version.id, "percentage": 100}],
-        },
-    )
+    deployment = {
+        "strategy": "percentage",
+        "versions": [{"version_id": version.id, "percentage": 100}],
+    }
+    if worker == BACKEND:
+        # By default its running object keeps the old code for up to five minutes. Neither a
+        # release nor a way back can wait for that. Players' pages reconnect by themselves.
+        deployment["code_update_strategy"] = {"mode": "immediate"}
+    provider(worker, "deployments", deployment)
 
 
 def verify(worker, version, release=None):
