@@ -9,11 +9,15 @@ import { useVictoryConfetti } from "@/hooks/useVictoryConfetti";
 import { GameIsland } from "../GameIsland";
 import type { GameState, ReadyState } from "@/types/gameState";
 import { logger } from "@/lib/logger";
+import { getLocalDateString } from "@/lib/time/dailyDate";
 import { assertConvexId } from "@/lib/validation";
 const commits = vi.hoisted(() => ({ latest: Promise.resolve(false) }));
 vi.mock("@/observability/reporter", () => ({ captureClientException: vi.fn() }));
 let state: GameState = { status: "loading-puzzle" };
 const updateStreak = vi.fn();
+const auth = vi.hoisted(() => ({ isLoaded: true, isSignedIn: false }));
+let lastPlayedDate = "";
+vi.mock("@/lib/auth/client", () => ({ useAppAuth: () => auth }));
 const submit = vi.fn(async () => true);
 const ready: ReadyState = {
   status: "ready",
@@ -44,7 +48,7 @@ vi.mock("@/hooks/useRangeGame", () => ({
 
 vi.mock("@/hooks/useStreak", () => ({
   useStreak: () => ({
-    streakData: { currentStreak: 0 },
+    streakData: { currentStreak: 0, lastPlayedDate },
     updateStreak,
     hasNewAchievement: false,
     newAchievement: null,
@@ -108,6 +112,20 @@ describe("GameIsland restored completion", () => {
     render(<GameIsland />);
     expect(updateStreak).not.toHaveBeenCalled();
     expect(vi.mocked(useVictoryConfetti).mock.calls.at(-1)?.[1].disabled).toBe(true);
+  });
+  it("credits a guest once for today's puzzle solved early from a friend's link", () => {
+    const today = getLocalDateString();
+    state = { ...ready, puzzle: { ...ready.puzzle, date: today } };
+    auth.isSignedIn = true;
+    render(<GameIsland />).unmount();
+    expect(updateStreak).not.toHaveBeenCalled();
+    auth.isSignedIn = false;
+    render(<GameIsland />).unmount();
+    expect(updateStreak).toHaveBeenCalledExactlyOnceWith(true);
+    lastPlayedDate = today;
+    render(<GameIsland />);
+    expect(updateStreak).toHaveBeenCalledTimes(1);
+    lastPlayedDate = "";
   });
   it("awards only an accepted submission made in this tab", async () => {
     state = { ...ready, isComplete: false, hasWon: false, ranges: [] };

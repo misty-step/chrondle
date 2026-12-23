@@ -15,7 +15,7 @@ Curious players can enjoy a short, fair daily challenge that builds their sense 
 
 The cover always shows Classic, Order and Table. The two solo games follow the player's local date, with a count of today's finished games and a countdown to local midnight. The existing streak still counts Classic wins. The cover distinguishes unfinished drafts from completed games. Cross-links on each result offer the other daily game and Table.
 
-The archive lists only earlier dates. Previous and Next stay inside the archive. A direct numbered link for today offers the corresponding daily game. A future link offers the archive without opening a board. A past result can be reviewed. A filter hides completed puzzles on the current page. Unfinished choices stay on this device, keyed by game, puzzle and player. Account and subscription rules are unchanged.
+The archive lists only earlier dates. Previous and Next stay inside the archive. Every shared Classic or Order result links to its puzzle by number. A direct numbered link for today opens the corresponding daily game. A link to a puzzle whose day has begun somewhere on Earth, but not yet for this player, opens that puzzle; it never costs the player's streak. Any later link offers the archive without opening a board. A past result can be reviewed. A filter hides completed puzzles on the current page. Unfinished choices stay on this device, keyed by game, puzzle and player. Account and subscription rules are unchanged.
 
 Sound starts off. The speaker switches on synthesized cues for contact, clue turns, locks, misses, hits and completed games. The browser remembers this preference. A theme override travels with the player across modes in the current session. Reduced motion follows the device preference.
 

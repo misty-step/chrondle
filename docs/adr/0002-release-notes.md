@@ -1,6 +1,6 @@
 # ADR 0002: Build public release notes from the generator's changelog
 
-- Status: Accepted for the notes-consumer slice; release publication repair remains pending.
+- Status: Accepted for the notes consumer; version generation superseded by [ADR 0003](0003-v0-versions.md).
 - Date: 2026-10-15
 - Release unit: the Chrondle application.
 

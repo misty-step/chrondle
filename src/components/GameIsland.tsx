@@ -14,6 +14,8 @@
 import { useState, useEffect, useCallback, useRef, useMemo, lazy } from "react";
 import { useRangeGame } from "@/hooks/useRangeGame";
 import { isReady, getPuzzle } from "@/types/gameState";
+import { useAppAuth } from "@/lib/auth/client";
+import { getLocalDateString } from "@/lib/time/dailyDate";
 import { useStreak } from "@/hooks/useStreak";
 import { useCountdown } from "@/hooks/useCountdown";
 import { useVictoryConfetti } from "@/hooks/useVictoryConfetti";
@@ -124,6 +126,22 @@ export function GameIsland() {
     },
     [submitRange, puzzle, updateStreak, draftId],
   );
+
+  // A guest who already solved today's puzzle from a friend's link, before this
+  // day began here, still earns the day. Accounts are credited by the server.
+  const { isLoaded, isSignedIn } = useAppAuth();
+  const { lastPlayedDate } = streakData;
+  useEffect(() => {
+    if (
+      isLoaded &&
+      !isSignedIn &&
+      gameLogic.hasWon &&
+      puzzleDate === getLocalDateString() &&
+      lastPlayedDate < puzzleDate
+    ) {
+      updateStreak(true);
+    }
+  }, [isLoaded, isSignedIn, gameLogic.hasWon, puzzleDate, lastPlayedDate, updateStreak]);
 
   const isMounted = useHydrated();
 

@@ -65,6 +65,13 @@ describe("generated changelog consumer", () => {
     expect(loadRelease("9999.0.0")).toBeUndefined();
   });
 
+  it("stays on v0 and ships the version the package names", () => {
+    const [newest] = parseChangelog(readFileSync("CHANGELOG.md", "utf8"));
+    const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+    expect(newest.version).toBe(version);
+    expect(version).toMatch(/^0\./);
+  });
+
   it("refuses a missing build-time constant instead of reading repository files", () => {
     vi.stubEnv("CHRONDLE_CHANGELOG", undefined);
     expect(() => loadAllReleases()).toThrow("no generated releases");

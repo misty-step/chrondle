@@ -187,7 +187,6 @@ export function Closer({
                 data={classicCard(
                   rows.map((r) => r.clue + 1),
                   number,
-                  archive,
                 )}
               />
             ) : (
@@ -204,7 +203,6 @@ export function Closer({
                 card={classicCard(
                   rows.map((r) => r.clue + 1),
                   number,
-                  archive,
                 )}
               />
             )}

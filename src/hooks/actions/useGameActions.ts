@@ -4,6 +4,7 @@ import { useState, useCallback, useMemo } from "react";
 import { DataSources } from "@/lib/deriveGameState";
 import { useToast } from "@/hooks/use-toast";
 import { anyPublicApi } from "@/lib/convexAnyApi";
+import { getLocalDateString } from "@/lib/time/dailyDate";
 import { assertConvexId, isConvexIdValidationError } from "@/lib/validation";
 import {
   validateGuessSubmission,
@@ -335,6 +336,7 @@ export function useGameActions(sources: DataSources): UseGameActionsReturn {
       let persisted = false;
       try {
         const validPuzzleId = assertConvexId(puzzle.puzzle.id, "puzzles");
+        const localDate = getLocalDateString();
 
         // Server derives userId from auth context for security
         const result = await submitRangeMutation({
@@ -342,6 +344,9 @@ export function useGameActions(sources: DataSources): UseGameActionsReturn {
           start,
           end,
           hintsUsed: hintLevel,
+          // A friend's link can open tomorrow's puzzle; the server then keeps
+          // today's streak day open instead of reading it as missed.
+          ...(puzzle.puzzle.date && puzzle.puzzle.date > localDate && { localDate }),
         });
 
         persisted = true;

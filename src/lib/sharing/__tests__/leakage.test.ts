@@ -114,7 +114,7 @@ describe("share text spoiler-safety (no year/era/derivable-hint leakage)", () =>
       expect(text.split("\n")).toEqual([
         "Chrondle Classic #123",
         "▪️▪️🟩⬜⬜⬜ 70/100",
-        "https://chrondle.app" + (edition === "daily" ? "/classic" : "/archive/puzzle/123"),
+        "https://chrondle.app/archive/puzzle/123",
       ]);
       assertNoForbiddenYears(text);
     }
