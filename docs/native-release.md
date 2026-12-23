@@ -25,8 +25,9 @@ workflow skips a superseded commit before promotion. There is no timer.
    rejection of invalid Table and billing requests at www, and the backend
    revision again. [Public health](https://www.chrondle.app/api/health)
    should report 0.26.0, the merge commit and healthy checks.
-5. After success, publish the changelog entry once as a GitHub release
-   using the package version and an explicit Latest label (first `v0.26.0`).
+5. After success, publish the changelog entry of the package version once as
+   a GitHub release with an explicit Latest label (first `v0.26.0`). A change
+   merged without a new version reaches players but publishes no notes.
    A failure publishing notes leaves the verified game running.
 
 ## Recovery

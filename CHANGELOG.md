@@ -2,6 +2,12 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+## [0.26.1](https://github.com/misty-step/chrondle/compare/v0.26.0...v0.26.1) (2026-12-23)
+
+### What's new
+
+- We updated Next.js, the software Chrondle is built on, to a version that closes seven known security weaknesses. Your games, streak and account stay as they are.
+
 # [0.26.0](https://github.com/misty-step/chrondle/compare/v1.25.0...v0.26.0) (2026-12-23)
 
 ### What's new

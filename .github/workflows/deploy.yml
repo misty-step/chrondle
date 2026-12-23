@@ -84,5 +84,5 @@ jobs:
         run: |
           tag="v$(jq -er .version package.json)"
           if gh release view "$tag" >/dev/null 2>&1; then exit 0; fi
-          awk '/^# \[/{if (++n == 2) exit; next} n' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          python3 scripts/release_notes.py "${tag#v}" > "$RUNNER_TEMP/notes.md"
           gh release create "$tag" --target "$GITHUB_SHA" --latest --title "$tag" --notes-file "$RUNNER_TEMP/notes.md"
