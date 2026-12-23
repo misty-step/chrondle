@@ -1,5 +1,6 @@
 import { v } from "convex/values";
-import { mutation, internalMutation } from "../_generated/server";
+import type { Id } from "../_generated/dataModel";
+import { mutation, internalMutation, type MutationCtx } from "../_generated/server";
 import { mergeStreaks } from "../lib/streakCalculation";
 import {
   findUnlinkedLegacyUserByVerifiedEmail,
@@ -9,6 +10,41 @@ import {
   getVerifiedIdentityEmail,
   isPlaceholderEmail,
 } from "./helpers";
+
+/**
+ * Give one player's games to another account of the same player. Where both have
+ * the same puzzle the target's finished game stands; an unfinished one gives way
+ * to a finished one. Rows change owner and are never deleted.
+ */
+async function movePlays(ctx: MutationCtx, from: Id<"users">, to: Id<"users">): Promise<void> {
+  const classic = await ctx.db
+    .query("plays")
+    .withIndex("by_user", (q) => q.eq("userId", from))
+    .collect();
+  for (const play of classic) {
+    const own = await ctx.db
+      .query("plays")
+      .withIndex("by_user_puzzle", (q) => q.eq("userId", to).eq("puzzleId", play.puzzleId))
+      .first();
+    if (own && (own.completedAt || !play.completedAt)) continue;
+    if (own) await ctx.db.patch(own._id, { userId: from });
+    await ctx.db.patch(play._id, { userId: to });
+  }
+
+  const order = await ctx.db
+    .query("orderPlays")
+    .withIndex("by_user", (q) => q.eq("userId", from))
+    .collect();
+  for (const play of order) {
+    const own = await ctx.db
+      .query("orderPlays")
+      .withIndex("by_user_puzzle", (q) => q.eq("userId", to).eq("puzzleId", play.puzzleId))
+      .first();
+    if (own && (own.completedAt || !play.completedAt)) continue;
+    if (own) await ctx.db.patch(own._id, { userId: from });
+    await ctx.db.patch(play._id, { userId: to });
+  }
+}
 
 /**
  * Create a new user (internal version).
@@ -90,6 +126,7 @@ export const getOrCreateCurrentUser = mutation({
               ),
               updatedAt: Date.now(),
             });
+            await movePlays(ctx, existingUser._id, legacyMatch._id);
             const recovered = await ctx.db.get(legacyMatch._id);
             if (recovered) return recovered;
           } else {

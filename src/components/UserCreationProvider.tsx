@@ -16,6 +16,7 @@ import { useMutationWithRetry } from "@/hooks/useMutationWithRetry";
 import { Doc } from "../../convex/_generated/dataModel";
 import { anyPublicApi } from "@/lib/convexAnyApi";
 import { reconcileLocalGameStates } from "@/lib/gameDataStore";
+import { reconcileOrderSessions } from "@/hooks/lib/orderSessionHelpers";
 import { assertConvexId } from "@/lib/validation";
 import { z } from "zod";
 import { rangeGuessSchema } from "@/lib/secureStorage";
@@ -214,6 +215,8 @@ export function UserCreationProvider({ children }: UserCreationProviderProps) {
     ),
   );
 
+  const submitOrderPlay = useMutationWithRetry(anyPublicApi.orderPuzzles.submitOrderPlay);
+
   // Effect 1: Monitor auth state changes (session loading, Convex JWT sync, and authentication)
   useEffect(() => {
     if (!isLoaded || (isSignedIn && isConvexAuthLoading)) {
@@ -311,7 +314,7 @@ export function UserCreationProvider({ children }: UserCreationProviderProps) {
   useEffect(() => {
     if (machineState.state !== "READY" || reconciliationRunning.current) return;
     reconciliationRunning.current = true;
-    void reconcileLocalGameStates(async (state) => {
+    const classic = reconcileLocalGameStates(async (state) => {
       const result = await mergeAnonymousState({
         ...state,
         puzzleId: assertConvexId(state.puzzleId, "puzzles"),
@@ -341,10 +344,19 @@ export function UserCreationProvider({ children }: UserCreationProviderProps) {
           ),
         );
       return { success: acknowledged };
-    }).finally(() => {
+    });
+    const order = reconcileOrderSessions(async ({ puzzleId, ...game }) => {
+      if (!reconciliationUserId) return null;
+      return submitOrderPlay({
+        ...game,
+        puzzleId: assertConvexId(puzzleId, "orderPuzzles"),
+        userId: reconciliationUserId,
+      });
+    });
+    void Promise.allSettled([classic, order]).then(() => {
       reconciliationRunning.current = false;
     });
-  }, [machineState.state, reconciliationUserId, mergeAnonymousState, convex]);
+  }, [machineState.state, reconciliationUserId, mergeAnonymousState, submitOrderPlay, convex]);
 
   // Derive loading state from state machine
   const userCreationLoading = machineState.state === "CREATING_USER";

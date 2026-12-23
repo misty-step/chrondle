@@ -245,6 +245,19 @@ export const submitOrderPlay = mutation({
         )
         .first();
 
+      // The first finished result stands: a later guest merge or a replay never
+      // replaces it. `kept` tells a device its own result was not the one saved.
+      if (existingPlay?.completedAt) {
+        const saved = existingPlay.attempts ?? [];
+        const same =
+          saved.length === args.attempts.length &&
+          saved.every((attempt, i) => arraysEqual(attempt.ordering, args.attempts[i].ordering));
+        return {
+          status: same ? ("recorded" as const) : ("kept" as const),
+          score: existingPlay.score ?? { attempts: saved.length },
+        };
+      }
+
       const payload = {
         ordering: args.ordering,
         attempts: args.attempts,
