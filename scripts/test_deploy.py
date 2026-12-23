@@ -47,6 +47,9 @@ class ReleaseTests(unittest.TestCase):
                 version_id = data["versions"][0]["version_id"]
                 target = self.new[worker] if version_id == self.new[worker].id else self.old[worker]
                 self.assertEqual(data["versions"], [{"version_id": target.id, "percentage": 100}])
+                # Cloudflare lets the running backend keep its old code for five minutes otherwise.
+                strategy = {"mode": "immediate"} if worker == BACKEND else None
+                self.assertEqual(data.get("code_update_strategy"), strategy)
                 restoring = target == self.old[worker]
                 self.events.append(("restore " if restoring else "switch ") + worker)
                 if self.failure == "restore" and restoring and worker == WEB:
