@@ -30,6 +30,12 @@ for (const width of [390, 1440]) {
         const url = "https://chrondle.app" + (path === "/" ? "" : path);
         await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", url);
         await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", url);
+        const preview = await page.locator('meta[property="og:image"]').getAttribute("content");
+        expect(preview).toMatch(/^https:\/\/chrondle\.app\/opengraph-image/);
+        await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+          "content",
+          preview!,
+        );
         if (path.startsWith("/archive")) {
           await expect(page.getByRole("link", { name: "Next page" })).toHaveAttribute(
             "href",

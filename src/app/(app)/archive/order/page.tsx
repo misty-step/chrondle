@@ -1,3 +1,4 @@
+import type { ResolvingMetadata } from "next";
 import { pageMetadata } from "@/lib/site";
 import React from "react";
 import Link from "next/link";
@@ -16,10 +17,14 @@ import { logger } from "@/lib/logger";
 import { api, getConvexClient } from "@/lib/convexServer";
 import { authenticateConvexClient } from "@/lib/convexAuth";
 
-export async function generateMetadata({ searchParams }: ArchivePageProps) {
+export async function generateMetadata(
+  { searchParams }: ArchivePageProps,
+  parent: ResolvingMetadata,
+) {
   const page = validatePageParam((await searchParams).page);
   const suffix = page === 1 ? "" : "?page=" + page;
   return pageMetadata(
+    parent,
     "/archive/order" + suffix,
     "Order puzzle archive · Chrondle",
     "Browse past Order editions and place historical events on a timeline.",

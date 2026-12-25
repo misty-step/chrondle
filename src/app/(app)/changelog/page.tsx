@@ -1,3 +1,4 @@
+import type { ResolvingMetadata } from "next";
 import { pageMetadata } from "@/lib/site";
 import Link from "next/link";
 import { AppHeader } from "@/components/AppHeader";
@@ -6,11 +7,14 @@ import { LayoutContainer } from "@/components/LayoutContainer";
 import { ReleaseNotes } from "@/components/ReleaseNotes";
 import { loadAllReleases } from "@/lib/releases/loader";
 
-export const metadata = pageMetadata(
-  "/changelog",
-  "Changelog | Chrondle",
-  "New features and fixes included in this Chrondle build.",
-);
+export function generateMetadata(_: unknown, parent: ResolvingMetadata) {
+  return pageMetadata(
+    parent,
+    "/changelog",
+    "Changelog | Chrondle",
+    "New features and fixes included in this Chrondle build.",
+  );
+}
 
 export default function ChangelogPage() {
   const [latest, ...older] = loadAllReleases();

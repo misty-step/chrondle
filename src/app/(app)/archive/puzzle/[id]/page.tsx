@@ -1,3 +1,4 @@
+import type { ResolvingMetadata } from "next";
 import { pageMetadata } from "@/lib/site";
 import { notFound } from "next/navigation";
 import { getConvexClient } from "@/lib/convexServer";
@@ -8,10 +9,14 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+export async function generateMetadata(
+  { params }: { params: Promise<{ id: string }> },
+  parent: ResolvingMetadata,
+) {
   const number = Number((await params).id);
   if (!Number.isSafeInteger(number) || number < 1) notFound();
   return pageMetadata(
+    parent,
     `/archive/puzzle/${number}`,
     `Classic #${number} · Chrondle`,
     "Guess the year from the historical clues in this Classic edition.",

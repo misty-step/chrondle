@@ -1,3 +1,4 @@
+import type { ResolvingMetadata } from "next";
 import { pageMetadata } from "@/lib/site";
 import React from "react";
 import Link from "next/link";
@@ -16,10 +17,14 @@ import { UserCreationHandler } from "@/components/UserCreationHandler";
 import Loading from "./loading";
 import { logger } from "@/lib/logger";
 
-export async function generateMetadata({ searchParams }: ArchivePageProps) {
+export async function generateMetadata(
+  { searchParams }: ArchivePageProps,
+  parent: ResolvingMetadata,
+) {
   const page = validatePageParam((await searchParams).page);
   const suffix = page === 1 ? "" : "?page=" + page;
   return pageMetadata(
+    parent,
     "/archive" + suffix,
     "Classic puzzle archive · Chrondle",
     "Browse past Classic editions and guess the year from historical clues.",

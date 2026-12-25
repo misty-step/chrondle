@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata, ResolvingMetadata, Viewport } from "next";
 
 export const SITE_PITCH =
   "A daily history puzzle: read the clues, guess the year. One real event per day, free at chrondle.app.";
@@ -58,13 +58,26 @@ export const siteMetadata: Metadata = {
 };
 
 // Set canonicals on pages so nested routes never inherit the homepage URL.
-export function pageMetadata(path: string, title: string, description: string): Metadata {
+export async function pageMetadata(
+  parent: ResolvingMetadata,
+  path: string,
+  title: string,
+  description: string,
+): Promise<Metadata> {
+  // Next replaces nested metadata objects. Keep the file-generated preview URLs.
+  const inherited = await parent;
+  const images = inherited.openGraph?.images;
   const url = new URL(path, siteConfig.url).href;
   return {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { ...siteMetadata.openGraph, title, description, url },
-    twitter: { ...siteMetadata.twitter, title, description },
+    openGraph: { ...siteMetadata.openGraph, title, description, url, images },
+    twitter: {
+      ...siteMetadata.twitter,
+      title,
+      description,
+      images: inherited.twitter?.images ?? images,
+    },
   };
 }
