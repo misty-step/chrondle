@@ -5,6 +5,7 @@
  * All functions are pure - no side effects, no React state.
  */
 
+import { isCalendarYear, yearDistance } from "../calendarYear";
 import { GAME_CONFIG } from "@/lib/constants";
 import { SCORING_CONSTANTS } from "@/lib/scoring";
 
@@ -44,7 +45,9 @@ export function validateGuessSubmission(
   const errors: ValidationError[] = [];
 
   // Check year bounds
-  if (guess < -9999 || guess > currentYear) {
+  if (!isCalendarYear(guess)) {
+    errors.push({ field: "guess", message: "Enter a whole year. There is no year zero." });
+  } else if (guess < -9999 || guess > currentYear) {
     errors.push({
       field: "guess",
       message: `Please enter a year between -9999 and ${currentYear}`,
@@ -84,6 +87,12 @@ export function validateRangeSubmission(
 ): ValidationResult {
   const errors: ValidationError[] = [];
 
+  if (!isCalendarYear(start) || !isCalendarYear(end))
+    return {
+      valid: false,
+      errors: [{ field: "range", message: "Enter whole years. There is no year zero." }],
+    };
+
   // Check start before end
   if (start > end) {
     errors.push({
@@ -94,7 +103,7 @@ export function validateRangeSubmission(
     return { valid: false, errors };
   }
 
-  const width = end - start + 1;
+  const width = calculateRangeWidth(start, end);
   // Note: width >= 1 is guaranteed because we already checked start <= end
 
   // Check maximum width
@@ -124,7 +133,7 @@ export function validateRangeSubmission(
  * @returns Width in years (inclusive)
  */
 export function calculateRangeWidth(start: number, end: number): number {
-  return end - start + 1;
+  return yearDistance(start, end) + 1;
 }
 
 /**
@@ -136,7 +145,7 @@ export function calculateRangeWidth(start: number, end: number): number {
  * @returns True if target is within range (inclusive)
  */
 export function rangeContainsTarget(start: number, end: number, target: number): boolean {
-  return target >= start && target <= end;
+  return isCalendarYear(target) && target >= start && target <= end;
 }
 
 /**

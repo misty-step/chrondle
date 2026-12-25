@@ -57,6 +57,7 @@ function readPreference(fallback = false): boolean {
 class SoundManager {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private interaction = 0;
   private enabled = readPreference();
   private listeners = new Set<() => void>();
 
@@ -66,6 +67,7 @@ class SoundManager {
 
   private updateEnabled(enabled: boolean) {
     if (this.enabled === enabled) return;
+    this.interaction++;
     this.enabled = enabled;
     if (this.ctx && this.masterGain && this.ctx.state !== "closed") {
       this.masterGain.gain.setValueAtTime(enabled ? 0.14 : 0, this.ctx.currentTime);
@@ -112,7 +114,7 @@ class SoundManager {
     };
   }
 
-  public play(cue: SoundCue, options?: PlaySoundOptions) {
+  public async play(cue: SoundCue, options?: PlaySoundOptions) {
     if (!this.enabled || typeof window === "undefined") return;
 
     try {
@@ -126,10 +128,17 @@ class SoundManager {
       }
 
       const ctx = this.ctx;
+      const interaction = ++this.interaction;
       if (ctx.state !== "running") {
-        // Do not queue a cue that could arrive long after its interaction.
-        void ctx.resume().catch(() => {});
-        return;
+        // Resume inside the gesture. A delayed permission grant must not replay old taps.
+        const tapped = performance.now();
+        await ctx.resume();
+        if (
+          interaction !== this.interaction ||
+          performance.now() - tapped > 250 ||
+          this.ctx?.state !== "running"
+        )
+          return;
       }
       if (!this.masterGain) return;
 

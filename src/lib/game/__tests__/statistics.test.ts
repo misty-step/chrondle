@@ -116,8 +116,7 @@ describe("calculateClosestGuess", () => {
     it("handles array with only non-finite values", () => {
       const result = calculateClosestGuess([NaN, Infinity, -Infinity], 1969);
 
-      // First element is used as initial closestGuess but distance stays Infinity
-      expect(result?.distance).toBe(Infinity);
+      expect(result).toBeNull();
     });
   });
 
@@ -135,14 +134,13 @@ describe("calculateClosestGuess", () => {
     it("handles mixed BC/AD years", () => {
       const result = calculateClosestGuess([-100, 0, 100], 50);
 
-      expect(result).toEqual({ guess: 0, distance: 50 });
+      expect(result).toEqual({ guess: 100, distance: 50 });
     });
 
     it("calculates correct distance across BC/AD boundary", () => {
-      // -50 BC to 50 AD is 100 years apart
       const result = calculateClosestGuess([-50, 150], 50);
 
-      expect(result).toEqual({ guess: -50, distance: 100 });
+      expect(result).toEqual({ guess: -50, distance: 99 });
     });
   });
 

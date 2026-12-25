@@ -56,3 +56,15 @@ export const siteMetadata: Metadata = {
     description: siteConfig.description,
   },
 };
+
+// Set canonicals on pages so nested routes never inherit the homepage URL.
+export function pageMetadata(path: string, title: string, description: string): Metadata {
+  const url = new URL(path, siteConfig.url).href;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { ...siteMetadata.openGraph, title, description, url },
+    twitter: { ...siteMetadata.twitter, title, description },
+  };
+}

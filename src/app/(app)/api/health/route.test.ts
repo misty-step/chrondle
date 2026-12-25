@@ -28,6 +28,7 @@ describe("/api/health", () => {
 
     expect(response.status).toBe(200);
     expect(body).toMatchObject({
+      ok: true,
       status: "ok",
       service: "chrondle",
       revision: "1234567890123456789012345678901234567890",
@@ -46,6 +47,7 @@ describe("/api/health", () => {
     const body = await response.json();
 
     expect(response.status).toBe(503);
+    expect(body.ok).toBe(false);
     expect(body.checks).toEqual({ convex: "unhealthy" });
   });
 });

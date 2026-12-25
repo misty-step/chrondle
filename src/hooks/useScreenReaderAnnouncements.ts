@@ -1,3 +1,4 @@
+import { yearDistance } from "@/lib/calendarYear";
 import { useEffect, useMemo } from "react";
 import { formatYear } from "@/lib/displayFormatting";
 import type { RangeGuess } from "@/types/range";
@@ -25,7 +26,7 @@ export function useScreenReaderAnnouncements({
     }
 
     const latestRange = ranges[currentCount - 1];
-    const width = latestRange.end - latestRange.start + 1;
+    const width = yearDistance(latestRange.start, latestRange.end) + 1;
     const baseMessage = `Range ${formatYear(latestRange.start)} to ${formatYear(latestRange.end)} submitted.`;
     const scoreMessage =
       typeof latestRange.score === "number" && latestRange.score > 0

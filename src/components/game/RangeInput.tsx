@@ -104,9 +104,7 @@ export function RangeInput({
   const rangeStart = hasRange ? Math.min(start, end) : 0;
   const rangeEnd = hasRange ? Math.max(start, end) : 0;
   const width = hasRange ? yearDistance(rangeStart, rangeEnd) + 1 : 0;
-  // Stored bets use the existing signed-coordinate scoring limit.
-  const crossesEras = rangeStart * rangeEnd < 0;
-  const maxWidth = SCORING_CONSTANTS.W_MAX - (crossesEras ? 1 : 0);
+  const maxWidth = SCORING_CONSTANTS.W_MAX;
   const tooWide = width > maxWidth;
   const valid = hasRange && !tooWide;
   const hints = Math.min(Math.max(Math.floor(hintsUsed), 0), 6) as HintCount;
@@ -132,16 +130,15 @@ export function RangeInput({
   // The scale is relative to a date the player supplied. A wider bet can
   // never drift towards the answer. Cross-era scoring follows the shared scorer.
   const direction = start !== null && end !== null && end < start ? -1 : 1;
-  const limit = start === null ? 0 : start + direction * (SCORING_CONSTANTS.W_MAX - 1);
+  const limit = start === null ? 0 : shiftYear(start, direction * (maxWidth - 1));
   const capacity =
     start === null
       ? SCORING_CONSTANTS.W_MAX
-      : 1 + yearDistance(start, Math.max(minYear, Math.min(maxYear, limit || -direction)));
+      : 1 + yearDistance(start, Math.max(minYear, Math.min(maxYear, limit)));
   function resize(span: number) {
     if (start === null) return;
     const next = shiftYear(start, direction * (span - 1));
-    if (next < minYear || next > maxYear || Math.abs(start - next) >= SCORING_CONSTANTS.W_MAX)
-      return;
+    if (next < minYear || next > maxYear || span > maxWidth) return;
     updateField("end", {
       text: String(Math.abs(next)),
       era: next < 0 ? "BC" : "AD",
@@ -310,9 +307,7 @@ export function RangeInput({
             </div>
             {tooWide && (
               <p role="alert" className="text-feedback-error mt-2 text-sm">
-                {crossesEras
-                  ? `Across BC and AD, choose up to ${maxWidth} years. Within one era, you can choose ${SCORING_CONSTANTS.W_MAX}.`
-                  : `Narrow your range to ${maxWidth} years or fewer.`}
+                Narrow your range to {maxWidth} years or fewer.
               </p>
             )}
           </>

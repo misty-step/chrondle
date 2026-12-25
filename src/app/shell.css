@@ -61,6 +61,7 @@
   justify-items: start;
 }
 .colophon a {
+  min-width: 44px;
   display: inline-flex;
   align-items: center;
   min-height: 44px;

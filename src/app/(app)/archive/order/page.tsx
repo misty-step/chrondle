@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/site";
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -5,8 +6,8 @@ import { getServerSession } from "@/lib/auth/server";
 import { headers } from "next/headers";
 import { AppHeader } from "@/components/AppHeader";
 import { Footer } from "@/components/Footer";
-import { Button } from "@/components/ui/button";
-import { CaretLeft, CaretRight, ClockCounterClockwise, ChartBar } from "@/components/kit/icons/ssr";
+import { ArchivePagination } from "@/components/archive/ArchivePagination";
+import { ClockCounterClockwise, ChartBar } from "@/components/kit/icons/ssr";
 import { ArchiveErrorBoundary } from "@/components/ArchiveErrorBoundary";
 import { ArchiveGrid } from "@/components/archive/ArchiveGrid";
 import { UserCreationHandler } from "@/components/UserCreationHandler";
@@ -14,6 +15,16 @@ import Loading from "./loading";
 import { logger } from "@/lib/logger";
 import { api, getConvexClient } from "@/lib/convexServer";
 import { authenticateConvexClient } from "@/lib/convexAuth";
+
+export async function generateMetadata({ searchParams }: ArchivePageProps) {
+  const page = validatePageParam((await searchParams).page);
+  const suffix = page === 1 ? "" : "?page=" + page;
+  return pageMetadata(
+    "/archive/order" + suffix,
+    "Order puzzle archive · Chrondle",
+    "Browse past Order editions and place historical events on a timeline.",
+  );
+}
 
 interface PuzzleCardData {
   id?: string;
@@ -33,7 +44,7 @@ function validatePageParam(pageParam: string | undefined): number {
   const DEFAULT_PAGE = 1;
   const MAX_PAGE = 10000;
 
-  if (!pageParam) return DEFAULT_PAGE;
+  if (typeof pageParam !== "string") return DEFAULT_PAGE;
   const trimmed = pageParam.trim();
   if (!trimmed || !/^\+?\d+$/.test(trimmed)) return DEFAULT_PAGE;
   const parsed = parseInt(trimmed, 10);
@@ -157,13 +168,13 @@ async function OrderArchivePageContent({
           <div className="mb-6 flex gap-2">
             <Link
               href="/archive"
-              className="text-muted-foreground hover:text-foreground hover:bg-surface-inset flex items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors"
+              className="text-muted-foreground hover:text-foreground hover:bg-surface-inset flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors"
             >
               <ClockCounterClockwise className="h-4 w-4" /> Classic
             </Link>
             <Link
               href="/archive/order"
-              className="bg-order-bg text-order-accent flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
+              className="bg-order-bg text-order-accent flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
             >
               <ChartBar className="h-4 w-4" /> Order
             </Link>
@@ -216,56 +227,11 @@ async function OrderArchivePageContent({
                 mode="order"
               />
 
-              {/* Pagination controls */}
-              {totalPages > 1 && (
-                <div className="mt-8 flex items-center justify-center gap-2">
-                  {currentPage > 1 ? (
-                    <Link href={`/archive/order?page=${currentPage - 1}`}>
-                      <Button
-                        variant="outline"
-                        size="default"
-                        className="h-10 w-10 rounded-full p-0 sm:h-8 sm:w-8"
-                      >
-                        <CaretLeft className="h-4 w-4" />
-                      </Button>
-                    </Link>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      size="default"
-                      disabled
-                      className="h-10 w-10 rounded-full p-0 sm:h-8 sm:w-8"
-                    >
-                      <CaretLeft className="h-4 w-4" />
-                    </Button>
-                  )}
-
-                  <span className="text-muted-foreground px-2 font-mono text-sm tabular-nums sm:px-4">
-                    Page {currentPage} of {totalPages}
-                  </span>
-
-                  {currentPage < totalPages ? (
-                    <Link href={`/archive/order?page=${currentPage + 1}`}>
-                      <Button
-                        variant="outline"
-                        size="default"
-                        className="h-10 w-10 rounded-full p-0 sm:h-8 sm:w-8"
-                      >
-                        <CaretRight className="h-4 w-4" />
-                      </Button>
-                    </Link>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      size="default"
-                      disabled
-                      className="h-10 w-10 rounded-full p-0 sm:h-8 sm:w-8"
-                    >
-                      <CaretRight className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-              )}
+              <ArchivePagination
+                path="/archive/order"
+                currentPage={currentPage}
+                totalPages={totalPages}
+              />
             </>
           )}
         </main>

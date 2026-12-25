@@ -1,6 +1,17 @@
+import { pageMetadata } from "@/lib/site";
 import { notFound } from "next/navigation";
 import { ArchiveErrorBoundary } from "@/components/ArchiveErrorBoundary";
 import { OrderEntry } from "@/components/archive/ArchiveEntry";
+
+export async function generateMetadata({ params }: { params: Promise<{ puzzleNumber: string }> }) {
+  const number = Number((await params).puzzleNumber);
+  if (!Number.isSafeInteger(number) || number < 1) notFound();
+  return pageMetadata(
+    `/archive/order/${number}`,
+    `Order #${number} · Chrondle`,
+    "Place five historical events on the timeline in this Order edition.",
+  );
+}
 
 export default async function ArchiveOrderPuzzlePage({
   params,
@@ -15,5 +26,3 @@ export default async function ArchiveOrderPuzzlePage({
     </ArchiveErrorBoundary>
   );
 }
-
-export const metadata = { title: "Chrondle - Order Archive" };

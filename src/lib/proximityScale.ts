@@ -1,3 +1,5 @@
+import { yearIndex } from "./calendarYear";
+
 export interface ProximityScaleInput {
   rangeStart: number;
   rangeEnd: number;
@@ -21,13 +23,15 @@ export function computeProximityScale({
   rangeEnd,
   targetYear,
 }: ProximityScaleInput): ProximityScaleResult {
+  if (targetYear === 0) targetYear = undefined;
   const normalizedStart = Math.min(
     rangeStart,
     typeof targetYear === "number" ? targetYear : rangeStart,
   );
   const normalizedEnd = Math.max(rangeEnd, typeof targetYear === "number" ? targetYear : rangeEnd);
-  const span = Math.max(1, normalizedEnd - normalizedStart);
-  const toPercent = (value: number) => ((value - normalizedStart) / span) * 100;
+  const span = Math.max(1, yearIndex(normalizedEnd) - yearIndex(normalizedStart));
+  const toPercent = (value: number) =>
+    ((yearIndex(value) - yearIndex(normalizedStart)) / span) * 100;
 
   const rangeStartPct = clamp(toPercent(rangeStart), 0, 100);
   const rangeEndPct = clamp(toPercent(rangeEnd), 0, 100);

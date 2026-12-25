@@ -16,9 +16,8 @@ describe("formatYear utility", () => {
     expect(formatYear(1969)).toBe("1969 AD");
   });
 
-  it("handles year 0 as 0 AD (edge case)", () => {
-    // Year 0 doesn't exist in BC/AD calendar, but the function treats it as AD
-    expect(formatYear(0)).toBe("0 AD");
+  it("does not invent a year for an empty selection", () => {
+    expect(formatYear(0)).toBe("—");
   });
 
   it("formats large years correctly", () => {

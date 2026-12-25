@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  convertToInternalYear,
-  convertFromInternalYear,
-  formatEraYear,
-} from "../eraUtils";
+import { convertToInternalYear, convertFromInternalYear, formatEraYear } from "../eraUtils";
 
 describe("Era Conversion Smoke Tests", () => {
   it("era conversion handles full range", () => {
@@ -22,9 +18,8 @@ describe("Era Conversion Smoke Tests", () => {
     expect(convertToInternalYear(1, "AD")).toBe(1);
     expect(convertFromInternalYear(1)).toEqual({ year: 1, era: "AD" });
 
-    // AD year 0 (special case)
-    expect(convertToInternalYear(0, "AD")).toBe(0);
-    expect(convertFromInternalYear(0)).toEqual({ year: 0, era: "AD" });
+    expect(() => convertToInternalYear(0, "AD")).toThrow(RangeError);
+    expect(() => convertFromInternalYear(0)).toThrow(RangeError);
   });
 
   it("formats years correctly", () => {

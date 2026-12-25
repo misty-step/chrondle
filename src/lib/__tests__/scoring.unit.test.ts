@@ -31,13 +31,23 @@ describe("scoreRange", () => {
     expect(withinTolerance).toBeGreaterThan(0);
   });
 
+  it("skips year zero in width, tolerance, and the score preview", () => {
+    expect(scoreRangeDetailed(-1, 1, 1).width).toBe(2);
+    expect(scoreRangeDetailed(-1, -1, 1, 1).contained).toBe(true);
+    expect(scoreRangeDetailed(1, 1, -1, 1).contained).toBe(true);
+    expect(computeScoreBreakdown(-125, 125)).toEqual(computeScoreBreakdown(1, 250));
+    expect(() => scoreRange(-125, 126, 1)).toThrow(/range width/);
+    expect(() => scoreRange(-1, 1, 0)).toThrow(/nonzero/);
+    expect(() => computeScoreBreakdown(0, 1)).toThrow(/nonzero/);
+  });
+
   it("supports BC years naturally", () => {
     const bcScore = scoreRange(-120, -80, -90);
     expect(bcScore).toBeGreaterThan(0);
   });
 
   it("throws when range width exceeds the maximum", () => {
-    expect(() => scoreRange(0, 500, 42)).toThrow(/range width/i);
+    expect(() => scoreRange(1, 500, 42)).toThrow(/range width/i);
   });
 
   it("throws when start is after end", () => {

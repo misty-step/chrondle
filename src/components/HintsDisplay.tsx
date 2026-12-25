@@ -1,5 +1,6 @@
 "use client";
 
+import { yearDistance } from "@/lib/calendarYear";
 import React, { useEffect, useRef } from "react";
 import { formatYear } from "@/lib/displayFormatting";
 import { Separator } from "@/components/kit/Separator";
@@ -52,7 +53,7 @@ const PastHint: React.FC<PastHintProps & { isNewest?: boolean }> = React.memo(
     }
 
     // Calculate proximity for visual feedback
-    const distance = Math.abs(guess - targetYear);
+    const distance = yearDistance(guess, targetYear);
     const isCorrect = distance === 0;
 
     // Get proximity emoji (reusing logic from ProximityDisplay)

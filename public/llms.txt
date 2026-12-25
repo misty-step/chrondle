@@ -1,0 +1,23 @@
+# Chrondle
+
+> Chrondle is a free daily history puzzle from Misty Step. Play in a browser without an account. New daily puzzles arrive at local midnight.
+
+Years run from 1 BC directly to 1 AD. There is no year zero. Results can be shared without revealing answers.
+
+## Play
+
+- [Daily edition](https://chrondle.app/): Choose a game.
+- [Classic](https://chrondle.app/classic): Guess the exact year with unlimited guesses, earlier or later feedback, and up to six clues.
+- [Order](https://chrondle.app/order): Place five historical events on a timeline, one at a time.
+- [Table](https://chrondle.app/table): Host or join a timeline game for two to twelve players.
+
+## Archives
+
+- [Classic archive](https://chrondle.app/archive): Play previous year puzzles.
+- [Order archive](https://chrondle.app/archive/order): Play previous timeline puzzles.
+
+## About
+
+- [Changelog](https://chrondle.app/changelog): Read release notes.
+- [Privacy](https://chrondle.app/privacy): Learn how progress and account data are handled.
+- [Terms](https://chrondle.app/terms): Read the terms of service.

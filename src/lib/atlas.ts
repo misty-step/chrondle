@@ -1,3 +1,4 @@
+import { yearDistance as distance } from "./calendarYear";
 import { editionKey } from "./storyArt";
 import { z } from "zod";
 
@@ -50,8 +51,7 @@ export function centuryName(n: number) {
       : (({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[c % 10] ?? "th");
   return c + suffix + " century" + (n < 0 ? " BC" : "");
 }
-const axis = (n: number) => (n < 0 ? n + 1 : n);
-export const distance = (a: number, b: number) => Math.abs(axis(a) - axis(b));
+export { distance };
 export function mergeBooks(base: Book, update: Book): Book {
   const all = new Map(base.editions.map((e) => [idOf(e), e]));
   for (const e of update.editions) {

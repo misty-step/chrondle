@@ -50,6 +50,7 @@ async function performHealthCheck(): Promise<HealthResult> {
 export async function GET() {
   const result = await performHealthCheck();
   const identity = {
+    ok: result.ok,
     service: "chrondle",
     revision: process.env.CHRONDLE_REVISION || "development",
     version: process.env.NEXT_PUBLIC_APP_VERSION || "development",

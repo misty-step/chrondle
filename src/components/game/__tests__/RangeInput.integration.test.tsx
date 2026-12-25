@@ -63,13 +63,11 @@ describe("RangeInput", () => {
     );
   });
 
-  it("explains the shorter cross-era limit and accepts the same-era preset", () => {
+  it("allows all 250 historical years even when the preset crosses eras", () => {
     render(<RangeInput onCommit={vi.fn()} isOneGuessMode />);
     chooseEra("Start", "BC");
-    enterRange("250", "200");
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Across BC and AD, choose up to 249 years. Within one era, you can choose 250.",
-    );
+    enterRange("249", "200");
+    expect(screen.getByRole("alert")).toHaveTextContent("Narrow your range to 250 years or fewer.");
     fireEvent.click(screen.getByRole("button", { name: "250y" }));
     expect(endInput()).toHaveValue("1");
     expect(screen.queryByRole("alert")).toBeNull();

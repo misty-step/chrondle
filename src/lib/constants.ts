@@ -1,3 +1,5 @@
+import { isCalendarYear } from "./calendarYear";
+
 // Constants and Configuration for Chrondle
 // Extracted from index.html lines ~227-877 and other constant definitions
 
@@ -275,7 +277,7 @@ export type ApiEndpoint = (typeof API_ENDPOINTS)[keyof typeof API_ENDPOINTS];
 // --- VALIDATION HELPERS ---
 
 export function isValidYear(year: number): boolean {
-  return year >= GAME_CONFIG.MIN_YEAR && year <= GAME_CONFIG.MAX_YEAR;
+  return isCalendarYear(year) && year >= GAME_CONFIG.MIN_YEAR && year <= GAME_CONFIG.MAX_YEAR;
 }
 
 export function isDebugYear(year: number): boolean {

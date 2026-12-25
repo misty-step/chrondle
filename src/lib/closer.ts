@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from "./constants";
+import { isValidYear } from "./constants";
 import type { Era } from "./eraUtils";
 import { readDraft } from "./edition";
 
@@ -12,9 +12,7 @@ export type Trail = {
   solved?: number;
 };
 
-export function validYear(n: number) {
-  return Number.isInteger(n) && n !== 0 && n >= GAME_CONFIG.MIN_YEAR && n <= GAME_CONFIG.MAX_YEAR;
-}
+export { isValidYear as validYear };
 
 export function loadTrail(key: string | undefined, clues: number, answer: number): Trail {
   const raw = readDraft(key) as Partial<Trail> | null;
@@ -29,7 +27,7 @@ export function loadTrail(key: string | undefined, clues: number, answer: number
     .filter((item) => {
       if (
         !item ||
-        !validYear(item.year) ||
+        !isValidYear(item.year) ||
         item.year === answer ||
         years.has(item.year) ||
         !validClue(item.clue)
@@ -52,6 +50,4 @@ export function loadTrail(key: string | undefined, clues: number, answer: number
   };
 }
 
-export function dateOf(year: number) {
-  return Math.abs(year) + (year < 0 ? " BC" : " AD");
-}
+export { formatYear as dateOf } from "./displayFormatting";

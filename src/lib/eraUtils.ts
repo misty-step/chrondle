@@ -5,7 +5,10 @@
  */
 
 import { GAME_CONFIG } from "./constants";
+import { isCalendarYear } from "./calendarYear";
 import { logger } from "@/lib/logger";
+
+export { shiftYear, yearDistance } from "./calendarYear";
 
 export type Era = "BC" | "AD";
 
@@ -22,31 +25,9 @@ export interface EraYear {
  * @throws {Error} If year is not a valid number
  */
 export function convertToInternalYear(year: number, era: Era): number {
-  try {
-    // Validate input is a number
-    if (typeof year !== "number" || isNaN(year)) {
-      throw new Error(`Invalid year value: ${year}`);
-    }
-
-    // Validate input
-    if (year < 0) {
-      logger.warn("convertToInternalYear: Year should be positive in UI representation");
-      year = Math.abs(year);
-    }
-
-    if (era === "BC") {
-      // BC years are stored as negative internally
-      // Year 0 doesn't exist historically, but we handle it for consistency
-      return year === 0 ? 0 : -year;
-    }
-
-    // AD years remain positive
-    return year;
-  } catch (error) {
-    logger.error("Era conversion error:", error);
-    // Return a safe default (current year) if conversion fails
-    return new Date().getFullYear();
-  }
+  if (!isCalendarYear(year)) throw new RangeError("Expected a nonzero integer year");
+  if (year < 0) logger.warn("convertToInternalYear: Year should be positive in UI representation");
+  return era === "BC" ? -Math.abs(year) : Math.abs(year);
 }
 
 /**
@@ -55,18 +36,8 @@ export function convertToInternalYear(year: number, era: Era): number {
  * @returns Object with positive year and era designation
  */
 export function convertFromInternalYear(internalYear: number): EraYear {
-  if (internalYear < 0) {
-    return {
-      year: Math.abs(internalYear),
-      era: "BC",
-    };
-  }
-
-  // Year 0 and positive years are treated as AD
-  return {
-    year: internalYear,
-    era: "AD",
-  };
+  if (!isCalendarYear(internalYear)) throw new RangeError("Expected a nonzero integer year");
+  return { year: Math.abs(internalYear), era: internalYear < 0 ? "BC" : "AD" };
 }
 
 /**
@@ -76,27 +47,8 @@ export function convertFromInternalYear(internalYear: number): EraYear {
  * @returns True if the year is valid for the given era
  */
 export function isValidEraYear(year: number, era: Era): boolean {
-  // Year must be positive in UI
-  if (year < 0) {
-    return false;
-  }
-
-  const internalYear = convertToInternalYear(year, era);
-
-  // Check against game bounds
-  if (internalYear < GAME_CONFIG.MIN_YEAR || internalYear > GAME_CONFIG.MAX_YEAR) {
-    return false;
-  }
-
-  // Additional era-specific validation
-  if (era === "BC") {
-    // BC years: 1 to 3000 (stored as -1 to -3000)
-    // Note: Year 0 doesn't exist historically - calendar goes 1 BC → 1 AD
-    return year >= 1 && year <= Math.abs(GAME_CONFIG.MIN_YEAR);
-  } else {
-    // AD years: 0 to current year (year 0 is treated as AD for internal encoding)
-    return year >= 0 && year <= GAME_CONFIG.MAX_YEAR;
-  }
+  const { min, max } = getEraYearRange(era);
+  return Number.isInteger(year) && year >= min && year <= max;
 }
 
 /**
@@ -106,7 +58,7 @@ export function isValidEraYear(year: number, era: Era): boolean {
  * @returns Formatted string like "776 BC" or "1969 AD"
  */
 export function formatEraYear(year: number, era: Era): string {
-  // Ensure year is positive for display
+  if (!isCalendarYear(year)) return "—";
   const displayYear = Math.abs(year);
   return `${displayYear} ${era}`;
 }
@@ -125,6 +77,7 @@ export function parseEraYearString(yearString: string): EraYear | null {
   }
 
   const year = parseInt(match[1], 10);
+  if (!isCalendarYear(year)) return null;
   const eraText = match[2].toUpperCase();
 
   // Normalize BCE/CE to BC/AD for consistency
@@ -146,7 +99,7 @@ export function getEraYearRange(era: Era): { min: number; max: number } {
     };
   } else {
     return {
-      min: 0, // Year 0 treated as AD for consistency
+      min: 1,
       max: GAME_CONFIG.MAX_YEAR,
     };
   }
@@ -182,14 +135,4 @@ export function adjustYearWithinEra(year: number, era: Era, delta: number): numb
 export function isAmbiguousYear(year: number): boolean {
   // Years 1-1000 could reasonably be either BC or AD in historical context
   return year >= 1 && year <= 1000;
-}
-
-/** Adjacent years 1 BC and 1 AD are one year apart. */
-export function yearDistance(a: number, b: number): number {
-  return Math.abs(a - b) - (a * b < 0 ? 1 : 0);
-}
-
-export function shiftYear(start: number, offset: number): number {
-  const raw = start + offset;
-  return start < 0 && raw >= 0 ? raw + 1 : start > 0 && raw <= 0 ? raw - 1 : raw;
 }

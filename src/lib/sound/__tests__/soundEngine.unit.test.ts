@@ -98,17 +98,35 @@ describe("interaction sound consent", () => {
     expect(scheduleCue).toHaveBeenCalledTimes(1);
   });
 
-  it("discards cues while audio is suspended instead of playing them later", async () => {
-    window.localStorage.setItem(STORAGE_KEY, "true");
+  it("resumes synchronously on opt-in and plays the first cue once ready", async () => {
     contextState = "suspended";
-    const { playSound } = await import("../soundEngine");
-
-    playSound("press");
-    await Promise.resolve();
+    const { sound } = await import("../soundEngine");
+    sound.toggle();
     expect(resumeAudio).toHaveBeenCalledTimes(1);
     expect(scheduleCue).not.toHaveBeenCalled();
-
-    playSound("press");
+    await Promise.resolve();
     expect(scheduleCue).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops delayed or muted cues and retries after a rejected resume", async () => {
+    window.localStorage.setItem(STORAGE_KEY, "true");
+    contextState = "suspended";
+    const { sound } = await import("../soundEngine");
+    resumeAudio.mockRejectedValueOnce(new Error("blocked"));
+    await sound.play("press");
+    expect(scheduleCue).not.toHaveBeenCalled();
+
+    const now = vi.spyOn(performance, "now").mockReturnValue(0);
+    const delayed = sound.play("press");
+    now.mockReturnValue(500);
+    await delayed;
+    expect(scheduleCue).not.toHaveBeenCalled();
+
+    contextState = "suspended";
+    const pending = sound.play("press");
+    sound.setEnabled(false);
+    await pending;
+    expect(scheduleCue).not.toHaveBeenCalled();
+    expect(resumeAudio).toHaveBeenCalledTimes(3);
   });
 });

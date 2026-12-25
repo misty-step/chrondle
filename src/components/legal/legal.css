@@ -244,6 +244,13 @@
 }
 
 @media (max-width: 640px) {
+  .legal-meta a,
+  .legal-section a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
   .legal-register-row {
     grid-template-columns: 1fr;
     padding: 14px 16px;

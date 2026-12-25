@@ -1,3 +1,4 @@
+import { yearDistance } from "@/lib/calendarYear";
 import { logger } from "@/lib/logger";
 import { captureProductEvent } from "@/lib/posthog";
 import { GameState, isReady } from "@/types/gameState";
@@ -98,7 +99,7 @@ export class GameAnalytics {
     isCorrect: boolean,
     userId?: string | null,
   ): void {
-    const distance = Math.abs(guess - targetYear);
+    const distance = yearDistance(guess, targetYear);
     this.track(
       AnalyticsEvent.GUESS_SUBMITTED,
       {

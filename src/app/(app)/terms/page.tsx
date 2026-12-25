@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import Link from "next/link";
 import { LegalDocumentShell } from "@/components/legal/LegalDocumentShell";
 
-export const metadata: Metadata = {
-  title: "Terms of Service | Chrondle",
-  description:
-    "Plain-English terms of service for Chrondle, operated by Misty Step under State of Tennessee law, covering open-source MIT licensing, accounts, and optional Stripe supporter subscriptions.",
-};
+export const metadata = pageMetadata(
+  "/terms",
+  "Terms of Service | Chrondle",
+  "Plain-English terms of service for Chrondle, operated by Misty Step under State of Tennessee law, covering open-source MIT licensing, accounts, and optional Stripe supporter subscriptions.",
+);
 
 const SUMMARY_ITEMS = [
   {
