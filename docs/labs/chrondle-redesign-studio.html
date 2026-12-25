@@ -1,0 +1,2398 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-viewport="desktop">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chrondle Redesign Studio · 6 Playable Directions</title>
+<style>
+:root {
+  --font-serif: "Iowan Old Style", "Instrument Serif", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Studio Shell — Light */
+  --shell-bg: #ebe5d8;
+  --shell-bar: #f7f3ea;
+  --shell-surface: #fbf8f1;
+  --shell-ink: #171a1c;
+  --shell-muted: #5c5b55;
+  --shell-line: rgba(23, 26, 28, 0.14);
+  --shell-line-strong: rgba(23, 26, 28, 0.3);
+  --shell-accent: #b8421c;
+  --shell-accent-soft: rgba(184, 66, 28, 0.1);
+  --shell-emerald: #145c46;
+  --shell-shadow: 0 20px 56px -24px rgba(18, 22, 24, 0.24), 0 2px 6px rgba(18, 22, 24, 0.06);
+
+  /* Heat ramp (faithful to chrondle globals.css) */
+  --heat-perfect: #15803d;
+  --heat-close: #15803d;
+  --heat-near: #5c8a08;
+  --heat-far: #b8680a;
+  --heat-very-far: #c94c14;
+  --heat-way-off: #b91c1c;
+  --heat-extreme: #881337;
+
+  /* Subtle SVG paper grain data URI (zero external requests) */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] {
+  --shell-bg: #0c0e11;
+  --shell-bar: #13161b;
+  --shell-surface: #181c22;
+  --shell-ink: #f2ece0;
+  --shell-muted: #9ea6ad;
+  --shell-line: rgba(242, 236, 224, 0.13);
+  --shell-line-strong: rgba(242, 236, 224, 0.28);
+  --shell-accent: #f07b4f;
+  --shell-accent-soft: rgba(240, 123, 79, 0.16);
+  --shell-emerald: #5ec7a8;
+  --shell-shadow: 0 26px 64px -20px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(242, 236, 224, 0.08);
+
+  --heat-perfect: #34d399;
+  --heat-close: #4ade80;
+  --heat-near: #a3e635;
+  --heat-far: #fbbf24;
+  --heat-very-far: #fb923c;
+  --heat-way-off: #f87171;
+  --heat-extreme: #fb7185;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font-sans);
+  background: var(--shell-bg);
+  color: var(--shell-ink);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: none; padding: 0; touch-action: manipulation; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--shell-accent); outline-offset: 2px; }
+
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.serif { font-family: var(--font-serif); }
+
+.studio-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--shell-bar);
+  border-bottom: 1px solid var(--shell-line);
+  backdrop-filter: blur(10px);
+}
+.studio-bar-inner {
+  max-width: 1460px;
+  margin: 0 auto;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+.studio-brand { display: flex; align-items: baseline; gap: 8px; flex: none; }
+.studio-brand-title { font-family: var(--font-serif); font-size: 18px; letter-spacing: -0.02em; white-space: nowrap; }
+.studio-brand-sub { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--shell-muted); white-space: nowrap; }
+
+.dir-tabs {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+  flex: 1 1 auto;
+  justify-content: center;
+}
+.dir-tabs::-webkit-scrollbar { display: none; }
+
+.dir-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--shell-muted);
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+.dir-tab:hover { color: var(--shell-ink); background: color-mix(in srgb, var(--shell-ink) 5%, transparent); }
+.dir-tab[aria-selected="true"] {
+  color: var(--shell-ink);
+  background: var(--shell-surface);
+  border-color: var(--shell-line-strong);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+.dir-tab .num { font-family: var(--font-mono); font-size: 10px; color: var(--shell-muted); opacity: 0.8; }
+.dir-tab[aria-selected="true"] .num { color: var(--shell-accent); opacity: 1; font-weight: 700; }
+.dir-tab .era-pill {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--shell-accent-soft);
+  color: var(--shell-accent);
+  font-weight: 600;
+}
+
+.studio-controls { display: flex; align-items: center; gap: 6px; flex: none; }
+.seg-group {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
+  border: 1px solid var(--shell-line);
+  background: color-mix(in srgb, var(--shell-ink) 4%, transparent);
+}
+.seg-btn {
+  padding: 4px 8px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--shell-muted);
+  white-space: nowrap;
+  transition: background-color 130ms, color 130ms;
+}
+.seg-btn[aria-pressed="true"] {
+  background: var(--shell-surface);
+  color: var(--shell-ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.icon-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--shell-line);
+  background: var(--shell-surface);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--shell-ink);
+  white-space: nowrap;
+  transition: border-color 130ms, background-color 130ms, transform 120ms;
+}
+.icon-ctl:hover { border-color: var(--shell-line-strong); }
+.icon-ctl:active { transform: translateY(1px); }
+.icon-ctl[aria-pressed="true"] { border-color: var(--shell-accent); color: var(--shell-accent); }
+
+.thesis-strip {
+  background: color-mix(in srgb, var(--shell-bar) 75%, var(--shell-bg));
+  border-bottom: 1px solid var(--shell-line);
+}
+.thesis-inner {
+  max-width: 1460px;
+  margin: 0 auto;
+  padding: 5px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.thesis-text { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; min-width: 0; flex: 1 1 320px; }
+.thesis-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--shell-accent);
+  font-weight: 600;
+  flex: none;
+}
+.thesis-copy { color: var(--shell-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thesis-copy strong { color: var(--shell-ink); font-weight: 600; }
+
+.edition-switcher { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ed-label { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--shell-muted); margin-right: 2px; }
+.ed-pill {
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--shell-line);
+  background: var(--shell-surface);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--shell-muted);
+  transition: all 130ms;
+}
+.ed-pill:hover { color: var(--shell-ink); border-color: var(--shell-line-strong); }
+.ed-pill[aria-current="true"] { background: var(--shell-ink); color: var(--shell-surface); border-color: var(--shell-ink); font-weight: 600; }
+.ed-pill.solved-ed::after { content: " ✓"; color: var(--shell-emerald); }
+.ed-pill[aria-current="true"].solved-ed::after { color: #86efac; }
+.ed-reset {
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--shell-muted);
+  border: 1px dashed var(--shell-line-strong);
+  margin-left: 3px;
+}
+.ed-reset:hover { color: var(--shell-accent); border-color: var(--shell-accent); }
+
+.stage-wrap {
+  padding: 14px 12px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: calc(100vh - 96px);
+}
+.viewport-frame {
+  width: min(1440px, 100%);
+  container-type: inline-size;
+  container-name: stage;
+  border-radius: 14px;
+  border: 1px solid var(--shell-line-strong);
+  box-shadow: var(--shell-shadow);
+  overflow: hidden;
+  position: relative;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 220ms ease;
+}
+html[data-viewport="phone"] .viewport-frame {
+  width: min(390px, calc(100vw - 16px));
+  border-radius: 26px;
+  border-width: 2px;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--shell-ink) 8%, transparent), var(--shell-shadow);
+}
+.phone-notch { display: none; }
+html[data-viewport="phone"] .phone-notch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 18px 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  opacity: 0.72;
+  background: var(--shell-surface);
+  color: var(--shell-ink);
+  border-bottom: 1px solid var(--shell-line);
+}
+.phone-pill { width: 64px; height: 5px; border-radius: 99px; background: currentColor; opacity: 0.25; }
+.fold-guide { display: none; }
+html[data-viewport="phone"] .fold-guide {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 760px;
+  border-top: 1px dashed color-mix(in srgb, var(--shell-accent) 35%, transparent);
+  pointer-events: none;
+  z-index: 5;
+}
+html[data-viewport="phone"] .fold-guide::after {
+  content: "390×844 FOLD";
+  position: absolute;
+  right: 10px;
+  top: -15px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--shell-accent);
+  opacity: 0.65;
+}
+#stageRoot {
+  width: 100%;
+  min-height: 620px;
+  background: var(--shell-surface);
+  position: relative;
+}
+
+@keyframes leafDeal { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes cardDeal {
+  0% { opacity: 0; transform: translateY(14px) rotate(-1.2deg) scale(0.985); }
+  70% { opacity: 1; transform: translateY(-2px) rotate(0.2deg) scale(1.004); }
+  100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+@keyframes stampPop {
+  0% { opacity: 0; transform: scale(1.16) rotate(-4deg); }
+  65% { opacity: 1; transform: scale(0.97) rotate(0.6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes missRecoil {
+  0% { transform: translateX(0); }
+  22% { transform: translateX(-5px); }
+  52% { transform: translateX(4px); }
+  78% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+.anim-leaf { animation: leafDeal 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-card { animation: cardDeal 320ms cubic-bezier(0.2, 0.95, 0.32, 1.35) both; }
+.anim-stamp { animation: stampPop 340ms cubic-bezier(0.2, 0.95, 0.32, 1.35) both; }
+.anim-recoil { animation: missRecoil 280ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-leaf, .anim-card, .anim-stamp, .anim-recoil { animation: none !important; }
+  * { transition-duration: 0.01ms !important; }
+}
+
+input[type="range"].chr-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 30px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+}
+input[type="range"].chr-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 99px;
+  background: var(--slider-track, var(--d-line-strong));
+}
+input[type="range"].chr-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--d-accent);
+  border: 2.5px solid var(--d-surface, var(--d-bg));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  transition: transform 140ms cubic-bezier(0.2, 0.95, 0.32, 1.35);
+}
+input[type="range"].chr-slider:active::-webkit-slider-thumb { transform: scale(1.18); }
+input[type="range"].chr-slider::-moz-range-track { height: 4px; border-radius: 99px; background: var(--slider-track, var(--d-line-strong)); }
+input[type="range"].chr-slider::-moz-range-thumb {
+  width: 20px; height: 20px; border-radius: 50%; background: var(--d-accent);
+  border: 2.5px solid var(--d-surface, var(--d-bg)); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+.heat-perfect { --h-col: var(--heat-perfect); }
+.heat-close { --h-col: var(--heat-close); }
+.heat-near { --h-col: var(--heat-near); }
+.heat-far { --h-col: var(--heat-far); }
+.heat-very-far { --h-col: var(--heat-very-far); }
+.heat-way-off { --h-col: var(--heat-way-off); }
+.heat-extreme { --h-col: var(--heat-extreme); }
+.heat-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--h-col, currentColor); flex: none; }
+
+.press-btn { transition: transform 170ms cubic-bezier(0.2, 0.95, 0.32, 1.35), background-color 140ms, border-color 140ms, opacity 140ms; }
+.press-btn:active:not(:disabled) { transform: translateY(2px) scale(0.98); }
+.press-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+.win-receipt {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--d-line-strong);
+  border-top: 3px solid var(--d-accent);
+  background: var(--d-surface);
+  border-radius: var(--d-radius, 8px);
+}
+.win-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.win-year { font-family: var(--font-serif); font-size: clamp(32px, 5vw, 46px); line-height: 1; letter-spacing: -0.02em; margin: 4px 0; }
+.win-seal {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px;
+  border: 1px solid var(--d-accent); color: var(--d-accent); font-family: var(--font-mono);
+  font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.win-context { margin: 10px 0 12px; font-size: 14px; color: var(--d-muted); line-height: 1.5; }
+.share-preview {
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.55; padding: 10px 12px;
+  border-radius: 6px; background: color-mix(in srgb, var(--d-ink) 5%, transparent);
+  border: 1px solid var(--d-line); white-space: pre-wrap; margin-bottom: 10px;
+}
+.win-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.win-btn { padding: 8px 13px; border-radius: 6px; font-size: 13px; font-weight: 600; border: 1px solid var(--d-line-strong); background: var(--d-bg); color: var(--d-ink); }
+.win-btn.primary { background: var(--d-ink); color: var(--d-bg); border-color: var(--d-ink); }
+
+/* ==========================================================================
+   DIRECTION 1: QUARRY PRESS
+   ========================================================================== */
+.d-quarry {
+  min-height: 620px;
+  background: var(--d-bg);
+  background-image: var(--grain);
+  color: var(--d-ink);
+  --d-bg: #f6f0e2;
+  --d-surface: #fcf8ee;
+  --d-ink: #122b2e;
+  --d-muted: #52625e;
+  --d-line: rgba(18, 43, 46, 0.18);
+  --d-line-strong: rgba(18, 43, 46, 0.42);
+  --d-accent: #b33915;
+  --d-emerald: #135a4b;
+  --d-radius: 4px;
+}
+html[data-theme="dark"] .d-quarry {
+  --d-bg: #0c1d21;
+  --d-surface: #11262b;
+  --d-ink: #f5ebd7;
+  --d-muted: #9eb3ae;
+  --d-line: rgba(245, 235, 215, 0.17);
+  --d-line-strong: rgba(245, 235, 215, 0.38);
+  --d-accent: #f3804e;
+  --d-emerald: #6bd1b7;
+}
+.qp-sheet { max-width: 960px; margin: 0 auto; padding: 18px 34px 36px; }
+.qp-mast { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 10px; border-bottom: 3px double var(--d-ink); gap: 12px; }
+.qp-wordmark { font-family: var(--font-serif); font-size: 32px; letter-spacing: -0.03em; line-height: 1; }
+.qp-folio { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--d-muted); }
+.qp-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 36px; margin-top: 20px; align-items: start; }
+.qp-clue-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--d-line); }
+.qp-imprint { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--d-muted); }
+.qp-next-clue {
+  font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--d-accent); font-weight: 600; padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--d-accent) 45%, transparent); border-radius: 3px;
+}
+.qp-next-clue:hover:not(:disabled) { background: color-mix(in srgb, var(--d-accent) 10%, transparent); }
+.qp-lead-clue { font-family: var(--font-serif); font-size: 29px; line-height: 1.24; letter-spacing: -0.01em; margin: 16px 0 14px; }
+.qp-roman { font-style: italic; color: var(--d-accent); margin-right: 8px; }
+.qp-bank { margin-top: 14px; border-top: 1px solid var(--d-line); padding-top: 10px; display: flex; flex-direction: column; gap: 9px; }
+.qp-bank-row { display: grid; grid-template-columns: 34px 1fr; gap: 8px; font-size: 14px; color: var(--d-muted); line-height: 1.45; }
+.qp-bank-row .n { font-family: var(--font-mono); font-size: 11px; color: var(--d-accent); padding-top: 2px; }
+
+.qp-desk { border-left: 1px solid var(--d-line); padding-left: 28px; }
+.qp-prompt { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 0 0 6px; }
+.qp-prompt em { color: var(--d-accent); font-style: italic; }
+.qp-status { min-height: 28px; display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--d-muted); margin-bottom: 12px; flex-wrap: wrap; }
+.qp-dir-stamp {
+  font-family: var(--font-mono); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--h-col, var(--d-accent)); padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--h-col, var(--d-accent)) 55%, transparent); border-radius: 3px;
+}
+.qp-caliper { position: relative; padding: 12px 0 8px; border-top: 1px solid var(--d-ink); border-bottom: 1px solid var(--d-line); margin-bottom: 12px; }
+.qp-caliper-scale {
+  position: relative; height: 34px;
+  background: repeating-linear-gradient(90deg, var(--d-line) 0 1px, transparent 1px 12px);
+  border-bottom: 1px solid var(--d-line-strong); overflow: hidden; border-radius: 2px;
+}
+.qp-caliper-elim {
+  position: absolute; top: 0; bottom: 0;
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--d-ink) 14%, transparent) 0 3px, transparent 3px 7px);
+  pointer-events: none; transition: width 260ms ease, left 260ms ease;
+}
+.qp-caliper-needle {
+  position: absolute; top: 0; bottom: 0; width: 2px; background: var(--d-accent);
+  transform: translateX(-50%); pointer-events: none; transition: left 70ms linear;
+}
+.qp-caliper-needle::after {
+  content: ""; position: absolute; top: -1px; left: -4px;
+  border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--d-accent);
+}
+.qp-caliper-ticks { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--d-muted); margin-top: 4px; gap: 6px; }
+.qp-nudges { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 8px; }
+.qp-nudge { padding: 6px 2px; border: 1px solid var(--d-line); background: var(--d-surface); font-family: var(--font-mono); font-size: 11px; border-radius: 3px; }
+.qp-nudge:hover { border-color: var(--d-ink); }
+.qp-form-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: stretch; }
+.qp-year-input {
+  width: 100%; min-width: 0; padding: 10px 12px; font-family: var(--font-mono); font-size: 20px;
+  font-weight: 600; letter-spacing: 0.02em; background: var(--d-surface);
+  border: 1.5px solid var(--d-line-strong); border-radius: 3px;
+}
+.qp-year-input:focus { border-color: var(--d-ink); outline: none; }
+.era-switch { display: inline-flex; border: 1.5px solid var(--d-line-strong); border-radius: 3px; overflow: hidden; background: var(--d-surface); }
+.era-switch button { padding: 0 11px; font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--d-muted); }
+.era-switch button[aria-checked="true"] { background: var(--d-ink); color: var(--d-bg); }
+.qp-commit {
+  padding: 0 18px; background: var(--d-ink); color: var(--d-bg); font-family: var(--font-mono);
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; border-radius: 3px;
+}
+.qp-commit:hover:not(:disabled) { background: var(--d-accent); color: #fff; }
+.qp-error { margin: 6px 0 0; font-family: var(--font-mono); font-size: 11.5px; color: var(--heat-way-off); }
+.qp-ledger { margin-top: 16px; border-top: 1px solid var(--d-line); padding-top: 10px; }
+.qp-ledger-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+.qp-ledger-list li {
+  display: grid; grid-template-columns: 24px 82px 1fr auto; align-items: center; gap: 8px;
+  padding: 6px 0; border-bottom: 1px dotted var(--d-line); font-size: 13px;
+}
+.qp-ledger-list .idx { font-family: var(--font-mono); font-size: 11px; color: var(--d-muted); }
+.qp-ledger-list .yr { font-family: var(--font-mono); font-weight: 600; }
+.qp-ledger-list .fb { font-family: var(--font-mono); font-size: 11.5px; color: var(--h-col); display: flex; align-items: center; gap: 6px; }
+.qp-ledger-list .cl { font-family: var(--font-mono); font-size: 10.5px; color: var(--d-muted); }
+
+@container stage (max-width: 720px) {
+  .qp-sheet { padding: 12px 16px 24px; }
+  .qp-wordmark { font-size: 24px; }
+  .qp-grid { grid-template-columns: 1fr; gap: 14px; margin-top: 12px; }
+  .qp-lead-clue { font-size: 20.5px; margin: 10px 0 6px; }
+  .qp-desk { border-left: none; padding-left: 0; border-top: 1px solid var(--d-line); padding-top: 12px; }
+  .qp-prompt { font-size: 20px; margin-bottom: 4px; }
+  .qp-caliper { padding: 8px 0 6px; margin-bottom: 10px; }
+  .qp-caliper-scale { height: 26px; }
+  .qp-year-input { padding: 8px 10px; font-size: 18px; }
+  .qp-commit { padding: 0 13px; }
+}
+
+/* ==========================================================================
+   DIRECTION 2: BRACKET ENGINE
+   ========================================================================== */
+.d-bracket {
+  min-height: 620px;
+  background: var(--d-bg);
+  background-image: var(--grain);
+  color: var(--d-ink);
+  --d-bg: #faf8f3;
+  --d-surface: #ffffff;
+  --d-ink: #16171a;
+  --d-muted: #5a606c;
+  --d-line: rgba(22, 23, 26, 0.12);
+  --d-line-strong: rgba(22, 23, 26, 0.28);
+  --d-accent: #1a4bb3;
+  --d-emerald: #13684b;
+  --d-radius: 10px;
+}
+html[data-theme="dark"] .d-bracket {
+  --d-bg: #0f131a;
+  --d-surface: #161c26;
+  --d-ink: #f1efe8;
+  --d-muted: #98a4b8;
+  --d-line: rgba(241, 239, 232, 0.12);
+  --d-line-strong: rgba(241, 239, 232, 0.26);
+  --d-accent: #72a7ff;
+  --d-emerald: #4fd1a5;
+}
+.be-wrap { max-width: 1120px; margin: 0 auto; padding: 20px 28px 34px; }
+.be-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--d-line); margin-bottom: 18px; gap: 10px; flex-wrap: wrap; }
+.be-title { display: flex; align-items: baseline; gap: 12px; }
+.be-title h1 { font-family: var(--font-serif); font-size: 28px; font-weight: 400; margin: 0; letter-spacing: -0.02em; }
+.be-coord { font-family: var(--font-mono); font-size: 11px; color: var(--d-accent); padding: 3px 8px; border-radius: 99px; background: color-mix(in srgb, var(--d-accent) 10%, transparent); }
+.be-layout { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 24px; align-items: start; }
+.be-clue-card { background: var(--d-surface); border: 1px solid var(--d-line); border-radius: 10px; padding: 20px 22px; }
+.be-clue-meta { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--d-muted); }
+.be-clue-body { font-family: var(--font-serif); font-size: 25px; line-height: 1.28; margin: 14px 0 14px; }
+.be-clue-pills { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid var(--d-line); }
+.be-dots { display: flex; gap: 5px; }
+.be-dot-btn { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--d-line-strong); font-family: var(--font-mono); font-size: 12px; color: var(--d-muted); }
+.be-dot-btn[aria-current="true"] { background: var(--d-ink); color: var(--d-bg); border-color: var(--d-ink); font-weight: 700; }
+.be-reveal-btn { padding: 6px 11px; border-radius: 6px; border: 1px solid var(--d-accent); color: var(--d-accent); font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; }
+.be-reveal-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--d-accent) 10%, transparent); }
+
+.be-scope { background: var(--d-surface); border: 1px solid var(--d-line); border-radius: 10px; padding: 18px 20px; }
+.be-scope-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.be-bracket-pill { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--d-ink); }
+.be-zoom-toggle { font-family: var(--font-mono); font-size: 11px; padding: 4px 9px; border-radius: 99px; border: 1px solid var(--d-line-strong); color: var(--d-accent); }
+.be-zoom-toggle[aria-pressed="true"] { background: var(--d-accent); color: #fff; border-color: var(--d-accent); }
+.be-axis-box {
+  position: relative; padding: 26px 10px 20px; border-radius: 8px;
+  background: color-mix(in srgb, var(--d-ink) 3%, transparent);
+  border: 1px solid var(--d-line); margin-bottom: 10px;
+}
+.be-axis-track { position: relative; height: 10px; border-radius: 99px; background: var(--d-line); }
+.be-corridor {
+  position: absolute; top: 0; bottom: 0; border-radius: 99px;
+  background: color-mix(in srgb, var(--d-accent) 34%, transparent);
+  border: 1px solid var(--d-accent); transition: left 240ms ease, width 240ms ease;
+}
+.be-pin {
+  position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--h-col, var(--d-muted)); border: 2px solid var(--d-surface);
+  transform: translate(-50%, -50%); z-index: 2;
+}
+.be-pin-label { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); font-family: var(--font-mono); font-size: 9.5px; white-space: nowrap; color: var(--d-muted); }
+.be-cursor-pin {
+  position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--d-accent); border: 2.5px solid var(--d-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--d-accent) 26%, transparent);
+  transform: translate(-50%, -50%); z-index: 3; pointer-events: none;
+}
+.be-axis-ends { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--d-muted); margin-top: 8px; }
+.be-input-bar { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; margin-top: 8px; }
+.be-num { padding: 9px 12px; border-radius: 7px; border: 1.5px solid var(--d-line-strong); background: var(--d-bg); font-family: var(--font-mono); font-size: 19px; font-weight: 600; min-width: 0; }
+.be-submit { padding: 0 16px; border-radius: 7px; background: var(--d-accent); color: #fff; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; }
+.be-helpers { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.be-bisect-btn { padding: 5px 10px; border-radius: 6px; border: 1px dashed var(--d-accent); color: var(--d-accent); font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+.be-log { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.be-log-item {
+  display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 7px;
+  background: color-mix(in srgb, var(--d-ink) 3.5%, transparent);
+  border-left: 3px solid var(--h-col, var(--d-line-strong)); font-family: var(--font-mono); font-size: 12px;
+}
+
+@container stage (max-width: 740px) {
+  .be-wrap { padding: 12px 14px 22px; }
+  .be-head { margin-bottom: 10px; padding-bottom: 8px; }
+  .be-title h1 { font-size: 22px; }
+  .be-layout { grid-template-columns: 1fr; gap: 10px; }
+  .be-clue-card { padding: 12px 14px; }
+  .be-clue-body { font-size: 19px; margin: 8px 0 10px; }
+  .be-scope { padding: 12px 14px; }
+  .be-axis-box { padding: 18px 8px 12px; margin-bottom: 8px; }
+  .be-num { padding: 8px 10px; font-size: 17px; }
+}
+
+/* ==========================================================================
+   DIRECTION 3: CHRONICLE DECK
+   ========================================================================== */
+.d-deck {
+  min-height: 620px;
+  background: var(--d-bg);
+  background-image: var(--grain);
+  color: var(--d-ink);
+  --d-bg: #f3ece0;
+  --d-surface: #fdfaf3;
+  --d-ink: #221a14;
+  --d-muted: #66584b;
+  --d-line: rgba(34, 26, 20, 0.16);
+  --d-line-strong: rgba(34, 26, 20, 0.34);
+  --d-accent: #b8411f;
+  --d-gold: #a57219;
+  --d-radius: 12px;
+}
+html[data-theme="dark"] .d-deck {
+  --d-bg: #171310;
+  --d-surface: #221c17;
+  --d-ink: #f6ede0;
+  --d-muted: #b0a08f;
+  --d-line: rgba(246, 237, 224, 0.15);
+  --d-line-strong: rgba(246, 237, 224, 0.32);
+  --d-accent: #eb7a4d;
+  --d-gold: #e5b357;
+}
+.cd-table { max-width: 980px; margin: 0 auto; padding: 20px 28px 36px; }
+.cd-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 10px; }
+.cd-brand { font-family: var(--font-serif); font-size: 28px; letter-spacing: -0.02em; }
+.cd-brand span { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--d-gold); margin-left: 10px; }
+.cd-spread { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 28px; align-items: start; }
+.cd-stack { position: relative; padding-bottom: 10px; }
+.cd-card-shadow-1, .cd-card-shadow-2 {
+  position: absolute; left: 8px; right: 8px; bottom: 4px; height: 24px;
+  border-radius: 10px; background: var(--d-surface); border: 1px solid var(--d-line); pointer-events: none;
+}
+.cd-card-shadow-2 { left: 16px; right: 16px; bottom: 0; opacity: 0.65; }
+.cd-card {
+  position: relative; z-index: 2; background: var(--d-surface); border: 1px solid var(--d-line-strong);
+  border-top: 4px solid var(--d-accent); border-radius: 11px; padding: 20px 22px 18px;
+  box-shadow: 0 12px 26px -14px rgba(34, 26, 20, 0.28);
+}
+.cd-card-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--d-muted); }
+.cd-card-clue { font-family: var(--font-serif); font-size: 26px; line-height: 1.26; margin: 16px 0 18px; }
+.cd-fan-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px dashed var(--d-line-strong); }
+.cd-tabs { display: flex; gap: 4px; }
+.cd-tab-card { min-width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--d-line-strong); font-family: var(--font-mono); font-size: 12px; background: var(--d-bg); }
+.cd-tab-card[aria-current="true"] { background: var(--d-accent); color: #fff; border-color: var(--d-accent); font-weight: 700; }
+.cd-deal-btn {
+  padding: 7px 13px; border-radius: 7px; background: color-mix(in srgb, var(--d-gold) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--d-gold) 50%, transparent); color: var(--d-ink);
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 600;
+}
+.cd-dial-panel { background: var(--d-surface); border: 1px solid var(--d-line); border-radius: 12px; padding: 18px 20px; }
+.cd-dial-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.cd-drums { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 10px; }
+.cd-drum { display: flex; flex-direction: column; align-items: stretch; border: 1.5px solid var(--d-line-strong); border-radius: 8px; background: var(--d-bg); overflow: hidden; }
+.cd-drum button { height: 24px; font-size: 11px; color: var(--d-muted); display: grid; place-items: center; }
+.cd-drum button:hover { background: color-mix(in srgb, var(--d-ink) 7%, transparent); color: var(--d-ink); }
+.cd-drum-val { text-align: center; font-family: var(--font-mono); font-size: 28px; font-weight: 700; line-height: 1.25; padding: 2px 0; border-block: 1px solid var(--d-line); background: var(--d-surface); }
+.cd-era-col { display: flex; flex-direction: column; gap: 4px; }
+.cd-era-btn { padding: 8px 10px; border-radius: 6px; border: 1.5px solid var(--d-line-strong); font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--d-muted); }
+.cd-era-btn[aria-checked="true"] { background: var(--d-ink); color: var(--d-bg); border-color: var(--d-ink); }
+.cd-quick-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; }
+.cd-type-input { padding: 9px 12px; border-radius: 7px; border: 1px solid var(--d-line-strong); background: var(--d-bg); font-family: var(--font-mono); font-size: 15px; min-width: 0; }
+.cd-stamp-btn { padding: 10px 20px; border-radius: 7px; background: var(--d-accent); color: #fff; font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.cd-slips { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.cd-slip { display: flex; align-items: center; justify-content: space-between; padding: 7px 11px; border-radius: 8px; background: var(--d-bg); border: 1px solid var(--d-line); font-family: var(--font-mono); font-size: 12px; }
+.cd-wax { padding: 2px 7px; border-radius: 99px; font-size: 10.5px; font-weight: 700; background: color-mix(in srgb, var(--h-col) 15%, transparent); color: var(--h-col); }
+
+@container stage (max-width: 740px) {
+  .cd-table { padding: 10px 14px 22px; }
+  .cd-header { margin-bottom: 10px; }
+  .cd-brand { font-size: 22px; }
+  .cd-brand span { display: none; }
+  .cd-spread { grid-template-columns: 1fr; gap: 10px; }
+  .cd-card { padding: 12px 14px; }
+  .cd-card-clue { font-size: 19px; margin: 8px 0 10px; }
+  .cd-dial-panel { padding: 12px 14px; }
+  .cd-drum-val { font-size: 21px; }
+  .cd-drum button { height: 20px; }
+}
+
+/* ==========================================================================
+   DIRECTION 4: ATLAS SPINE (ERA-MASTERY #1)
+   ========================================================================== */
+.d-atlas {
+  min-height: 620px;
+  background: var(--d-bg);
+  background-image: var(--grain);
+  color: var(--d-ink);
+  --d-bg: #f4eee1;
+  --d-surface: #fcf9f2;
+  --d-ink: #1e1a14;
+  --d-muted: #5f584c;
+  --d-line: rgba(30, 26, 20, 0.16);
+  --d-line-strong: rgba(30, 26, 20, 0.34);
+  --d-accent: #145e49;
+  --d-copper: #b6531e;
+  --d-radius: 8px;
+}
+html[data-theme="dark"] .d-atlas {
+  --d-bg: #0e1518;
+  --d-surface: #142024;
+  --d-ink: #f1e8d8;
+  --d-muted: #9baba4;
+  --d-line: rgba(241, 232, 216, 0.14);
+  --d-line-strong: rgba(241, 232, 216, 0.3);
+  --d-accent: #5ec7a8;
+  --d-copper: #e89b55;
+}
+.at-page { max-width: 1140px; margin: 0 auto; padding: 16px 28px 34px; }
+.at-spine-bar { background: var(--d-surface); border: 1px solid var(--d-line-strong); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; }
+.at-spine-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.at-spine-title { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--d-accent); font-weight: 700; }
+.at-spine-summary { font-family: var(--font-mono); font-size: 11px; color: var(--d-muted); }
+.at-eras { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.at-era-node {
+  text-align: left; padding: 7px 8px; border-radius: 7px; border: 1px solid var(--d-line); background: var(--d-bg);
+  transition: border-color 140ms, background-color 140ms, transform 120ms;
+}
+.at-era-node:hover { border-color: var(--d-accent); }
+.at-era-node[aria-expanded="true"] { border-color: var(--d-copper); background: color-mix(in srgb, var(--d-copper) 9%, var(--d-surface)); }
+.at-era-node.just-updated { border-color: var(--d-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--d-accent) 28%, transparent); }
+.at-era-name { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.at-era-span { font-family: var(--font-mono); font-size: 9.5px; color: var(--d-muted); margin: 1px 0 5px; }
+.at-era-meter { height: 4px; border-radius: 99px; background: var(--d-line); overflow: hidden; margin-bottom: 4px; }
+.at-era-fill { height: 100%; background: var(--d-accent); border-radius: 99px; transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+.at-era-rank { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 9.5px; color: var(--d-muted); }
+.at-era-rank b { color: var(--d-copper); }
+
+.at-drawer { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--d-line-strong); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+.at-drawer-items { display: flex; gap: 8px; flex-wrap: wrap; }
+.at-chip { font-family: var(--font-mono); font-size: 11px; padding: 3px 8px; border-radius: 5px; background: var(--d-bg); border: 1px solid var(--d-line); }
+.at-jump-btn { padding: 6px 11px; border-radius: 6px; background: var(--d-accent); color: #fff; font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+
+.at-play-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 24px; align-items: start; }
+.at-plate, .at-desk { background: var(--d-surface); border: 1px solid var(--d-line); border-radius: 10px; padding: 20px 22px; }
+.at-plate-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--d-muted); }
+.at-clue { font-family: var(--font-serif); font-size: 27px; line-height: 1.25; margin: 14px 0; }
+.at-band-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 10px; }
+.at-band-btn { padding: 6px; border-radius: 6px; border: 1px solid var(--d-line); background: var(--d-bg); font-family: var(--font-mono); font-size: 10.5px; color: var(--d-muted); text-align: center; }
+.at-band-btn:hover { border-color: var(--d-accent); color: var(--d-ink); }
+.at-band-btn.in-band { border-color: var(--d-accent); color: var(--d-accent); font-weight: 700; }
+
+@container stage (max-width: 740px) {
+  .at-page { padding: 10px 14px 22px; }
+  .at-spine-bar { padding: 8px 10px; margin-bottom: 8px; }
+  .at-spine-head { margin-bottom: 5px; }
+  .at-spine-summary { display: none; }
+  .at-eras { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .at-era-node { padding: 4px 6px; }
+  .at-era-span { display: none; }
+  .at-play-grid { grid-template-columns: 1fr; gap: 10px; }
+  .at-plate, .at-desk { padding: 11px 13px; }
+  .at-clue { font-size: 19px; margin: 8px 0 6px; }
+}
+
+/* ==========================================================================
+   DIRECTION 5: MARGINALIA
+   ========================================================================== */
+.d-marginalia {
+  min-height: 620px;
+  background: var(--d-bg);
+  background-image: var(--grain);
+  color: var(--d-ink);
+  --d-bg: #faf7f0;
+  --d-surface: #faf7f0;
+  --d-ink: #171614;
+  --d-muted: #68645b;
+  --d-line: rgba(23, 22, 20, 0.14);
+  --d-line-strong: rgba(23, 22, 20, 0.34);
+  --d-accent: #b52a25;
+  --d-radius: 2px;
+}
+html[data-theme="dark"] .d-marginalia {
+  --d-bg: #131416;
+  --d-surface: #181a1d;
+  --d-ink: #ece8de;
+  --d-muted: #989388;
+  --d-line: rgba(236, 232, 222, 0.13);
+  --d-line-strong: rgba(236, 232, 222, 0.32);
+  --d-accent: #ea6b5a;
+}
+.mg-page { max-width: 980px; margin: 0 auto; padding: 26px 42px 42px; }
+.mg-top { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--d-line); margin-bottom: 24px; gap: 10px; }
+.mg-top h1 { font-family: var(--font-serif); font-size: 26px; font-weight: 400; font-style: italic; margin: 0; }
+.mg-meta { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--d-muted); }
+.mg-row { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.95fr); gap: 34px; padding: 12px 0; border-bottom: 1px solid color-mix(in srgb, var(--d-line) 65%, transparent); align-items: start; }
+.mg-row.active-row { padding-top: 4px; }
+.mg-clue-p { font-family: var(--font-serif); font-size: 24px; line-height: 1.38; margin: 0; }
+.mg-clue-p.past { font-size: 18px; color: var(--d-muted); }
+.mg-numeral { font-family: var(--font-serif); font-style: italic; color: var(--d-accent); margin-right: 10px; }
+.mg-notes { border-left: 1px solid var(--d-line); padding-left: 16px; display: flex; flex-direction: column; gap: 6px; min-height: 24px; }
+.mg-note { font-family: var(--font-mono); font-size: 11.5px; line-height: 1.4; color: var(--d-muted); }
+.mg-note b { color: var(--d-ink); font-weight: 600; }
+.mg-note .dir { color: var(--h-col, var(--d-accent)); font-weight: 600; }
+.mg-sentence-box { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--d-ink); max-width: 640px; }
+.mg-sentence { font-family: var(--font-serif); font-size: 24px; line-height: 1.7; display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.mg-blank { width: 96px; border: none; border-bottom: 2px solid var(--d-accent); background: transparent; font-family: var(--font-mono); font-size: 22px; font-weight: 600; text-align: center; padding: 2px 4px; color: var(--d-ink); }
+.mg-blank:focus { outline: none; background: color-mix(in srgb, var(--d-accent) 7%, transparent); }
+.mg-era-inline { font-family: var(--font-mono); font-size: 13px; font-weight: 700; padding: 3px 8px; border-bottom: 2px solid var(--d-line-strong); color: var(--d-accent); }
+.mg-mark-btn { margin-left: 4px; font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; padding: 7px 14px; border: 1.5px solid var(--d-ink); background: var(--d-ink); color: var(--d-bg); }
+.mg-mark-btn:hover:not(:disabled) { background: var(--d-accent); border-color: var(--d-accent); color: #fff; }
+.mg-whisper-track { margin-top: 12px; }
+.mg-clue-link { font-family: var(--font-serif); font-style: italic; font-size: 16px; color: var(--d-accent); text-decoration: underline; text-underline-offset: 4px; }
+
+@container stage (max-width: 720px) {
+  .mg-page { padding: 14px 16px 26px; }
+  .mg-top { margin-bottom: 12px; padding-bottom: 8px; }
+  .mg-row { grid-template-columns: 1fr; gap: 6px; padding: 8px 0; }
+  .mg-clue-p { font-size: 20px; }
+  .mg-notes { border-left: 2px solid var(--d-line); padding-left: 10px; }
+  .mg-sentence-box { margin-top: 12px; padding-top: 12px; }
+  .mg-sentence { font-size: 19px; gap: 6px; }
+  .mg-blank { width: 78px; font-size: 19px; }
+}
+
+/* ==========================================================================
+   DIRECTION 6: EPOCH COMPASS (ERA-MASTERY #2)
+   ========================================================================== */
+.d-compass {
+  min-height: 620px;
+  background: var(--d-bg);
+  background-image: var(--grain);
+  color: var(--d-ink);
+  --d-bg: #f7f3eb;
+  --d-surface: #ffffff;
+  --d-ink: #14191f;
+  --d-muted: #5a6169;
+  --d-line: rgba(20, 25, 31, 0.13);
+  --d-line-strong: rgba(20, 25, 31, 0.3);
+  --d-accent: #c23912;
+  --d-brass: #a36a14;
+  --d-radius: 10px;
+}
+html[data-theme="dark"] .d-compass {
+  --d-bg: #101318;
+  --d-surface: #171c23;
+  --d-ink: #f3ede2;
+  --d-muted: #9aa3ae;
+  --d-line: rgba(243, 237, 226, 0.13);
+  --d-line-strong: rgba(243, 237, 226, 0.28);
+  --d-accent: #ff774e;
+  --d-brass: #edc067;
+}
+.ec-shell { max-width: 1180px; margin: 0 auto; padding: 18px 28px 34px; }
+.ec-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid var(--d-ink); margin-bottom: 18px; flex-wrap: wrap; }
+.ec-brand { display: flex; align-items: baseline; gap: 10px; }
+.ec-brand h1 { font-family: var(--font-serif); font-size: 28px; font-weight: 400; margin: 0; }
+.ec-kicker { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--d-accent); font-weight: 600; }
+.ec-grid { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(300px, 0.72fr); gap: 24px; align-items: start; }
+.ec-play { background: var(--d-surface); border: 1px solid var(--d-line); border-radius: 12px; padding: 20px 22px; }
+.ec-clue-head { display: flex; justify-content: space-between; align-items: center; }
+.ec-clue-text { font-family: var(--font-serif); font-size: 27px; line-height: 1.24; margin: 14px 0 16px; }
+.ec-dial-strip { display: grid; grid-template-columns: 112px 1fr; gap: 16px; align-items: center; padding: 14px; border-radius: 9px; background: var(--d-bg); border: 1px solid var(--d-line); margin-bottom: 12px; }
+.ec-gauge { width: 112px; height: 76px; }
+.ec-readout-year { font-family: var(--font-mono); font-size: 26px; font-weight: 700; line-height: 1; }
+.ec-readout-century { font-family: var(--font-mono); font-size: 11px; color: var(--d-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 3px; }
+.ec-steps { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+.ec-step-btn { padding: 5px 8px; border-radius: 5px; border: 1px solid var(--d-line-strong); background: var(--d-surface); font-family: var(--font-mono); font-size: 11px; }
+.ec-step-btn:hover { border-color: var(--d-accent); color: var(--d-accent); }
+
+.ec-ledger { background: var(--d-surface); border: 1px solid var(--d-line); border-radius: 12px; padding: 16px 18px; }
+.ec-ledger-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.ec-ledger-head h2 { font-family: var(--font-serif); font-size: 20px; font-weight: 400; margin: 0; }
+.ec-seals { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.ec-seal-row { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--d-line); background: var(--d-bg); text-align: left; }
+.ec-seal-row:hover { border-color: var(--d-accent); }
+.ec-seal-medallion { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-mono); font-size: 10px; font-weight: 700; border: 1.5px solid var(--d-line-strong); color: var(--d-muted); }
+.ec-seal-medallion.gold { background: #e8b84b; color: #2b1d04; border-color: #b5841d; }
+.ec-seal-medallion.silver { background: #c5cdd6; color: #19212a; border-color: #7e8b99; }
+.ec-seal-medallion.bronze { background: #cd8853; color: #2c1404; border-color: #965728; }
+.ec-blindspot { padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--d-accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--d-accent) 32%, transparent); font-size: 12.5px; }
+.ec-blindspot strong { display: block; font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--d-accent); margin-bottom: 3px; }
+.ec-blindspot button { margin-top: 7px; padding: 5px 10px; border-radius: 5px; background: var(--d-accent); color: #fff; font-family: var(--font-mono); font-size: 11px; font-weight: 600; }
+.ec-mobile-bar { display: none; width: 100%; }
+
+@container stage (max-width: 780px) {
+  .ec-shell { padding: 10px 14px 22px; }
+  .ec-top { margin-bottom: 8px; padding-bottom: 7px; }
+  .ec-brand h1 { font-size: 22px; }
+  .ec-top > span { display: none; }
+  .ec-grid { grid-template-columns: 1fr; gap: 10px; }
+  .ec-play { padding: 12px 14px; }
+  .ec-clue-text { font-size: 19px; margin: 8px 0 10px; }
+  .ec-dial-strip { grid-template-columns: 82px 1fr; gap: 10px; padding: 9px; margin-bottom: 8px; }
+  .ec-gauge { width: 82px; height: 58px; }
+  .ec-readout-year { font-size: 20px; }
+  .ec-mobile-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 10px; border-radius: 8px; background: var(--d-surface);
+    border: 1px solid var(--d-line-strong); margin-bottom: 8px;
+    font-family: var(--font-mono); font-size: 11px;
+  }
+  .ec-desktop-ledger { display: none; }
+}
+
+/* ==========================================================================
+   BELOW-STAGE OVERVIEW, DIAGRAMS & COMPARISON TABLE
+   ========================================================================== */
+.studio-below { max-width: 1360px; margin: 0 auto; padding: 26px 20px 64px; border-top: 1px solid var(--shell-line); }
+.below-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.below-head h2 { font-family: var(--font-serif); font-size: 30px; font-weight: 400; margin: 0; }
+.below-sub { font-size: 14px; color: var(--shell-muted); max-width: 68ch; margin: 4px 0 0; }
+.overview-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 34px; }
+@media (max-width: 980px) { .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .overview-grid { grid-template-columns: 1fr; } }
+.ov-card { background: var(--shell-surface); border: 1px solid var(--shell-line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; transition: border-color 140ms; }
+.ov-card.is-active { border-color: var(--shell-accent); box-shadow: 0 0 0 1px var(--shell-accent); }
+.ov-svg { width: 100%; height: 82px; border-radius: 7px; background: color-mix(in srgb, var(--shell-ink) 3.5%, var(--shell-bg)); border: 1px solid var(--shell-line); }
+.ov-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ov-card h3 { font-family: var(--font-serif); font-size: 21px; font-weight: 400; margin: 0; }
+.ov-tag { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--shell-accent); }
+.ov-thesis { font-size: 13.5px; color: var(--shell-muted); margin: 0; flex: 1; }
+.ov-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--shell-line); }
+.ov-open { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--shell-accent); }
+.ov-vote { font-family: var(--font-mono); font-size: 11px; padding: 4px 8px; border-radius: 5px; border: 1px solid var(--shell-line-strong); color: var(--shell-muted); }
+.ov-vote[aria-pressed="true"] { background: var(--shell-accent); color: #fff; border-color: var(--shell-accent); }
+
+.cmp-wrap { overflow-x: auto; background: var(--shell-surface); border: 1px solid var(--shell-line); border-radius: 12px; margin-bottom: 24px; }
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px; }
+.cmp-table th, .cmp-table td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--shell-line); vertical-align: top; }
+.cmp-table th { font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--shell-muted); background: color-mix(in srgb, var(--shell-ink) 3%, transparent); }
+.cmp-table tr:last-child td { border-bottom: none; }
+.fidelity-strip { padding: 14px 18px; border-radius: 10px; background: var(--shell-surface); border: 1px solid var(--shell-line); font-size: 12.5px; color: var(--shell-muted); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.fidelity-strip strong { color: var(--shell-ink); }
+
+@media (max-width: 900px) {
+  .studio-brand-sub { display: none; }
+  .studio-bar-inner { flex-wrap: wrap; padding: 6px 10px; }
+  .dir-tabs { order: 3; width: 100%; justify-content: flex-start; }
+  .thesis-copy { white-space: normal; }
+}
+
+.ec-spark-box {
+  margin-bottom: 12px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: var(--d-bg);
+  border: 1px solid var(--d-line);
+}
+.ec-spark-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--d-muted);
+  margin-bottom: 5px;
+}
+.ec-spark-svg { width: 100%; height: 34px; display: block; }
+.era-archive-btn {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--d-muted);
+  border: 1px dashed var(--d-line-strong);
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+.era-archive-btn:hover { color: var(--d-accent); border-color: var(--d-accent); }
+
+</style>
+</head>
+<body>
+<header class="studio-bar" role="banner">
+  <div class="studio-bar-inner">
+    <div class="studio-brand">
+      <span class="studio-brand-title">Chrondle</span>
+      <span class="studio-brand-sub">Redesign Studio · 6 Directions</span>
+    </div>
+
+    <nav class="dir-tabs" role="tablist" aria-label="Design directions" id="dirTabs"></nav>
+
+    <div class="studio-controls">
+      <div class="seg-group" role="group" aria-label="Viewport size">
+        <button class="seg-btn" type="button" id="vpPhone" aria-pressed="false" title="Preview at 390px phone width">390px</button>
+        <button class="seg-btn" type="button" id="vpDesktop" aria-pressed="true" title="Preview at 1440px desktop width">1440px</button>
+      </div>
+      <div class="seg-group" role="group" aria-label="Color theme">
+        <button class="seg-btn" type="button" id="thLight" aria-pressed="true">Light</button>
+        <button class="seg-btn" type="button" id="thDark" aria-pressed="false">Dark</button>
+      </div>
+      <button class="icon-ctl" type="button" id="soundToggle" aria-pressed="false" title="Toggle synthesized tactile sound cues (muted by default)">
+        <span id="soundLabel">Sound: Off</span>
+      </button>
+      <a class="icon-ctl" href="#compare" style="text-decoration:none">Compare 6</a>
+    </div>
+  </div>
+</header>
+
+<div class="thesis-strip">
+  <div class="thesis-inner">
+    <div class="thesis-text">
+      <span class="thesis-badge" id="thesisTag">D1</span>
+      <span class="thesis-copy" id="thesisCopy"></span>
+    </div>
+    <div class="edition-switcher" aria-label="Choose a spoiler-free puzzle edition">
+      <span class="ed-label">Edition</span>
+      <div id="editionPills" style="display:flex;gap:4px;flex-wrap:wrap"></div>
+      <button type="button" class="ed-reset" id="resetRoundBtn" title="Reset current round in this direction">Reset</button>
+    </div>
+  </div>
+</div>
+
+<main class="stage-wrap">
+  <div class="viewport-frame" id="viewportFrame">
+    <div class="phone-notch" aria-hidden="true">
+      <span>9:41</span>
+      <span class="phone-pill"></span>
+      <span>390px</span>
+    </div>
+    <div class="fold-guide" aria-hidden="true"></div>
+    <div id="stageRoot" aria-live="off"></div>
+  </div>
+</main>
+
+<section class="studio-below" id="compare" aria-label="Compare all six directions">
+  <div class="below-head">
+    <div>
+      <h2>Six genuinely distinct directions</h2>
+      <p class="below-sub">Every direction runs the identical 100%-faithful live Chrondle Classic engine (unlimited guesses, 6 progressive clues, BC/AD no-year-0 arithmetic, Bullseye/Historian/Close Call distinctions, spoiler-free share cards, zero era/year leaks) and opens immediately playable above the fold on 390px phone and 1440px desktop. Star your favorite to copy a riff brief.</p>
+    </div>
+    <button type="button" class="icon-ctl" id="copyVerdictBtn">Copy Winner Brief</button>
+  </div>
+
+  <div class="overview-grid" id="overviewGrid"></div>
+
+  <div class="cmp-wrap">
+    <table class="cmp-table">
+      <thead>
+        <tr>
+          <th>Direction</th>
+          <th>Visual World &amp; Restraint</th>
+          <th>Tactile Year-Picking Instrument</th>
+          <th>Distance &amp; Hint Feedback</th>
+          <th>Era-Mastery Loop</th>
+        </tr>
+      </thead>
+      <tbody id="compareBody"></tbody>
+    </table>
+  </div>
+
+  <div class="fidelity-strip">
+    <div>
+      <strong>Live Rules Fidelity (verified against misty-step/chrondle):</strong>
+      Internally negative = BC, positive = AD, no Year 0 (<code>distance(1 BC, 1 AD) = 1</code>), bounds <code>3000 BC–2026 AD</code>, 6 clues revealed on demand, duplicate-guess guard, unlimited guesses, <code>Bullseye</code> / <code>Historian</code> / <code>Close Call</code> marks, spoiler-free share card, and silent-by-default WebAudio synthesis (<code>D4–A4–D5–F♯5</code> chord).
+    </div>
+    <span class="mono" style="font-size:11px">Keys 1–6 switch directions</span>
+  </div>
+</section>
+
+<script>
+(() => {
+  "use strict";
+
+  const MIN_YEAR = -3000;
+  const MAX_YEAR = 2026;
+  const AXIS_MIN = -2999; // -3000 BC on continuous no-year-0 axis
+  const AXIS_MAX = 2026;
+
+  function yearToAxis(y) { return y < 0 ? y + 1 : y; }
+  function axisToYear(ax) {
+    const n = Math.round(ax);
+    return n <= 0 ? n - 1 : n;
+  }
+  function yearDistance(a, b) {
+    return Math.abs(yearToAxis(a) - yearToAxis(b));
+  }
+  function validYear(y) {
+    return Number.isInteger(y) && y !== 0 && y >= MIN_YEAR && y <= MAX_YEAR;
+  }
+  function formatYear(y) {
+    return Math.abs(y) + (y < 0 ? " BC" : " AD");
+  }
+  function centuryOf(y) {
+    return Math.sign(y) * Math.ceil(Math.abs(y) / 100);
+  }
+  function centuryName(c) {
+    const abs = Math.abs(c);
+    const mod100 = abs % 100;
+    const suf = (mod100 >= 11 && mod100 <= 13) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[abs % 10] || "th");
+    return abs + suf + " century" + (c < 0 ? " BC" : "");
+  }
+  function heatOf(dist) {
+    if (dist === 0) return { tier: "perfect", label: "Exact year", short: "EXACT", pct: 100 };
+    if (dist <= 5) return { tier: "close", label: "Within 5 years", short: "SCORCHING", pct: 92 };
+    if (dist <= 15) return { tier: "near", label: "Within 15 years", short: "HOT", pct: 76 };
+    if (dist <= 50) return { tier: "far", label: "Within 50 years", short: "WARM", pct: 56 };
+    if (dist <= 150) return { tier: "very-far", label: "Within 150 years", short: "COOL", pct: 36 };
+    if (dist <= 500) return { tier: "way-off", label: "Within 500 years", short: "COLD", pct: 18 };
+    return { tier: "extreme", label: "Over 500 years off", short: "DISTANT", pct: 8 };
+  }
+  function directionOf(guess, answer) {
+    return guess < answer ? "Later" : "Earlier";
+  }
+  function distinctionOf(answer, firstGuess, totalGuesses, cluesUsed) {
+    if (totalGuesses === 1) return "Bullseye";
+    if (cluesUsed === 1 && totalGuesses <= 3) return "Historian";
+    if (yearDistance(answer, firstGuess) <= 5) return "Close Call";
+    return null;
+  }
+  function classicShareText(puzzleNumber, rows, answer, cluesUsed) {
+    const counts = rows.map(r => r.clue + 1);
+    const total = counts.length;
+    const seal = distinctionOf(answer, rows[0].year, total, cluesUsed);
+    const squares = rows.map(r => {
+      const d = yearDistance(r.year, answer);
+      if (d === 0) return "🟩";
+      if (d <= 5) return "🟧";
+      if (d <= 25) return "🟨";
+      return "⬜";
+    }).join("");
+    let marks;
+    if (total > 18) {
+      const runs = [];
+      for (const c of counts) {
+        const last = runs[runs.length - 1];
+        if (last && last.c === c) last.t++;
+        else runs.push({ c, t: 1 });
+      }
+      marks = runs.map(r => r.c + "×" + r.t).join("  ");
+    } else {
+      marks = counts.join(" ");
+    }
+    return [
+      "Chrondle Classic #" + puzzleNumber,
+      total + (total === 1 ? " guess" : " guesses") + " · " + cluesUsed + (cluesUsed === 1 ? " clue" : " clues") + (seal ? " · ✦ " + seal : ""),
+      squares,
+      "Clues per guess: " + marks,
+      "https://www.chrondle.app/archive/puzzle/" + puzzleNumber
+    ].join("\n");
+  }
+  function median(nums) {
+    if (!nums.length) return null;
+    const s = [...nums].sort((a, b) => a - b);
+    const m = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+  }
+  const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
+
+  const Sound = (() => {
+    let ctx = null;
+    let enabled = false;
+    function playTone(hz, endHz, dur, delay, vol, wave) {
+      if (!enabled || !window.AudioContext) return;
+      try {
+        if (!ctx) ctx = new window.AudioContext();
+        if (ctx.state === "suspended") ctx.resume();
+        const t = ctx.currentTime + (delay || 0);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = wave || "sine";
+        osc.frequency.setValueAtTime(hz, t);
+        if (endHz !== hz) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endHz), t + dur);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime((vol || 0.5) * 0.13, t + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      } catch (_) {}
+    }
+    return {
+      isEnabled: () => enabled,
+      toggle: () => {
+        enabled = !enabled;
+        if (enabled) playTone(588, 742, 0.09, 0, 0.6, "sine");
+        return enabled;
+      },
+      press: () => playTone(325, 82, 0.055, 0, 0.6, "triangle"),
+      tick: (prox) => {
+        const boost = prox ? 1 + (prox / 100) * 0.45 : 1;
+        playTone(960 * boost, 480 * boost, 0.03, 0, 0.42, "triangle");
+      },
+      deal: () => playTone(195, 110, 0.075, 0.03, 0.6, "triangle"),
+      miss: (prox) => {
+        const lift = prox ? (prox / 100) * 70 : 0;
+        playTone(235 + lift, 205 + lift, 0.16, 0, 0.55, "triangle");
+        playTone(150 + lift * 0.6, 146 + lift * 0.6, 0.22, 0.065, 0.42, "sine");
+      },
+      success: () => {
+        playTone(293.66, 293.66, 0.42, 0, 0.5, "sine");
+        playTone(440.0, 440.0, 0.46, 0.06, 0.44, "sine");
+        playTone(587.33, 587.33, 0.54, 0.14, 0.46, "sine");
+        playTone(739.99, 739.99, 0.60, 0.23, 0.34, "sine");
+      }
+    };
+  })();
+
+  const ERAS = [
+    { id: "antiquity", name: "Antiquity", short: "Antiquity", span: "3000–1 BC", min: -3000, max: -1, mid: -500 },
+    { id: "classical", name: "Classical & Early AD", short: "Classical", span: "1–999 AD", min: 1, max: 999, mid: 300 },
+    { id: "renaissance", name: "Medieval & Print", short: "Renaissance", span: "1000–1699", min: 1000, max: 1699, mid: 1450 },
+    { id: "enlightenment", name: "Age of Revolutions", short: "Revolutions", span: "1700–1849", min: 1700, max: 1849, mid: 1775 },
+    { id: "industrial", name: "Industrial & Flight", short: "Industrial", span: "1850–1945", min: 1850, max: 1945, mid: 1900 },
+    { id: "contemporary", name: "Space & Computing", short: "Modern", span: "1946–2026", min: 1946, max: 2026, mid: 1985 }
+  ];
+
+  function eraOfYear(y) {
+    return ERAS.find(e => y >= e.min && y <= e.max) || ERAS[4];
+  }
+
+  const PUZZLES = [
+    {
+      id: "p412", number: 412, eraId: "industrial", year: 1903,
+      title: "First Powered Flight at Kitty Hawk",
+      context: "On December 17, 1903, Orville and Wilbur Wright completed four sustained, controlled powered flights on the Outer Banks—the longest covering 852 feet in 59 seconds—the same year the first Tour de France ran.",
+      clues: [
+        "A spruce-and-muslin craft lifts into a freezing coastal headwind and stays aloft for twelve seconds.",
+        "On the same blustery afternoon, a fourth trial covers 852 feet before a gust flips the machine.",
+        "Elsewhere that summer, cyclists finish the inaugural Tour de France in Paris.",
+        "The brief flight takes place on the sandy flats near Kitty Hawk, North Carolina.",
+        "Two bicycle makers from Dayton, Ohio wire a laconic telegram home to their father.",
+        "Orville Wright lies prone at the controls of the Wright Flyer while Wilbur runs beside the wing."
+      ]
+    },
+    {
+      id: "p413", number: 413, eraId: "renaissance", year: 1455,
+      title: "Completion of Gutenberg's 42-Line Bible",
+      context: "By spring 1455, Aeneas Silvius Piccolomini wrote from Frankfurt praising Johannes Gutenberg's movable-type Latin Bible in Mainz—marking the birth of European mechanical print culture.",
+      clues: [
+        "A papal official in Frankfurt writes to a cardinal marveling at printed sheets clean enough to read without spectacles.",
+        "Movable metal alloy type cast in hand molds yields two crisp forty-two-line columns on every folio leaf.",
+        "In England that spring, a bloody clash at St Albans opens a generation of dynastic civil war.",
+        "A financier named Johann Fust forecloses on a Mainz workshop over unpaid loans.",
+        "Roughly one hundred eighty copies of the Latin Vulgate emerge from the Rhine press—forty of them on calfskin vellum.",
+        "Johannes Gutenberg's press in Mainz completes Europe's first major book printed with movable type."
+      ]
+    },
+    {
+      id: "p414", number: 414, eraId: "classical", year: 79,
+      title: "Eruption of Mount Vesuvius",
+      context: "In autumn 79 AD, Mount Vesuvius erupted catastrophically over the Bay of Naples, burying Pompeii and Herculaneum while Pliny the Younger recorded the event in two enduring letters to Tacitus.",
+      clues: [
+        "A young scholar watching across a calm bay compares a rising black cloud to the trunk and crown of an umbrella pine.",
+        "Pumice and scorching pyroclastic ash bury villas, bakeries, and frescoed courtyards beneath twenty feet of debris.",
+        "An imperial fleet commander sails toward the falling ash to rescue friends and collapses on the shore at Stabiae.",
+        "In Rome, Emperor Titus has only just succeeded his father Vespasian months earlier.",
+        "Pliny the Younger preserves two eyewitness letters to Tacitus recounting the catastrophe.",
+        "Mount Vesuvius erupts violently, entombing Pompeii and Herculaneum."
+      ]
+    },
+    {
+      id: "p415", number: 415, eraId: "enlightenment", year: 1789,
+      title: "Storming of the Bastille",
+      context: "The year 1789 reshaped Atlantic politics: George Washington took the oath of office in April, the mutiny on HMS Bounty erupted in the Pacific, and Parisians stormed the Bastille on July 14.",
+      clues: [
+        "Crowds hunting for gunpowder surround a medieval fortress in eastern Paris and free its seven remaining prisoners.",
+        "Across the Atlantic that spring, a newly elected president takes the oath of office on a balcony in Lower Manhattan.",
+        "Mutineers aboard an armed Royal Navy breadfruit vessel set Captain Bligh adrift in an open launch.",
+        "French deputies swear an oath on an indoor tennis court not to disperse until a constitution is written.",
+        "The National Constituent Assembly adopts the Declaration of the Rights of Man and of the Citizen.",
+        "Parisians storm the Bastille on July 14, igniting the French Revolution."
+      ]
+    },
+    {
+      id: "p416", number: 416, eraId: "antiquity", year: -44,
+      title: "Assassination of Julius Caesar",
+      context: "On the Ides of March in 44 BC, Roman senators struck down Julius Caesar in the Curia of Pompey, triggering the final civil wars of the Roman Republic and the rise of Octavian.",
+      clues: [
+        "A soothsayer's warning goes unheeded as senators crowd around a marble curule chair during a midday session.",
+        "Conspirators calling themselves the Liberators strike twenty-three times beneath a statue of Pompey.",
+        "Weeks earlier, the Senate had voted the victim the unprecedented title of dictator in perpetuity.",
+        "A bright daylight comet appears during summer funeral games, hailed by crowds as a deified soul.",
+        "Mark Antony delivers a funeral oration in the Forum as a nineteen-year-old heir named Octavian sails home.",
+        "Julius Caesar is assassinated on the Ides of March in Rome."
+      ]
+    },
+    {
+      id: "p417", number: 417, eraId: "contemporary", year: 1969,
+      title: "Apollo 11 & the First ARPANET Link",
+      context: "In 1969, Apollo 11 landed humans on the Moon, half a million people gathered at Woodstock, and researchers at UCLA and SRI exchanged the very first ARPANET message ('LO').",
+      clues: [
+        "A voice crackles across two hundred forty thousand miles of static to announce that an eagle has landed.",
+        "Guidance computer alarms flash twice during descent as a lander skims past a boulder-strewn crater.",
+        "Four weeks later, half a million listeners gather in rain and mud on a dairy farm in upstate New York.",
+        "That autumn, the first host-to-host message on ARPANET crashes after transmitting just two letters.",
+        "A stainless plaque left on a ladder leg states that travelers from planet Earth came in peace for all mankind.",
+        "Neil Armstrong and Buzz Aldrin step onto the Sea of Tranquility during the Apollo 11 mission."
+      ]
+    }
+  ];
+
+  const PRIOR_ARCHIVE = [
+    { eraId: "antiquity", year: -490, title: "Battle of Marathon", firstMiss: 28, guesses: 4, clues: 2, seal: null },
+    { eraId: "renaissance", year: 1215, title: "Sealing of Magna Carta", firstMiss: 14, guesses: 3, clues: 1, seal: "Historian" },
+    { eraId: "industrial", year: 1928, title: "Discovery of Penicillin", firstMiss: 7, guesses: 2, clues: 2, seal: null }
+  ];
+
+  const DIRECTIONS = [
+    {
+      id: "quarry", short: "Quarry Press", eraLoop: false,
+      thesis: "Pure broadsheet typography + a brass caliper vernier that physically hatches out eliminated centuries.",
+      world: "Limestone vellum, petrol-slate ink, single vermilion hairline, zero cards",
+      instrument: "Graduated Caliper Vernier + ±100/10/1 brass detents + direct input",
+      feedback: "Hairline directional stamp (← EARLIER / LATER →) + thermal dot + ledger",
+      mastery: "Quiet end-of-round receipt & spoiler-free share card",
+      svg: `<svg class="ov-svg" viewBox="0 0 320 82" fill="none" stroke="currentColor"><line x1="16" y1="14" x2="304" y2="14" stroke-width="2"/><line x1="16" y1="18" x2="304" y2="18" stroke-width="0.8"/><rect x="16" y="28" width="136" height="8" rx="1" fill="currentColor" opacity="0.22" stroke="none"/><rect x="16" y="42" width="110" height="5" rx="1" fill="currentColor" opacity="0.14" stroke="none"/><line x1="168" y1="26" x2="168" y2="70" opacity="0.25"/><rect x="182" y="34" width="122" height="14" rx="2" opacity="0.22"/><rect x="182" y="34" width="46" height="14" fill="currentColor" opacity="0.16" stroke="none"/><line x1="252" y1="30" x2="252" y2="52" stroke="#b33915" stroke-width="2.5"/><rect x="182" y="56" width="66" height="12" rx="2" opacity="0.35"/><rect x="254" y="56" width="50" height="12" rx="2" fill="#b33915" stroke="none"/></svg>`
+    },
+    {
+      id: "bracket", short: "Bracket Engine", eraLoop: false,
+      thesis: "Every guess drops a dated pin onto a zoomable bisection scope with a one-tap Midpoint helper.",
+      world: "Crisp drafting stationery, blueprint cobalt coordinates, archival emerald hits",
+      instrument: "Auto-zooming Bisection Axis + pinned corridor + smart Midpoint button",
+      feedback: "Plotted timeline pins + live bracket span ('Narrowed to 18y') + heat rail",
+      mastery: "Precision bisection log showing narrowing corridor turn by turn",
+      svg: `<svg class="ov-svg" viewBox="0 0 320 82" fill="none" stroke="currentColor"><line x1="24" y1="42" x2="296" y2="42" stroke-width="2" opacity="0.28"/><rect x="128" y="37" width="84" height="10" rx="5" fill="#1a4bb3" opacity="0.25" stroke="#1a4bb3"/><circle cx="128" cy="42" r="4.5" fill="#c94c14" stroke="none"/><circle cx="212" cy="42" r="4.5" fill="#b8680a" stroke="none"/><circle cx="170" cy="42" r="5.5" fill="#1a4bb3" stroke="#fff" stroke-width="2"/><path d="M128 24v8M212 24v8M170 52v14" stroke-dasharray="2 2" opacity="0.5"/><rect x="136" y="64" width="68" height="11" rx="3" stroke="#1a4bb3" opacity="0.7"/></svg>`
+    },
+    {
+      id: "deck", short: "Chronicle Deck", eraLoop: false,
+      thesis: "Layered paper clue slips + a 4-drum mechanical odometer dial with spring recoil and wax-seal warmth.",
+      world: "Warm parchment baize, espresso ink, terracotta seals, burnished gold",
+      instrument: "4-Drum Mechanical Odometer ([1][9][0][3]) + thumbwheel scrub + keyboard sync",
+      feedback: "Dealt index cards you can fan + wax-seal guess slips + rising-pitch ticks",
+      mastery: "Tactile card-table score slip & wax-stamped distinction seal",
+      svg: `<svg class="ov-svg" viewBox="0 0 320 82" fill="none" stroke="currentColor"><rect x="26" y="18" width="114" height="50" rx="6" opacity="0.18"/><rect x="20" y="13" width="114" height="50" rx="6" fill="currentColor" opacity="0.06"/><line x1="20" y1="15" x2="134" y2="15" stroke="#b8411f" stroke-width="3"/><rect x="162" y="18" width="24" height="36" rx="4" opacity="0.5"/><rect x="190" y="18" width="24" height="36" rx="4" opacity="0.5"/><rect x="218" y="18" width="24" height="36" rx="4" opacity="0.5"/><rect x="246" y="18" width="24" height="36" rx="4" opacity="0.5"/><rect x="162" y="60" width="136" height="11" rx="5" fill="#b8411f" opacity="0.85" stroke="none"/></svg>`
+    },
+    {
+      id: "atlas", short: "Atlas Spine", eraLoop: true,
+      thesis: "ERA-MASTERY #1: Play directly beneath a living 6-Era Mastery Spine that charts solved years and upgrades era ranks live.",
+      world: "Cartographic map paper, archival forest emerald, engraved copper ticks",
+      instrument: "Neutral 6-Era Band Selector + precision continuous slider + numeric entry",
+      feedback: "Pin drops onto your Era Spine on solve + live rank & precision median update",
+      mastery: "Live 6-Era Mastery Spine (Uncharted → Mastered) + inline Era Cabinet drawer",
+      svg: `<svg class="ov-svg" viewBox="0 0 320 82" fill="none" stroke="currentColor"><rect x="16" y="10" width="44" height="20" rx="4" stroke="#145e49" fill="#145e49" fill-opacity="0.18"/><rect x="65" y="10" width="44" height="20" rx="4" opacity="0.28"/><rect x="114" y="10" width="44" height="20" rx="4" stroke="#145e49" fill="#145e49" fill-opacity="0.28"/><rect x="163" y="10" width="44" height="20" rx="4" opacity="0.28"/><rect x="212" y="10" width="44" height="20" rx="4" stroke="#b6531e" fill="#b6531e" fill-opacity="0.22"/><rect x="261" y="10" width="43" height="20" rx="4" opacity="0.28"/><rect x="16" y="38" width="142" height="34" rx="5" opacity="0.22"/><rect x="166" y="38" width="138" height="34" rx="5" opacity="0.22"/><circle cx="234" cy="20" r="3" fill="#b6531e" stroke="none"/></svg>`
+    },
+    {
+      id: "marginalia", short: "Marginalia", eraLoop: false,
+      thesis: "Zero cards, zero shadows: an editorial monograph where guesses sit as red-pencil margin notes beside each clue.",
+      world: "Pure cotton book paper, carbon ink, crimson pencil underlines (Paco Coursey calm)",
+      instrument: "Inline fill-in-the-blank sentence ('in the year [1903] [AD]') + whisper scrub hairline",
+      feedback: "Scholar's marginalia anchored to the exact clue active when each guess was made",
+      mastery: "Annotated reading trail preserving how your deduction evolved clue by clue",
+      svg: `<svg class="ov-svg" viewBox="0 0 320 82" fill="none" stroke="currentColor"><rect x="20" y="14" width="156" height="7" rx="1" fill="currentColor" opacity="0.24" stroke="none"/><rect x="20" y="25" width="132" height="5" rx="1" fill="currentColor" opacity="0.14" stroke="none"/><line x1="194" y1="12" x2="194" y2="70" opacity="0.24"/><rect x="206" y="14" width="88" height="5" rx="1" fill="#b52a25" opacity="0.55" stroke="none"/><rect x="206" y="24" width="70" height="4" rx="1" fill="currentColor" opacity="0.22" stroke="none"/><line x1="20" y1="54" x2="176" y2="54" opacity="0.2"/><line x1="88" y1="68" x2="132" y2="68" stroke="#b52a25" stroke-width="2"/></svg>`
+    },
+    {
+      id: "compass", short: "Epoch Compass", eraLoop: true,
+      thesis: "ERA-MASTERY #2: Frame daily play as calibrating your historical drift—earning Gold/Silver/Bronze Era Seals & hunting blind spots.",
+      world: "Warm bone stationery, obsidian ink, signal vermilion & horological brass",
+      instrument: "Precision Drift Calibration Dial + tactile slider + ±50/10/1 steppers",
+      feedback: "Live SVG drift needle + post-solve Era Seal upgrade + Blind-Spot Expedition CTA",
+      mastery: "6 Era Seals (Gold ≤10y / Silver ≤35y / Bronze) + Drift Sparkline + Blind-Spot router",
+      svg: `<svg class="ov-svg" viewBox="0 0 320 82" fill="none" stroke="currentColor"><path d="M36 58 A32 32 0 0 1 100 58" stroke-width="4" opacity="0.25"/><path d="M36 58 A32 32 0 0 1 82 30" stroke="#c23912" stroke-width="4"/><line x1="68" y1="58" x2="84" y2="34" stroke="#c23912" stroke-width="2.2"/><circle cx="68" cy="58" r="3.5" fill="currentColor" stroke="none"/><rect x="196" y="12" width="108" height="14" rx="4" opacity="0.25"/><circle cx="206" cy="19" r="4" fill="#e8b84b" stroke="none"/><rect x="196" y="31" width="108" height="14" rx="4" opacity="0.25"/><circle cx="206" cy="38" r="4" fill="#c5cdd6" stroke="none"/><rect x="196" y="50" width="108" height="20" rx="4" stroke="#c23912" fill="#c23912" fill-opacity="0.1"/></svg>`
+    }
+  ];
+
+  const state = {
+    direction: "quarry",
+    puzzleId: PUZZLES[0].id,
+    theme: "light",
+    viewport: "desktop",
+    rounds: {},
+    masteryLog: [...PRIOR_ARCHIVE],
+    lastUpdatedEra: null,
+    openAtlasEra: null,
+    mobileCompassOpen: false,
+    favoriteDir: null,
+    bracketZoom: false,
+    copiedKey: null
+  };
+
+  try {
+    const savedFav = localStorage.getItem("chrondle_studio_fav");
+    if (savedFav && DIRECTIONS.some(d => d.id === savedFav)) state.favoriteDir = savedFav;
+  } catch (_) {}
+
+  function currentPuzzle() { return PUZZLES.find(p => p.id === state.puzzleId) || PUZZLES[0]; }
+  function roundKey(dirId, puzzleId) { return dirId + ":" + puzzleId; }
+  function getRound(dirId = state.direction, puzzleId = state.puzzleId) {
+    const k = roundKey(dirId, puzzleId);
+    if (!state.rounds[k]) {
+      state.rounds[k] = {
+        clue: 0, viewClue: 0, misses: [], solved: false,
+        inputYear: "1500", era: "AD", error: "", lastAnim: ""
+      };
+    }
+    return state.rounds[k];
+  }
+  function draftInternalYear(r) {
+    if (!/^\d{1,4}$/.test(r.inputYear.trim())) return null;
+    const n = Number(r.inputYear);
+    if (!Number.isInteger(n) || n <= 0) return null;
+    const y = r.era === "BC" ? -n : n;
+    return validYear(y) ? y : null;
+  }
+  function setDraftFromInternal(r, y) {
+    const clamped = Math.max(MIN_YEAR, Math.min(MAX_YEAR, y === 0 ? 1 : y));
+    r.era = clamped < 0 ? "BC" : "AD";
+    r.inputYear = String(Math.abs(clamped));
+    r.error = "";
+  }
+  function boundsOf(r, answer) {
+    let low = null, high = null;
+    for (const m of r.misses) {
+      if (m.year < answer && (low === null || m.year > low)) low = m.year;
+      if (m.year > answer && (high === null || m.year < high)) high = m.year;
+    }
+    return { low, high };
+  }
+  function submitGuess() {
+    const p = currentPuzzle();
+    const r = getRound();
+    if (r.solved) return;
+    const raw = r.inputYear.trim();
+    if (!raw) { r.error = "Enter a year to commit."; renderStage(); return; }
+    const guess = draftInternalYear(r);
+    if (guess === null) {
+      r.error = "Enter 1 to " + (r.era === "BC" ? Math.abs(MIN_YEAR) : MAX_YEAR) + " " + r.era + ".";
+      renderStage();
+      return;
+    }
+    if (r.misses.some(m => m.year === guess)) {
+      r.error = "Already tried " + formatYear(guess) + ".";
+      renderStage();
+      return;
+    }
+    r.error = "";
+    if (guess === p.year) {
+      r.solved = true;
+      r.lastAnim = "win";
+      Sound.success();
+      recordMastery(p, r);
+      renderAll();
+      return;
+    }
+    const dist = yearDistance(guess, p.year);
+    const heat = heatOf(dist);
+    r.misses.push({ year: guess, clue: r.clue, dist, dir: directionOf(guess, p.year) });
+    r.lastAnim = "miss";
+    Sound.miss(heat.pct);
+    if (state.direction === "bracket") {
+      const b = boundsOf(r, p.year);
+      if (b.low !== null || b.high !== null) state.bracketZoom = true;
+    }
+    renderStage();
+  }
+  function revealNextClue() {
+    const p = currentPuzzle();
+    const r = getRound();
+    if (r.clue < p.clues.length - 1) {
+      r.clue += 1;
+      r.viewClue = r.clue;
+      r.lastAnim = "clue";
+      Sound.deal();
+      renderStage();
+    }
+  }
+  function recordMastery(puzzle, round) {
+    const firstYear = round.misses.length ? round.misses[0].year : puzzle.year;
+    const firstMiss = yearDistance(firstYear, puzzle.year);
+    const guesses = round.misses.length + 1;
+    const clues = round.clue + 1;
+    const seal = distinctionOf(puzzle.year, firstYear, guesses, clues);
+    const idx = state.masteryLog.findIndex(e => e.year === puzzle.year && e.title === puzzle.title);
+    const entry = { eraId: puzzle.eraId, year: puzzle.year, title: puzzle.title, puzzleNumber: puzzle.number, firstMiss, guesses, clues, seal };
+    if (idx >= 0) state.masteryLog[idx] = entry;
+    else state.masteryLog.push(entry);
+    state.lastUpdatedEra = puzzle.eraId;
+  }
+  function eraStats(eraId) {
+    const items = state.masteryLog.filter(e => e.eraId === eraId).sort((a, b) => a.year - b.year);
+    const med = median(items.map(i => i.firstMiss));
+    const count = items.length;
+    const rank = count === 0 ? "Uncharted" : count === 1 ? "Surveyed" : count === 2 ? "Chronicled" : "Mastered";
+    const pct = Math.min(100, count * 38 + (med !== null && med <= 10 ? 24 : 0));
+    let medal = null;
+    if (count > 0) {
+      const bestMiss = Math.min(...items.map(i => i.firstMiss));
+      if (bestMiss <= 10 || items.some(i => i.seal === "Bullseye" || i.seal === "Historian")) medal = "gold";
+      else if (bestMiss <= 35) medal = "silver";
+      else medal = "bronze";
+    }
+    const eraPuzzle = PUZZLES.find(p => p.eraId === eraId);
+    return { items, count, med, rank, pct, medal, eraPuzzle };
+  }
+  function blindSpotEra() {
+    const stats = ERAS.map(e => ({ era: e, s: eraStats(e.id) }));
+    const empty = stats.find(x => x.s.count === 0);
+    if (empty) return empty;
+    return stats.sort((a, b) => (b.s.med ?? 999) - (a.s.med ?? 999))[0];
+  }
+  function nextUnsolvedPuzzle() {
+    const idx = PUZZLES.findIndex(p => p.id === state.puzzleId);
+    for (let i = 1; i <= PUZZLES.length; i++) {
+      const cand = PUZZLES[(idx + i) % PUZZLES.length];
+      if (!getRound(state.direction, cand.id).solved) return cand;
+    }
+    return PUZZLES[(idx + 1) % PUZZLES.length];
+  }
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function renderVictoryBlock(p, r, extraNote) {
+    const rows = [...r.misses, { year: p.year, clue: r.clue }];
+    const count = rows.length;
+    const cluesUsed = r.clue + 1;
+    const firstYear = rows[0].year;
+    const seal = distinctionOf(p.year, firstYear, count, cluesUsed);
+    const share = classicShareText(p.number, rows, p.year, cluesUsed);
+    const nextP = nextUnsolvedPuzzle();
+    const isCopied = state.copiedKey === (state.direction + ":" + p.id);
+
+    return `
+      <div class="win-receipt anim-stamp" role="status" aria-live="polite">
+        <div class="win-top">
+          <div>
+            <div class="mono" style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--d-muted)">Solved · Edition #${p.number}</div>
+            <div class="win-year">${esc(formatYear(p.year))}</div>
+          </div>
+          ${seal ? `<span class="win-seal">✦ ${esc(seal)}</span>` : `<span class="win-seal">${count} ${count === 1 ? "guess" : "guesses"}</span>`}
+        </div>
+        <div class="mono" style="font-size:12px;color:var(--d-muted);margin-top:2px">
+          ${count} ${count === 1 ? "guess" : "guesses"} · ${cluesUsed} of 6 ${cluesUsed === 1 ? "clue" : "clues"} · First guess ${yearDistance(firstYear, p.year) === 0 ? "exact" : yearDistance(firstYear, p.year) + "y off"}
+        </div>
+        ${extraNote ? `<div style="margin-top:8px;padding:7px 10px;border-radius:6px;background:color-mix(in srgb,var(--d-accent) 10%,transparent);font-family:var(--font-mono);font-size:11.5px;color:var(--d-accent)">${extraNote}</div>` : ""}
+        <p class="win-context"><strong>${esc(p.title)}.</strong> ${esc(p.context)}</p>
+        <div class="share-preview">${esc(share)}</div>
+        <div class="win-actions">
+          <button type="button" class="win-btn primary press-btn" data-action="copy-share">${isCopied ? "✓ Copied spoiler-free card" : "Copy spoiler-free share"}</button>
+          <button type="button" class="win-btn press-btn" data-action="next-puzzle" data-puzzle="${nextP.id}">Play Edition #${nextP.number} →</button>
+          <button type="button" class="win-btn press-btn" data-action="reset-round">Replay</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderQuarry(p, r) {
+    const val = draftInternalYear(r) ?? 1500;
+    const ax = yearToAxis(val);
+    const pct = ((ax - AXIS_MIN) / (AXIS_MAX - AXIS_MIN)) * 100;
+    const b = boundsOf(r, p.year);
+    const lowPct = b.low !== null ? ((yearToAxis(b.low) - AXIS_MIN) / (AXIS_MAX - AXIS_MIN)) * 100 : 0;
+    const highPct = b.high !== null ? ((yearToAxis(b.high) - AXIS_MIN) / (AXIS_MAX - AXIS_MIN)) * 100 : 100;
+    const last = r.misses[r.misses.length - 1];
+    const lastHeat = last ? heatOf(last.dist) : null;
+
+    const pastClues = [];
+    for (let i = 0; i < r.clue; i++) {
+      pastClues.push(`<div class="qp-bank-row"><span class="n">${ROMAN[i]}</span><span>${esc(p.clues[i])}</span></div>`);
+    }
+    const ledgerRows = [...r.misses].reverse().map((m, i) => {
+      const h = heatOf(m.dist);
+      return `
+        <li class="heat-${h.tier} ${i === 0 && r.lastAnim === "miss" ? "anim-leaf" : ""}">
+          <span class="idx">#${r.misses.length - i}</span>
+          <span class="yr">${esc(formatYear(m.year))}</span>
+          <span class="fb"><span class="heat-dot"></span>${m.dir === "Later" ? "Later →" : "← Earlier"} · ${m.dist}y</span>
+          <span class="cl">${m.clue + 1}c</span>
+        </li>
+      `;
+    }).join("");
+
+    return `
+      <div class="d-quarry">
+        <div class="qp-sheet">
+          <div class="qp-mast">
+            <span class="qp-wordmark">Chrondle</span>
+            <span class="qp-folio">Classic · No. ${p.number} · Unlimited</span>
+          </div>
+          <div class="qp-grid">
+            <section aria-label="Historical clues">
+              <div class="qp-clue-head">
+                <span class="qp-imprint">Clue ${r.clue + 1} of 6</span>
+                <button type="button" class="qp-next-clue press-btn" data-action="next-clue" ${r.clue >= 5 || r.solved ? "disabled" : ""}>
+                  ${r.clue >= 5 ? "All 6 clues open" : "+ Reveal Clue " + (r.clue + 2)}
+                </button>
+              </div>
+              <p class="qp-lead-clue ${r.lastAnim === "clue" ? "anim-leaf" : ""}" aria-live="polite">
+                <span class="qp-roman">${ROMAN[r.clue]}.</span>${esc(p.clues[r.clue])}
+              </p>
+              ${pastClues.length ? `<div class="qp-bank">${pastClues.join("")}</div>` : ""}
+            </section>
+
+            <section class="qp-desk" aria-label="Year caliper">
+              ${r.solved ? renderVictoryBlock(p, r) : `
+                <h2 class="qp-prompt">What <em>year</em> was it?</h2>
+                <div class="qp-status ${lastHeat ? "heat-" + lastHeat.tier : ""}" role="status" aria-live="polite">
+                  ${last ? `
+                    <span class="qp-dir-stamp ${r.lastAnim === "miss" ? "anim-recoil" : ""}">${last.dir === "Later" ? "Later →" : "← Earlier"}</span>
+                    <span class="mono" style="font-size:12px">than <strong>${esc(formatYear(last.year))}</strong> · ${lastHeat.short} (${last.dist}y)</span>
+                  ` : `<span>Slide the caliper or enter an exact year.</span>`}
+                </div>
+
+                <div class="qp-caliper">
+                  <div class="qp-caliper-scale" aria-hidden="true">
+                    ${b.low !== null ? `<div class="qp-caliper-elim" style="left:0;width:${lowPct.toFixed(2)}%"></div>` : ""}
+                    ${b.high !== null ? `<div class="qp-caliper-elim" style="left:${highPct.toFixed(2)}%;width:${(100 - highPct).toFixed(2)}%"></div>` : ""}
+                    <div class="qp-caliper-needle" style="left:${pct.toFixed(2)}%"></div>
+                  </div>
+                  <input type="range" class="chr-slider" aria-label="Slide across history from 3000 BC to 2026 AD"
+                    min="${AXIS_MIN}" max="${AXIS_MAX}" value="${ax}" data-role="year-slider" />
+                  <div class="qp-caliper-ticks">
+                    <span>3000 BC</span>
+                    <span>${b.low !== null || b.high !== null ? (b.low !== null ? formatYear(b.low) : "3000 BC") + " – " + (b.high !== null ? formatYear(b.high) : "2026 AD") : "1 AD"}</span>
+                    <span>2026 AD</span>
+                  </div>
+                  <div class="qp-nudges">
+                    ${[-100, -10, -1, 1, 10, 100].map(d => `<button type="button" class="qp-nudge press-btn" data-action="nudge" data-delta="${d}">${d > 0 ? "+" + d : d}</button>`).join("")}
+                  </div>
+                </div>
+
+                <form data-role="guess-form" novalidate>
+                  <div class="qp-form-row">
+                    <input class="qp-year-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off"
+                      aria-label="Year number" data-role="year-input" value="${esc(r.inputYear)}" placeholder="Year" />
+                    <div class="era-switch" role="radiogroup" aria-label="Era BC or AD">
+                      <button type="button" role="radio" aria-checked="${r.era === "BC"}" data-action="set-era" data-era="BC">BC</button>
+                      <button type="button" role="radio" aria-checked="${r.era === "AD"}" data-action="set-era" data-era="AD">AD</button>
+                    </div>
+                    <button type="submit" class="qp-commit press-btn">Guess</button>
+                  </div>
+                  ${r.error ? `<p class="qp-error" role="alert">${esc(r.error)}</p>` : ""}
+                </form>
+
+                ${r.misses.length ? `<div class="qp-ledger"><div class="qp-imprint">Guess Ledger · ${r.misses.length}</div><ol class="qp-ledger-list">${ledgerRows}</ol></div>` : ""}
+              `}
+            </section>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderBracket(p, r) {
+    const val = draftInternalYear(r) ?? 1500;
+    const b = boundsOf(r, p.year);
+    let minAx = AXIS_MIN, maxAx = AXIS_MAX;
+    if (state.bracketZoom && (b.low !== null || b.high !== null)) {
+      const lo = b.low !== null ? yearToAxis(b.low) : Math.max(AXIS_MIN, yearToAxis(b.high) - 400);
+      const hi = b.high !== null ? yearToAxis(b.high) : Math.min(AXIS_MAX, yearToAxis(b.low) + 400);
+      const pad = Math.max(12, Math.round((hi - lo) * 0.12));
+      minAx = Math.max(AXIS_MIN, lo - pad);
+      maxAx = Math.min(AXIS_MAX, hi + pad);
+    }
+    const span = Math.max(1, maxAx - minAx);
+    const toPct = (y) => Math.max(0, Math.min(100, ((yearToAxis(y) - minAx) / span) * 100));
+    const corrLeft = b.low !== null ? toPct(b.low) : 0;
+    const corrRight = b.high !== null ? toPct(b.high) : 100;
+    const bracketWidth = (b.low !== null && b.high !== null) ? Math.max(1, yearDistance(b.low, b.high) - 1) : null;
+    const midpoint = (b.low !== null && b.high !== null) ? axisToYear(Math.round((yearToAxis(b.low) + yearToAxis(b.high)) / 2)) : null;
+    const sliderAx = Math.max(minAx, Math.min(maxAx, yearToAxis(val)));
+    const viewIdx = Math.min(r.viewClue, r.clue);
+
+    const pinsHtml = r.misses.map(m => {
+      const mAx = yearToAxis(m.year);
+      if (mAx < minAx || mAx > maxAx) return "";
+      const h = heatOf(m.dist);
+      return `<div class="be-pin heat-${h.tier}" style="left:${toPct(m.year).toFixed(2)}%" title="${formatYear(m.year)} (${m.dir}, ${m.dist}y off)"><span class="be-pin-label">${Math.abs(m.year)}${m.year < 0 ? "BC" : ""}</span></div>`;
+    }).join("");
+
+    return `
+      <div class="d-bracket">
+        <div class="be-wrap">
+          <div class="be-head">
+            <div class="be-title"><h1>Chrondle</h1><span class="be-coord">BISECTION · #${p.number}</span></div>
+            <span class="mono" style="font-size:11px;color:var(--d-muted)">${bracketWidth !== null ? "CORRIDOR: " + bracketWidth + "y" : "3000 BC – 2026 AD"}</span>
+          </div>
+          <div class="be-layout">
+            <section class="be-clue-card" aria-label="Clue reader">
+              <div class="be-clue-meta"><span>Clue ${viewIdx + 1} of 6</span><span>${r.clue + 1} unlocked</span></div>
+              <p class="be-clue-body ${r.lastAnim === "clue" ? "anim-leaf" : ""}" aria-live="polite">${esc(p.clues[viewIdx])}</p>
+              <div class="be-clue-pills">
+                <div class="be-dots" role="tablist" aria-label="Unlocked clues">
+                  ${Array.from({ length: r.clue + 1 }, (_, i) => `<button type="button" class="be-dot-btn press-btn" aria-current="${i === viewIdx}" data-action="view-clue" data-index="${i}">${i + 1}</button>`).join("")}
+                </div>
+                <button type="button" class="be-reveal-btn press-btn" data-action="next-clue" ${r.clue >= 5 || r.solved ? "disabled" : ""}>${r.clue >= 5 ? "All clues open" : "Unlock Clue " + (r.clue + 2)}</button>
+              </div>
+            </section>
+            <section class="be-scope" aria-label="Bisection timeline">
+              ${r.solved ? renderVictoryBlock(p, r) : `
+                <div class="be-scope-top">
+                  <span class="be-bracket-pill">${b.low !== null || b.high !== null ? (b.low !== null ? formatYear(b.low) : "3000 BC") + " ◂ TARGET ▸ " + (b.high !== null ? formatYear(b.high) : "2026 AD") : "Drop your first pin on the axis"}</span>
+                  <button type="button" class="be-zoom-toggle press-btn" data-action="toggle-zoom" aria-pressed="${state.bracketZoom}" ${b.low === null && b.high === null ? "disabled" : ""}>${state.bracketZoom ? "Zoomed" : "Zoom Bracket"}</button>
+                </div>
+                <div class="be-axis-box">
+                  <div class="be-axis-track">
+                    <div class="be-corridor" style="left:${corrLeft.toFixed(2)}%;width:${Math.max(1.5, corrRight - corrLeft).toFixed(2)}%"></div>
+                    ${pinsHtml}
+                    <div class="be-cursor-pin" style="left:${toPct(val).toFixed(2)}%"></div>
+                  </div>
+                  <div class="be-axis-ends">
+                    <span>${esc(formatYear(axisToYear(minAx)))}</span>
+                    <span>${esc(formatYear(axisToYear(minAx + Math.round(span * 0.25))))}</span>
+                    <span style="color:var(--d-accent);font-weight:700">${esc(formatYear(val))}</span>
+                    <span>${esc(formatYear(axisToYear(minAx + Math.round(span * 0.75))))}</span>
+                    <span>${esc(formatYear(axisToYear(maxAx)))}</span>
+                  </div>
+                </div>
+                <input type="range" class="chr-slider" aria-label="Slide year along bisection scope" min="${minAx}" max="${maxAx}" value="${sliderAx}" data-role="year-slider" />
+                <form data-role="guess-form" novalidate>
+                  <div class="be-input-bar">
+                    <input class="be-num" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Year number" data-role="year-input" value="${esc(r.inputYear)}" />
+                    <div class="era-switch" role="radiogroup" aria-label="Era BC or AD">
+                      <button type="button" role="radio" aria-checked="${r.era === "BC"}" data-action="set-era" data-era="BC">BC</button>
+                      <button type="button" role="radio" aria-checked="${r.era === "AD"}" data-action="set-era" data-era="AD">AD</button>
+                    </div>
+                    <button type="submit" class="be-submit press-btn">Drop Pin</button>
+                  </div>
+                  ${r.error ? `<p class="qp-error" role="alert">${esc(r.error)}</p>` : ""}
+                </form>
+                <div class="be-helpers">
+                  ${midpoint !== null && !r.misses.some(m => m.year === midpoint)
+                    ? `<button type="button" class="be-bisect-btn press-btn" data-action="set-year" data-year="${midpoint}">◎ Midpoint (${esc(formatYear(midpoint))})</button>`
+                    : `<span class="mono" style="font-size:11px;color:var(--d-muted)">Drop 2 pins to unlock Midpoint</span>`}
+                  <div style="display:flex;gap:4px">
+                    ${[-10, -1, 1, 10].map(d => `<button type="button" class="qp-nudge press-btn" style="padding:4px 7px" data-action="nudge" data-delta="${d}">${d > 0 ? "+" + d : d}</button>`).join("")}
+                  </div>
+                </div>
+                ${r.misses.length ? `<div class="be-log">${[...r.misses].reverse().slice(0, 5).map(m => { const h = heatOf(m.dist); return `<div class="be-log-item heat-${h.tier}"><span><strong>${esc(formatYear(m.year))}</strong></span><span style="color:var(--h-col)">${m.dir === "Later" ? "LATER ►" : "◄ EARLIER"} · ${m.dist}y (${h.short})</span></div>`; }).join("")}</div>` : ""}
+              `}
+            </section>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDeck(p, r) {
+    const val = draftInternalYear(r) ?? 1500;
+    const digits = String(Math.abs(val)).padStart(4, "0").split("").map(Number);
+    const viewIdx = Math.min(r.viewClue, r.clue);
+    const ax = yearToAxis(val);
+
+    return `
+      <div class="d-deck">
+        <div class="cd-table">
+          <div class="cd-header">
+            <div class="cd-brand">Chrondle <span>Chronicle Deck · #${p.number}</span></div>
+            <span class="mono" style="font-size:11px;color:var(--d-muted)">${r.misses.length} ${r.misses.length === 1 ? "attempt" : "attempts"} · ${r.clue + 1}/6 dealt</span>
+          </div>
+          <div class="cd-spread">
+            <section class="cd-stack" aria-label="Dealt clue cards">
+              <div class="cd-card-shadow-2" aria-hidden="true"></div>
+              <div class="cd-card-shadow-1" aria-hidden="true"></div>
+              <article class="cd-card ${r.lastAnim === "clue" ? "anim-card" : ""}">
+                <div class="cd-card-top"><span>Card ${ROMAN[viewIdx]} of VI</span><span>Slip #${p.number}</span></div>
+                <p class="cd-card-clue" aria-live="polite">${esc(p.clues[viewIdx])}</p>
+                <div class="cd-fan-bar">
+                  <div class="cd-tabs" role="tablist" aria-label="Fan through dealt cards">
+                    ${Array.from({ length: r.clue + 1 }, (_, i) => `<button type="button" class="cd-tab-card press-btn" aria-current="${i === viewIdx}" data-action="view-clue" data-index="${i}">${i + 1}</button>`).join("")}
+                  </div>
+                  <button type="button" class="cd-deal-btn press-btn" data-action="next-clue" ${r.clue >= 5 || r.solved ? "disabled" : ""}>${r.clue >= 5 ? "Deck complete" : "Deal Card " + (r.clue + 2) + " ▸"}</button>
+                </div>
+              </article>
+            </section>
+            <section class="cd-dial-panel" aria-label="Mechanical year odometer">
+              ${r.solved ? renderVictoryBlock(p, r) : `
+                <div class="cd-dial-label">
+                  <span class="mono" style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--d-muted)">Mechanical Odometer</span>
+                  <span class="mono" style="font-size:12px;font-weight:700;color:var(--d-accent)">${esc(formatYear(val))}</span>
+                </div>
+                <div class="cd-drums" aria-label="Four digit year drums">
+                  ${digits.map((dig, idx) => `
+                    <div class="cd-drum">
+                      <button type="button" aria-label="Increase digit ${idx + 1}" data-action="drum" data-pos="${idx}" data-dir="1">▲</button>
+                      <div class="cd-drum-val">${dig}</div>
+                      <button type="button" aria-label="Decrease digit ${idx + 1}" data-action="drum" data-pos="${idx}" data-dir="-1">▼</button>
+                    </div>
+                  `).join("")}
+                  <div class="cd-era-col" role="radiogroup" aria-label="Era BC or AD">
+                    <button type="button" class="cd-era-btn press-btn" role="radio" aria-checked="${r.era === "BC"}" data-action="set-era" data-era="BC">BC</button>
+                    <button type="button" class="cd-era-btn press-btn" role="radio" aria-checked="${r.era === "AD"}" data-action="set-era" data-era="AD">AD</button>
+                  </div>
+                </div>
+                <input type="range" class="chr-slider" aria-label="Scrub dial year" min="${AXIS_MIN}" max="${AXIS_MAX}" value="${ax}" data-role="year-slider" />
+                <form data-role="guess-form" novalidate>
+                  <div class="cd-quick-row">
+                    <input class="cd-type-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Or type year directly" data-role="year-input" value="${esc(r.inputYear)}" placeholder="Or type year…" />
+                    <button type="submit" class="cd-stamp-btn press-btn">Stamp Year</button>
+                  </div>
+                  ${r.error ? `<p class="qp-error" role="alert">${esc(r.error)}</p>` : ""}
+                </form>
+                ${r.misses.length ? `<div class="cd-slips">${[...r.misses].reverse().slice(0, 5).map((m, i) => { const h = heatOf(m.dist); return `<div class="cd-slip heat-${h.tier} ${i === 0 && r.lastAnim === "miss" ? "anim-recoil" : ""}"><span><strong>${esc(formatYear(m.year))}</strong> · ${m.dir === "Later" ? "Later ▶" : "◀ Earlier"}</span><span class="cd-wax">${h.short} · ${m.dist}y</span></div>`; }).join("")}</div>` : ""}
+              `}
+            </section>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAtlas(p, r) {
+    const val = draftInternalYear(r) ?? 1500;
+    const ax = yearToAxis(val);
+    const activeBand = eraOfYear(val);
+    const totalCharted = state.masteryLog.length;
+    const allMed = median(state.masteryLog.map(i => i.firstMiss));
+    const openEraObj = state.openAtlasEra ? ERAS.find(e => e.id === state.openAtlasEra) : null;
+    const openStats = openEraObj ? eraStats(openEraObj.id) : null;
+    const last = r.misses[r.misses.length - 1];
+
+    const victoryDelta = r.solved ? (() => {
+      const s = eraStats(p.eraId);
+      const e = ERAS.find(x => x.id === p.eraId);
+      return `✦ Era Mastery Updated: <strong>${e.name}</strong> is now <strong>${s.rank}</strong> (${s.count} charted · median ${s.med}y off)`;
+    })() : "";
+
+    return `
+      <div class="d-atlas">
+        <div class="at-page">
+          <section class="at-spine-bar" aria-label="Era-Mastery Timeline">
+            <div class="at-spine-head">
+              <div class="at-spine-title"><span>◎ ATLAS SPINE · ERA MASTERY</span></div>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span class="at-spine-summary">${totalCharted} charted · ${allMed !== null ? "Median " + allMed + "y" : "Fresh atlas"}</span>
+                <button type="button" class="era-archive-btn press-btn" data-action="toggle-archive-seed">${state.masteryLog.length ? "Clear Atlas" : "Seed Sample"}</button>
+              </div>
+            </div>
+            <div class="at-eras">
+              ${ERAS.map(e => {
+                const s = eraStats(e.id);
+                const isOpen = state.openAtlasEra === e.id;
+                const justHit = state.lastUpdatedEra === e.id && r.solved;
+                return `
+                  <button type="button" class="at-era-node press-btn ${justHit ? "just-updated" : ""}"
+                    aria-expanded="${isOpen}" data-action="toggle-atlas-era" data-era-id="${e.id}">
+                    <div class="at-era-name">${esc(e.short)}</div>
+                    <div class="at-era-span">${esc(e.span)}</div>
+                    <div class="at-era-meter"><div class="at-era-fill" style="width:${s.pct}%"></div></div>
+                    <div class="at-era-rank"><span>${s.rank}</span><b>${s.count > 0 ? s.med + "y" : "—"}</b></div>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+            ${openEraObj ? `
+              <div class="at-drawer anim-leaf">
+                <div>
+                  <strong>${esc(openEraObj.name)} (${esc(openEraObj.span)})</strong> — ${openStats.rank}
+                  <div class="at-drawer-items" style="margin-top:6px">
+                    ${openStats.items.length
+                      ? openStats.items.map(it => `<span class="at-chip"><strong>${esc(formatYear(it.year))}</strong> · ${esc(it.title)} (${it.firstMiss === 0 ? "Exact" : it.firstMiss + "y"})</span>`).join("")
+                      : `<span class="at-chip">No charted years in this era yet.</span>`}
+                  </div>
+                </div>
+                ${openStats.eraPuzzle ? `<button type="button" class="at-jump-btn press-btn" data-action="next-puzzle" data-puzzle="${openStats.eraPuzzle.id}">Play Edition #${openStats.eraPuzzle.number} →</button>` : ""}
+              </div>
+            ` : ""}
+          </section>
+
+          <div class="at-play-grid">
+            <section class="at-plate" aria-label="Historical clue plate">
+              <div class="at-plate-top">
+                <span>Edition #${p.number} · Clue ${r.clue + 1} of 6</span>
+                <button type="button" class="qp-next-clue press-btn" style="color:var(--d-copper);border-color:color-mix(in srgb,var(--d-copper) 45%,transparent)"
+                  data-action="next-clue" ${r.clue >= 5 || r.solved ? "disabled" : ""}>${r.clue >= 5 ? "All 6 open" : "+ Next Clue"}</button>
+              </div>
+              <p class="at-clue ${r.lastAnim === "clue" ? "anim-leaf" : ""}" aria-live="polite">${esc(p.clues[r.clue])}</p>
+              ${r.clue > 0 ? `<div class="qp-bank" style="margin-top:10px">${p.clues.slice(0, r.clue).map((c, i) => `<div class="qp-bank-row"><span class="n" style="color:var(--d-copper)">${ROMAN[i]}</span><span>${esc(c)}</span></div>`).join("")}</div>` : ""}
+            </section>
+
+            <section class="at-desk" aria-label="Era and year selector">
+              ${r.solved ? renderVictoryBlock(p, r, victoryDelta) : `
+                <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+                  <span class="mono" style="font-size:11px;text-transform:uppercase;letter-spacing:0.07em;color:var(--d-muted)">Jump Era Band</span>
+                  <span class="mono" data-role="atlas-year-readout" style="font-size:12px;font-weight:700;color:var(--d-accent)">${esc(formatYear(val))}</span>
+                </div>
+                <div class="at-band-row">
+                  ${ERAS.map(e => `<button type="button" class="at-band-btn press-btn ${activeBand.id === e.id ? "in-band" : ""}" data-action="set-year" data-year="${e.mid}">${esc(e.short)}</button>`).join("")}
+                </div>
+                <input type="range" class="chr-slider" aria-label="Fine tune historical year" min="${AXIS_MIN}" max="${AXIS_MAX}" value="${ax}" data-role="year-slider" />
+                <form data-role="guess-form" novalidate style="margin-top:8px">
+                  <div class="qp-form-row">
+                    <input class="qp-year-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Year number" data-role="year-input" value="${esc(r.inputYear)}" />
+                    <div class="era-switch" role="radiogroup" aria-label="Era BC or AD">
+                      <button type="button" role="radio" aria-checked="${r.era === "BC"}" data-action="set-era" data-era="BC">BC</button>
+                      <button type="button" role="radio" aria-checked="${r.era === "AD"}" data-action="set-era" data-era="AD">AD</button>
+                    </div>
+                    <button type="submit" class="qp-commit press-btn" style="background:var(--d-accent);color:#fff">Chart</button>
+                  </div>
+                  ${r.error ? `<p class="qp-error" role="alert">${esc(r.error)}</p>` : ""}
+                </form>
+                ${last ? `
+                  <div class="qp-ledger" style="margin-top:12px">
+                    <ol class="qp-ledger-list">
+                      ${[...r.misses].reverse().slice(0, 5).map((m, i) => {
+                        const h = heatOf(m.dist);
+                        return `<li class="heat-${h.tier}"><span class="idx">#${r.misses.length - i}</span><span class="yr">${esc(formatYear(m.year))}</span><span class="fb"><span class="heat-dot"></span>${m.dir === "Later" ? "Later →" : "← Earlier"} · ${m.dist}y</span><span class="cl">${h.short}</span></li>`;
+                      }).join("")}
+                    </ol>
+                  </div>
+                ` : `<p class="mono" style="font-size:11px;color:var(--d-muted);margin:10px 0 0">Solve to pin this discovery onto your Era-Mastery Spine.</p>`}
+              `}
+            </section>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderMarginalia(p, r) {
+    const val = draftInternalYear(r) ?? 1500;
+    const ax = yearToAxis(val);
+    const rowsHtml = [];
+    for (let i = 0; i <= r.clue; i++) {
+      const notes = r.misses.map((m, idx) => ({ ...m, n: idx + 1 })).filter(m => m.clue === i);
+      const isActive = i === r.clue;
+      rowsHtml.push(`
+        <div class="mg-row ${isActive ? "active-row" : ""}">
+          <p class="mg-clue-p ${isActive ? "" : "past"} ${isActive && r.lastAnim === "clue" ? "anim-leaf" : ""}">
+            <span class="mg-numeral">${ROMAN[i]}.</span>${esc(p.clues[i])}
+          </p>
+          <aside class="mg-notes" aria-label="Margin notes for clue ${i + 1}">
+            ${notes.length
+              ? notes.map(m => { const h = heatOf(m.dist); return `<div class="mg-note heat-${h.tier}"><sup>${m.n}</sup> <b>${esc(formatYear(m.year))}</b> — <span class="dir">${m.dir.toLowerCase()}</span>, ${m.dist}y off</div>`; }).join("")
+              : `<div class="mg-note" style="opacity:0.45">${isActive ? "Margin open…" : "—"}</div>`}
+          </aside>
+        </div>
+      `);
+    }
+
+    return `
+      <div class="d-marginalia">
+        <div class="mg-page">
+          <div class="mg-top">
+            <h1>Chrondle, No. ${p.number}</h1>
+            <span class="mg-meta">Clue ${ROMAN[r.clue]} of VI · ${r.misses.length} margin ${r.misses.length === 1 ? "note" : "notes"}</span>
+          </div>
+          <section aria-label="Annotated historical monograph">${rowsHtml.join("")}</section>
+          ${r.solved ? renderVictoryBlock(p, r) : `
+            <div class="mg-sentence-box">
+              <form data-role="guess-form" novalidate>
+                <div class="mg-sentence">
+                  <span>I place this year at</span>
+                  <input class="mg-blank" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Year number" data-role="year-input" value="${esc(r.inputYear)}" />
+                  <button type="button" class="mg-era-inline press-btn" data-action="toggle-era" title="Toggle BC / AD">${r.era}</button>
+                  <button type="submit" class="mg-mark-btn press-btn">Mark</button>
+                </div>
+                ${r.error ? `<p class="qp-error" role="alert">${esc(r.error)}</p>` : ""}
+              </form>
+              <div class="mg-whisper-track">
+                <input type="range" class="chr-slider" aria-label="Slide across history" min="${AXIS_MIN}" max="${AXIS_MAX}" value="${ax}" data-role="year-slider" />
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+                  <span class="mono" data-role="mg-century" style="font-size:11px;color:var(--d-muted)">${esc(centuryName(centuryOf(val)))}</span>
+                  ${r.clue < 5 ? `<button type="button" class="mg-clue-link" data-action="next-clue">Read the next clue (${ROMAN[r.clue + 1]}) →</button>` : `<span class="mono" style="font-size:11px;color:var(--d-muted)">All six clues revealed</span>`}
+                </div>
+              </div>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCompass(p, r) {
+    const val = draftInternalYear(r) ?? 1500;
+    const ax = yearToAxis(val);
+    const last = r.misses[r.misses.length - 1];
+    const lastHeat = last ? heatOf(last.dist) : null;
+    const dialPct = r.solved ? 100 : (lastHeat ? lastHeat.pct : 10);
+    const angleDeg = -80 + (dialPct / 100) * 160;
+    const rad = (angleDeg - 90) * Math.PI / 180;
+    const nx = (56 + Math.cos(rad) * 34).toFixed(1);
+    const ny = (60 + Math.sin(rad) * 34).toFixed(1);
+    const bs = blindSpotEra();
+    const sealsEarned = ERAS.filter(e => eraStats(e.id).medal !== null).length;
+
+    const victoryDelta = r.solved ? (() => {
+      const s = eraStats(p.eraId);
+      const e = ERAS.find(x => x.id === p.eraId);
+      return `✦ Calibration Complete: <strong>${e.name}</strong> earned <strong>${(s.medal || "bronze").toUpperCase()} SEAL</strong> (median drift ±${s.med}y)`;
+    })() : "";
+
+    const ledgerHtml = `
+      <aside class="ec-ledger" aria-label="Era Mastery Calibration Ledger">
+        <div class="ec-ledger-head">
+          <h2>Era Calibration</h2>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="mono" style="font-size:11px;color:var(--d-accent)">${sealsEarned}/6 Seals</span>
+            <button type="button" class="era-archive-btn press-btn" data-action="toggle-archive-seed">${state.masteryLog.length ? "Clear" : "Seed"}</button>
+          </div>
+        </div>
+        ${(() => {
+          const pts = state.masteryLog.slice(-8);
+          if (!pts.length) return `<div class="ec-spark-box"><div class="ec-spark-head"><span>First-Guess Drift</span><span>No solves yet</span></div></div>`;
+          const maxD = Math.max(10, ...pts.map(x => x.firstMiss));
+          const coords = pts.map((x, i) => {
+            const px = pts.length === 1 ? 120 : 10 + (i / (pts.length - 1)) * 220;
+            const py = 28 - (x.firstMiss / maxD) * 20;
+            return [px.toFixed(1), py.toFixed(1), x.firstMiss];
+          });
+          const poly = coords.map(c => c[0] + "," + c[1]).join(" ");
+          const medAll = median(pts.map(x => x.firstMiss));
+          return `
+            <div class="ec-spark-box">
+              <div class="ec-spark-head"><span>First-Guess Drift</span><span>Median ±${medAll}y</span></div>
+              <svg class="ec-spark-svg" viewBox="0 0 240 34" aria-hidden="true">
+                <line x1="6" y1="29" x2="234" y2="29" stroke="var(--d-line)" stroke-dasharray="2 2"/>
+                <polyline fill="none" stroke="var(--d-accent)" stroke-width="2" points="${poly}"/>
+                ${coords.map(c => `<circle cx="${c[0]}" cy="${c[1]}" r="3" fill="var(--d-accent)"/>`).join("")}
+              </svg>
+            </div>
+          `;
+        })()}
+        <div class="ec-seals">
+          ${ERAS.map(e => {
+            const s = eraStats(e.id);
+            const mText = s.medal === "gold" ? "G" : s.medal === "silver" ? "S" : s.medal === "bronze" ? "B" : "·";
+            return `
+              <button type="button" class="ec-seal-row press-btn" data-action="next-puzzle" data-puzzle="${s.eraPuzzle.id}">
+                <span class="ec-seal-medallion ${s.medal || ""}">${mText}</span>
+                <div>
+                  <div style="font-size:12.5px;font-weight:600">${esc(e.name)}</div>
+                  <div class="mono" style="font-size:10px;color:var(--d-muted)">${s.count ? s.count + " solved · ±" + s.med + "y median" : "Uncalibrated"}</div>
+                </div>
+                <span class="mono" style="font-size:10.5px;color:var(--d-accent)">#${s.eraPuzzle.number} →</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+        <div class="ec-blindspot">
+          <strong>Blind-Spot Expedition</strong>
+          <span>${bs.s.count === 0 ? bs.era.name + " has no calibrated years yet." : bs.era.name + " has your widest drift (±" + bs.s.med + "y)."}</span>
+          <div><button type="button" class="press-btn" data-action="next-puzzle" data-puzzle="${bs.s.eraPuzzle.id}">Calibrate ${esc(bs.era.short)} (#${bs.s.eraPuzzle.number}) →</button></div>
+        </div>
+      </aside>
+    `;
+
+    return `
+      <div class="d-compass">
+        <div class="ec-shell">
+          <div class="ec-top">
+            <div class="ec-brand"><h1>Chrondle</h1><span class="ec-kicker">Epoch Compass · #${p.number}</span></div>
+            <span class="mono" style="font-size:11px;color:var(--d-muted)">Gold ≤10y · Silver ≤35y · Bronze Solved</span>
+          </div>
+          <button type="button" class="ec-mobile-bar" data-action="toggle-mobile-compass" aria-expanded="${state.mobileCompassOpen}">
+            <span>◎ Era Seals: <strong>${sealsEarned}/6</strong> · Blind spot: ${esc(bs.era.short)}</span>
+            <span style="color:var(--d-accent)">${state.mobileCompassOpen ? "Hide ▲" : "Ledger ▼"}</span>
+          </button>
+          ${state.mobileCompassOpen ? `<div style="margin-bottom:10px">${ledgerHtml}</div>` : ""}
+          <div class="ec-grid">
+            <section class="ec-play" aria-label="Calibration play desk">
+              <div class="ec-clue-head">
+                <span class="mono" style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--d-muted)">Clue ${r.clue + 1} of 6</span>
+                <button type="button" class="qp-next-clue press-btn" data-action="next-clue" ${r.clue >= 5 || r.solved ? "disabled" : ""}>${r.clue >= 5 ? "All clues open" : "+ Clue " + (r.clue + 2)}</button>
+              </div>
+              <p class="ec-clue-text ${r.lastAnim === "clue" ? "anim-leaf" : ""}" aria-live="polite">${esc(p.clues[r.clue])}</p>
+              ${r.solved ? renderVictoryBlock(p, r, victoryDelta) : `
+                <div class="ec-dial-strip">
+                  <svg class="ec-gauge" viewBox="0 0 112 72" aria-hidden="true">
+                    <path d="M 14 60 A 42 42 0 0 1 98 60" fill="none" stroke="var(--d-line-strong)" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M 14 60 A 42 42 0 0 1 98 60" fill="none" stroke="var(--d-accent)" stroke-width="6" stroke-linecap="round"
+                      stroke-dasharray="132" stroke-dashoffset="${Math.round(132 * (1 - dialPct / 100))}"/>
+                    <line x1="56" y1="60" x2="${nx}" y2="${ny}" stroke="var(--d-ink)" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="56" cy="60" r="4" fill="var(--d-accent)"/>
+                    <text x="56" y="70" text-anchor="middle" font-size="8.5" font-family="var(--font-mono)" fill="var(--d-muted)">${last ? "±" + last.dist + "y" : "READY"}</text>
+                  </svg>
+                  <div>
+                    <div class="ec-readout-year">${esc(formatYear(val))}</div>
+                    <div class="ec-readout-century">${esc(centuryName(centuryOf(val)))} ${last ? "· " + last.dir.toUpperCase() + " than " + formatYear(last.year) : ""}</div>
+                    <div class="ec-steps">
+                      ${[-50, -10, -1, 1, 10, 50].map(d => `<button type="button" class="ec-step-btn press-btn" data-action="nudge" data-delta="${d}">${d > 0 ? "+" + d : d}</button>`).join("")}
+                    </div>
+                  </div>
+                </div>
+                <input type="range" class="chr-slider" aria-label="Calibrate year" min="${AXIS_MIN}" max="${AXIS_MAX}" value="${ax}" data-role="year-slider" />
+                <form data-role="guess-form" novalidate style="margin-top:8px">
+                  <div class="qp-form-row">
+                    <input class="qp-year-input" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Year number" data-role="year-input" value="${esc(r.inputYear)}" />
+                    <div class="era-switch" role="radiogroup" aria-label="Era BC or AD">
+                      <button type="button" role="radio" aria-checked="${r.era === "BC"}" data-action="set-era" data-era="BC">BC</button>
+                      <button type="button" role="radio" aria-checked="${r.era === "AD"}" data-action="set-era" data-era="AD">AD</button>
+                    </div>
+                    <button type="submit" class="qp-commit press-btn" style="background:var(--d-accent);color:#fff">Lock</button>
+                  </div>
+                  ${r.error ? `<p class="qp-error" role="alert">${esc(r.error)}</p>` : ""}
+                </form>
+                ${r.misses.length ? `<div class="be-log" style="margin-top:12px">${[...r.misses].reverse().slice(0, 4).map(m => { const h = heatOf(m.dist); return `<div class="be-log-item heat-${h.tier}"><span><strong>${esc(formatYear(m.year))}</strong></span><span style="color:var(--h-col)">${m.dir === "Later" ? "Later →" : "← Earlier"} · ±${m.dist}y (${h.short})</span></div>`; }).join("")}</div>` : ""}
+              `}
+              ${r.clue > 0 ? `<div class="qp-bank" style="margin-top:12px">${p.clues.slice(0, r.clue).map((c, i) => `<div class="qp-bank-row"><span class="n">${ROMAN[i]}</span><span>${esc(c)}</span></div>`).join("")}</div>` : ""}
+            </section>
+            <div class="ec-desktop-ledger">${ledgerHtml}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const stageRoot = document.getElementById("stageRoot");
+
+  function renderTabs() {
+    document.getElementById("dirTabs").innerHTML = DIRECTIONS.map((d, i) => `
+      <button type="button" role="tab" class="dir-tab" aria-selected="${d.id === state.direction}" data-dir="${d.id}">
+        <span class="num">${i + 1}</span><span>${esc(d.short)}</span>${d.eraLoop ? `<span class="era-pill">Era</span>` : ""}
+      </button>
+    `).join("");
+    const cur = DIRECTIONS.find(d => d.id === state.direction);
+    document.getElementById("thesisTag").textContent = "D" + (DIRECTIONS.indexOf(cur) + 1) + " · " + cur.short;
+    document.getElementById("thesisCopy").innerHTML = `<strong>${esc(cur.thesis)}</strong>`;
+  }
+
+  function renderEditions() {
+    document.getElementById("editionPills").innerHTML = PUZZLES.map(p => {
+      const r = getRound(state.direction, p.id);
+      return `<button type="button" class="ed-pill ${r.solved ? "solved-ed" : ""}" aria-current="${p.id === state.puzzleId}" data-puzzle="${p.id}" title="${r.solved ? formatYear(p.year) + " — " + p.title : "Spoiler-free Edition #" + p.number}">#${p.number}${r.solved ? " · " + formatYear(p.year) : ""}</button>`;
+    }).join("");
+  }
+
+  function renderStage() {
+    const p = currentPuzzle();
+    const r = getRound();
+    let html = "";
+    switch (state.direction) {
+      case "quarry": html = renderQuarry(p, r); break;
+      case "bracket": html = renderBracket(p, r); break;
+      case "deck": html = renderDeck(p, r); break;
+      case "atlas": html = renderAtlas(p, r); break;
+      case "marginalia": html = renderMarginalia(p, r); break;
+      case "compass": html = renderCompass(p, r); break;
+    }
+    stageRoot.innerHTML = html;
+    r.lastAnim = "";
+  }
+
+  function renderOverview() {
+    document.getElementById("overviewGrid").innerHTML = DIRECTIONS.map((d, i) => `
+      <article class="ov-card ${d.id === state.direction ? "is-active" : ""}">
+        ${d.svg}
+        <div class="ov-card-top"><h3>${i + 1}. ${esc(d.short)}</h3><span class="ov-tag">${d.eraLoop ? "Era-Mastery Loop" : "Editorial Core"}</span></div>
+        <p class="ov-thesis">${esc(d.thesis)}</p>
+        <div class="ov-foot">
+          <button type="button" class="ov-open" data-pick-dir="${d.id}">Play in stage ↑</button>
+          <button type="button" class="ov-vote" aria-pressed="${state.favoriteDir === d.id}" data-vote-dir="${d.id}">${state.favoriteDir === d.id ? "★ Winner Pick" : "☆ Pick Winner"}</button>
+        </div>
+      </article>
+    `).join("");
+
+    document.getElementById("compareBody").innerHTML = DIRECTIONS.map((d, i) => `
+      <tr>
+        <td><strong>${i + 1}. ${esc(d.short)}</strong></td>
+        <td>${esc(d.world)}</td>
+        <td>${esc(d.instrument)}</td>
+        <td>${esc(d.feedback)}</td>
+        <td>${esc(d.mastery)}</td>
+      </tr>
+    `).join("");
+  }
+
+  function renderAll() { renderTabs(); renderEditions(); renderStage(); renderOverview(); }
+
+  stageRoot.addEventListener("input", (e) => {
+    const target = e.target;
+    const r = getRound();
+    if (target.matches('[data-role="year-slider"]')) {
+      const y = axisToYear(Number(target.value));
+      setDraftFromInternal(r, y);
+      const inputEl = stageRoot.querySelector('[data-role="year-input"]');
+      if (inputEl) inputEl.value = r.inputYear;
+      stageRoot.querySelectorAll('[data-action="set-era"]').forEach(btn => btn.setAttribute("aria-checked", String(btn.dataset.era === r.era)));
+      const inlineEra = stageRoot.querySelector('[data-action="toggle-era"]');
+      if (inlineEra) inlineEra.textContent = r.era;
+      const pct = ((yearToAxis(y) - AXIS_MIN) / (AXIS_MAX - AXIS_MIN)) * 100;
+      const needle = stageRoot.querySelector(".qp-caliper-needle");
+      if (needle) needle.style.left = pct.toFixed(2) + "%";
+      const compassYr = stageRoot.querySelector(".ec-readout-year");
+      if (compassYr) compassYr.textContent = formatYear(y);
+      const compassC = stageRoot.querySelector(".ec-readout-century");
+      if (compassC) {
+        const last = r.misses[r.misses.length - 1];
+        compassC.textContent = centuryName(centuryOf(y)) + (last ? " · " + last.dir.toUpperCase() + " than " + formatYear(last.year) : "");
+      }
+      const drums = stageRoot.querySelectorAll(".cd-drum-val");
+      if (drums.length === 4) {
+        const digs = String(Math.abs(y)).padStart(4, "0");
+        drums.forEach((d, i) => { d.textContent = digs[i]; });
+      }
+      const cdLabel = stageRoot.querySelector(".cd-dial-label span:last-child");
+      if (cdLabel) cdLabel.textContent = formatYear(y);
+      const beCursor = stageRoot.querySelector(".be-cursor-pin");
+      if (beCursor) {
+        const min = Number(target.min), max = Number(target.max);
+        beCursor.style.left = (((Number(target.value) - min) / Math.max(1, max - min)) * 100).toFixed(2) + "%";
+        const midLabel = stageRoot.querySelector(".be-axis-ends span:nth-child(3)");
+        if (midLabel) midLabel.textContent = formatYear(y);
+      }
+      const atLabel = stageRoot.querySelector('[data-role="atlas-year-readout"]');
+      if (atLabel) atLabel.textContent = formatYear(y);
+      const mgCent = stageRoot.querySelector('[data-role="mg-century"]');
+      if (mgCent) mgCent.textContent = centuryName(centuryOf(y));
+    } else if (target.matches('[data-role="year-input"]')) {
+      const cleaned = target.value.replace(/\D/g, "").slice(0, 4);
+      target.value = cleaned;
+      r.inputYear = cleaned;
+      r.error = "";
+      const y = draftInternalYear(r);
+      if (y !== null) {
+        const sl = stageRoot.querySelector('[data-role="year-slider"]');
+        if (sl) sl.value = String(Math.max(Number(sl.min), Math.min(Number(sl.max), yearToAxis(y))));
+        const drums = stageRoot.querySelectorAll(".cd-drum-val");
+        if (drums.length === 4) {
+          const digs = String(Math.abs(y)).padStart(4, "0");
+          drums.forEach((d, i) => { d.textContent = digs[i]; });
+        }
+      }
+    }
+  });
+
+  stageRoot.addEventListener("change", (e) => {
+    if (e.target.matches('[data-role="year-slider"]')) { Sound.tick(40); renderStage(); }
+  });
+  stageRoot.addEventListener("submit", (e) => {
+    if (e.target.matches('[data-role="guess-form"]')) { e.preventDefault(); submitGuess(); }
+  });
+  stageRoot.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    const action = btn.dataset.action, r = getRound(), p = currentPuzzle();
+    if (action === "next-clue") revealNextClue();
+    else if (action === "view-clue") { r.viewClue = Number(btn.dataset.index); Sound.press(); renderStage(); }
+    else if (action === "set-era") { r.era = btn.dataset.era === "BC" ? "BC" : "AD"; r.error = ""; Sound.press(); renderStage(); }
+    else if (action === "toggle-era") { r.era = r.era === "BC" ? "AD" : "BC"; r.error = ""; Sound.press(); renderStage(); }
+    else if (action === "nudge") {
+      const cur = draftInternalYear(r) ?? 1500;
+      const nextAx = Math.max(AXIS_MIN, Math.min(AXIS_MAX, yearToAxis(cur) + Number(btn.dataset.delta)));
+      setDraftFromInternal(r, axisToYear(nextAx));
+      Sound.tick(50);
+      renderStage();
+    } else if (action === "set-year") {
+      setDraftFromInternal(r, Number(btn.dataset.year));
+      Sound.tick(65);
+      renderStage();
+    } else if (action === "drum") {
+      const cur = Math.abs(draftInternalYear(r) ?? 1500);
+      const digs = String(cur).padStart(4, "0").split("").map(Number);
+      const pos = Number(btn.dataset.pos), dir = Number(btn.dataset.dir);
+      digs[pos] = (digs[pos] + dir + 10) % 10;
+      let num = Number(digs.join(""));
+      if (num === 0) num = 1;
+      const maxAbs = r.era === "BC" ? Math.abs(MIN_YEAR) : MAX_YEAR;
+      if (num > maxAbs) num = maxAbs;
+      r.inputYear = String(num);
+      r.error = "";
+      Sound.tick(55);
+      renderStage();
+    } else if (action === "toggle-zoom") { state.bracketZoom = !state.bracketZoom; Sound.press(); renderStage(); }
+    else if (action === "toggle-atlas-era") { state.openAtlasEra = state.openAtlasEra === btn.dataset.eraId ? null : btn.dataset.eraId; Sound.press(); renderStage(); }
+    else if (action === "toggle-mobile-compass") { state.mobileCompassOpen = !state.mobileCompassOpen; Sound.press(); renderStage(); }
+    else if (action === "toggle-archive-seed") {
+      state.masteryLog = state.masteryLog.length ? [] : [...PRIOR_ARCHIVE];
+      state.lastUpdatedEra = null;
+      Sound.press();
+      renderStage();
+    }
+    else if (action === "next-puzzle") { state.puzzleId = btn.dataset.puzzle; state.openAtlasEra = null; state.bracketZoom = false; Sound.deal(); renderAll(); }
+    else if (action === "reset-round") { delete state.rounds[roundKey(state.direction, p.id)]; state.bracketZoom = false; Sound.press(); renderAll(); }
+    else if (action === "copy-share") {
+      const rows = [...r.misses, { year: p.year, clue: r.clue }];
+      const txt = classicShareText(p.number, rows, p.year, r.clue + 1);
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+      state.copiedKey = state.direction + ":" + p.id;
+      Sound.press();
+      renderStage();
+    }
+  });
+
+  document.getElementById("dirTabs").addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-dir]");
+    if (!tab) return;
+    state.direction = tab.dataset.dir;
+    Sound.press();
+    renderAll();
+  });
+  document.getElementById("editionPills").addEventListener("click", (e) => {
+    const pill = e.target.closest("[data-puzzle]");
+    if (!pill) return;
+    state.puzzleId = pill.dataset.puzzle;
+    state.bracketZoom = false;
+    Sound.deal();
+    renderAll();
+  });
+  document.getElementById("resetRoundBtn").addEventListener("click", () => {
+    delete state.rounds[roundKey(state.direction, state.puzzleId)];
+    state.bracketZoom = false;
+    Sound.press();
+    renderAll();
+  });
+
+  function setViewport(vp) {
+    state.viewport = vp;
+    document.documentElement.setAttribute("data-viewport", vp);
+    document.getElementById("vpPhone").setAttribute("aria-pressed", String(vp === "phone"));
+    document.getElementById("vpDesktop").setAttribute("aria-pressed", String(vp === "desktop"));
+    renderStage();
+  }
+  document.getElementById("vpPhone").addEventListener("click", () => setViewport("phone"));
+  document.getElementById("vpDesktop").addEventListener("click", () => setViewport("desktop"));
+
+  function setTheme(th) {
+    state.theme = th;
+    document.documentElement.setAttribute("data-theme", th);
+    document.getElementById("thLight").setAttribute("aria-pressed", String(th === "light"));
+    document.getElementById("thDark").setAttribute("aria-pressed", String(th === "dark"));
+  }
+  document.getElementById("thLight").addEventListener("click", () => setTheme("light"));
+  document.getElementById("thDark").addEventListener("click", () => setTheme("dark"));
+
+  document.getElementById("soundToggle").addEventListener("click", () => {
+    const on = Sound.toggle();
+    document.getElementById("soundToggle").setAttribute("aria-pressed", String(on));
+    document.getElementById("soundLabel").textContent = on ? "Sound: On" : "Sound: Off";
+  });
+
+  document.getElementById("overviewGrid").addEventListener("click", (e) => {
+    const pick = e.target.closest("[data-pick-dir]");
+    if (pick) { state.direction = pick.dataset.pickDir; renderAll(); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    const vote = e.target.closest("[data-vote-dir]");
+    if (vote) {
+      const id = vote.dataset.voteDir;
+      state.favoriteDir = state.favoriteDir === id ? null : id;
+      try { localStorage.setItem("chrondle_studio_fav", state.favoriteDir || ""); } catch (_) {}
+      Sound.press();
+      renderOverview();
+    }
+  });
+
+  document.getElementById("copyVerdictBtn").addEventListener("click", (e) => {
+    const chosen = DIRECTIONS.find(d => d.id === (state.favoriteDir || state.direction));
+    const brief = [
+      "Chrondle Redesign Winner Pick: " + chosen.short,
+      "Thesis: " + chosen.thesis,
+      "Visual world: " + chosen.world,
+      "Year-picking instrument: " + chosen.instrument,
+      "Feedback grammar: " + chosen.feedback,
+      "Era-Mastery loop: " + chosen.mastery
+    ].join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(brief).catch(() => {});
+    const btn = e.currentTarget;
+    btn.textContent = "✓ Copied Brief (" + chosen.short + ")";
+    setTimeout(() => { btn.textContent = "Copy Winner Brief"; }, 2200);
+  });
+
+  stageRoot.addEventListener("keydown", (e) => {
+    if (e.target && e.target.matches('[data-role="year-input"]') && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      e.preventDefault();
+      const r = getRound();
+      const step = (e.key === "ArrowUp" ? 1 : -1) * (e.shiftKey ? 10 : 1);
+      const cur = draftInternalYear(r) ?? 1500;
+      const nextAx = Math.max(AXIS_MIN, Math.min(AXIS_MAX, yearToAxis(cur) + step));
+      setDraftFromInternal(r, axisToYear(nextAx));
+      Sound.tick(50);
+      renderStage();
+      const inp = stageRoot.querySelector('[data-role="year-input"]');
+      if (inp) inp.focus();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    const n = Number(e.key);
+    if (n >= 1 && n <= 6) { state.direction = DIRECTIONS[n - 1].id; Sound.press(); renderAll(); }
+  });
+
+  if (window.innerWidth < 520) setViewport("phone");
+
+  window.__CHRONDLE_STUDIO__ = {
+    getState: () => state,
+    yearDistance,
+    formatYear,
+    distinctionOf,
+    classicShareText,
+    DIRECTIONS: DIRECTIONS.map(d => d.id),
+    PUZZLES: PUZZLES.map(p => ({ id: p.id, number: p.number, eraId: p.eraId }))
+  };
+
+  renderAll();
+})();
+
+</script>
+</body>
+</html>
