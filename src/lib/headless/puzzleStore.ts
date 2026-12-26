@@ -337,6 +337,8 @@ const defaultConvexStore: HeadlessStore = {
           end: guessYear,
           hintsUsed: isLast ? clampedHints : 0,
           ...(isLast && guesses.length >= 1 && { guessCount: guesses.length }),
+          // A signed session can run out of attempts before the default six.
+          ...(isLast && !won && { attemptsExhausted: true }),
         });
       }
 
