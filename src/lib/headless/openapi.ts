@@ -773,14 +773,37 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           operationId: "verifyPasskeyRegistration",
           summary: "Verify and store a newly registered passkey credential",
           description:
-            "Works both for guests completing passwordless passkey sign-up (creating a new account and session) and for signed-in players attaching a passkey to their existing account.",
+            "Guests must send `createSession: true` alongside `response` to sign in immediately. If omitted or false, verification still creates the account and registers the passkey, but the guest stays signed out. Signed-in players can omit the flag to add a passkey to their existing account.",
           security: OPTIONAL_SESSION_COOKIE_SECURITY,
           requestBody: {
             required: true,
-            content: { "application/json": { schema: { type: "object" } } },
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["response"],
+                  properties: {
+                    response: {
+                      type: "object",
+                      description: "The complete WebAuthn registration credential as JSON.",
+                    },
+                    name: { type: "string", description: "Name for the passkey." },
+                    createSession: {
+                      type: "boolean",
+                      default: false,
+                      description:
+                        "Set to true to sign in immediately and receive a session cookie.",
+                    },
+                  },
+                },
+              },
+            },
           },
           responses: {
-            "200": { description: "Passkey registered" },
+            "200": {
+              description:
+                "Passkey registered. Only `createSession: true` sets a session cookie and returns `session` and `user`.",
+            },
             "400": {
               description: "Invalid WebAuthn attestation or missing registration challenge",
             },

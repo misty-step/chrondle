@@ -44,7 +44,9 @@ All `/api/v1/*`, `/openapi.json`, and `/api/v1/openapi.json` JSON responses emit
 ### Multiplayer Table & Auth
 
 - `POST /api/table` — stateless JSON RPC (`create`, `join`, `sync`, `start`, `place`, `next`) for 2–12 player timeline rooms.
-- `/api/auth/*` — Better Auth session, magic-link, passkey WebAuthn (guests can start passkey registration directly to create a passwordless account, or signed-in players can add a passkey), and JWT endpoints.
+- `/api/auth/*` — Better Auth session, magic-link, passkey, and JWT endpoints.
+- `GET /api/auth/passkey/generate-register-options` — Start WebAuthn registration as a guest creating a passwordless account or as a signed-in player adding a passkey.
+- `POST /api/auth/passkey/verify-registration` — Guests must include `"createSession": true` alongside `response` in the JSON body to sign in immediately. Without it, HTTP 200 confirms registration but leaves the guest signed out. Signed-in players can omit the flag when adding a passkey.
 
 ## About
 
