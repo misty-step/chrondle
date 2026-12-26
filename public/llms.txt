@@ -1,13 +1,13 @@
 # Chrondle
 
-> Chrondle is a free daily history puzzle from Misty Step. Play in a browser without an account. New daily puzzles arrive at local midnight.
+> Chrondle is a free daily history puzzle from Misty Step. Play in a browser, native iOS client, or headless HTTP JSON API without an account. New daily puzzles arrive at local midnight.
 
-Years run from 1 BC directly to 1 AD. There is no year zero. Results can be shared without revealing answers.
+Years run from 1 BC (-1) directly to 1 AD (1). There is no year zero. Valid years span -3000 (3000 BC) through the current calendar year. Results can be shared without revealing answers, and active headless API responses never expose hidden answer years before completion.
 
 ## Play
 
 - [Daily edition](https://chrondle.app/): Choose a game.
-- [Classic](https://chrondle.app/classic): Guess the exact year with unlimited guesses, earlier or later feedback, and up to six clues.
+- [Classic](https://chrondle.app/classic): Guess the exact year from up to six historical clues with earlier or later feedback.
 - [Order](https://chrondle.app/order): Place five historical events on a timeline, one at a time.
 - [Table](https://chrondle.app/table): Host or join a timeline game for two to twelve players.
 
@@ -15,6 +15,34 @@ Years run from 1 BC directly to 1 AD. There is no year zero. Results can be shar
 
 - [Classic archive](https://chrondle.app/archive): Play previous year puzzles.
 - [Order archive](https://chrondle.app/archive/order): Play previous timeline puzzles.
+
+## Headless JSON API & Agent Discovery
+
+- [OpenAPI 3.1.0 Spec](https://chrondle.app/openapi.json): Complete machine-readable contract (also at `/api/v1/openapi.json`).
+- [Health Check](https://chrondle.app/api/health): Service status, release version, commit revision, and backend connectivity (`ok: true`).
+- [Game Rules](https://chrondle.app/api/v1/rules): Machine-readable year bounds, attempt limits, and mode configuration.
+- [Player Profile & Streak](https://chrondle.app/api/v1/me): Authenticated player identity, streak, and completion counts (returns `authenticated: false` when signed out).
+
+### Classic Headless Loop (Spoiler-Free)
+
+1. `GET /api/v1/puzzles/classic/daily?date=YYYY-MM-DD` (or `GET /api/v1/puzzles/classic` / `GET /api/v1/puzzles/classic/{number}`) — fetch spoiler-free puzzle metadata and clue 1.
+2. `POST /api/v1/games/classic/sessions` — start a session (`{}` for today's daily, or `{ "puzzleNumber": 42, "variant": "classic" }`). Returns an HMAC-signed `sessionToken` and initial state (`cluesRevealed: 1`, `remainingAttempts: 6`, `outcome: null`).
+3. `POST /api/v1/games/classic/sessions/hint` — reveal the next clue (pass `X-Chrondle-Session: <token>` or `{ "sessionToken": "<token>" }`).
+4. `POST /api/v1/games/classic/sessions/guess` — submit `{ "year": 1969 }` or `{ "year": 44, "era": "BC" }`. Returns structured `feedback` (`direction: "higher" | "lower" | "exact"`, `temporalHint: "later" | "earlier" | "exact"`), updated `hints`, `remainingAttempts`, and a new `sessionToken`.
+5. `GET /api/v1/games/classic/sessions/current` — inspect active or completed session state.
+6. `GET /api/v1/games/classic/sessions/outcome` — read the verified final outcome (answer year, historical context, all clues, and spoiler-free share text) once won or exhausted (returns `409 GAME_NOT_COMPLETE` while active).
+
+### Order Headless Loop (Spoiler-Free)
+
+1. `GET /api/v1/puzzles/order/daily?date=YYYY-MM-DD` (or `GET /api/v1/puzzles/order` / `GET /api/v1/puzzles/order/{number}`) — fetch metadata and the anchor event only.
+2. `POST /api/v1/games/order/sessions` — start a session; returns `sessionToken`, chronological `timeline` (anchor only), and `currentCard` without its year.
+3. `POST /api/v1/games/order/sessions/place` — submit `{ "slot": 0 }` to place the active card into a valid timeline slot.
+4. `GET /api/v1/games/order/sessions/current` and `GET /api/v1/games/order/sessions/outcome` — inspect progress and verified final timeline/score once all cards are placed.
+
+### Multiplayer Table & Auth
+
+- `POST /api/table` — stateless JSON RPC (`create`, `join`, `sync`, `start`, `place`, `next`) for 2–12 player timeline rooms.
+- `/api/auth/*` — Better Auth session, magic-link, passkey WebAuthn, and JWT endpoints.
 
 ## About
 

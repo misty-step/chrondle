@@ -177,6 +177,15 @@ async function main() {
     assert.equal(guide.status, 200);
     assert.match(guide.headers.get("content-type") ?? "", /^text\/plain/);
     assert.equal(await guide.text(), readFileSync("public/llms.txt", "utf8"));
+    const openapi = await worker.fetch(new URL("/openapi.json", origin));
+    assert.equal(openapi.status, 200);
+    assert.match(openapi.headers.get("content-type") ?? "", /^application\/json/);
+    const openapiSpec = await openapi.json();
+    assert.equal(openapiSpec.openapi, "3.1.0");
+    assert(openapiSpec.paths?.["/api/v1/games/classic/sessions/guess"]);
+    const rules = await worker.fetch(new URL("/api/v1/rules", origin));
+    assert.equal(rules.status, 200);
+    assert.equal((await rules.json()).apiVersion, "1");
     const robots = await worker.fetch(new URL("/robots.txt", origin));
     assert.equal(robots.status, 200);
     assert.equal(robots.headers.get("x-chrondle-runtime"), "rust");
