@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { AppHeader } from "@/components/AppHeader";
 import { Footer } from "@/components/Footer";
 import { LayoutContainer } from "@/components/LayoutContainer";
 import { ReleaseNotes } from "@/components/ReleaseNotes";
 import { loadRelease } from "@/lib/releases/loader";
+import { pageMetadata } from "@/lib/site";
 
 type PageProps = { params: Promise<{ version: string }> };
 
@@ -13,10 +14,20 @@ type PageProps = { params: Promise<{ version: string }> };
 // cache miss even for known versions. Render from bundled notes, then notFound().
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: PageProps,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const { version } = await params;
   const release = loadRelease(version);
-  return { title: release ? `v${release.version} | Chrondle changelog` : "Release not found" };
+  if (!release) return { title: "Release not found" };
+
+  return pageMetadata(
+    parent,
+    `/releases/${release.version}`,
+    `v${release.version} | Chrondle changelog`,
+    `See what changed in Chrondle v${release.version}, released on ${release.date}.`,
+  );
 }
 
 export default async function ReleasePage({ params }: PageProps) {
