@@ -21,14 +21,43 @@ export interface OpenApiDocument {
   paths: Record<string, Record<string, unknown>>;
   components: {
     securitySchemes: Record<string, unknown>;
+    headers: Record<string, unknown>;
     parameters: Record<string, unknown>;
     schemas: Record<string, unknown>;
+  };
+}
+
+const PUBLIC_SECURITY: Array<Record<string, string[]>> = [];
+const OPTIONAL_SESSION_COOKIE_SECURITY: Array<Record<string, string[]>> = [
+  {},
+  { sessionCookie: [] },
+];
+const HEADLESS_SESSION_SECURITY: Array<Record<string, string[]>> = [
+  { headlessSessionHeader: [] },
+  { headlessSessionBearer: [] },
+  { headlessSessionQuery: [] },
+];
+const HEADLESS_PERSISTING_SESSION_SECURITY: Array<Record<string, string[]>> = [
+  { headlessSessionHeader: [] },
+  { headlessSessionBearer: [] },
+  { headlessSessionQuery: [] },
+  { headlessSessionHeader: [], sessionCookie: [] },
+  { headlessSessionBearer: [], sessionCookie: [] },
+  { headlessSessionQuery: [], sessionCookie: [] },
+];
+
+function apiVersionHeaders() {
+  return {
+    "X-Chrondle-API-Version": {
+      $ref: "#/components/headers/ApiVersionHeader",
+    },
   };
 }
 
 function errorResponse(description: string) {
   return {
     description,
+    headers: apiVersionHeaders(),
     content: {
       "application/json": {
         schema: { $ref: "#/components/schemas/HeadlessErrorResponse" },
@@ -102,6 +131,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Discovery"],
           operationId: "getHealth",
           summary: "Check service health and backend connectivity",
+          security: PUBLIC_SECURITY,
           responses: {
             "200": {
               description: "Service and backend healthy",
@@ -121,6 +151,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Discovery"],
           operationId: "headHealth",
           summary: "Lightweight liveness probe",
+          security: PUBLIC_SECURITY,
           responses: {
             "200": { description: "Healthy" },
             "500": { description: "Configuration missing" },
@@ -133,9 +164,11 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Discovery"],
           operationId: "getOpenApiSpec",
           summary: "Retrieve the OpenAPI 3.1.0 specification",
+          security: PUBLIC_SECURITY,
           responses: {
             "200": {
               description: "OpenAPI 3.1.0 JSON document",
+              headers: apiVersionHeaders(),
               content: {
                 "application/json": {
                   schema: { type: "object" },
@@ -150,9 +183,11 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Discovery"],
           operationId: "getVersionedOpenApiSpec",
           summary: "Versioned alias for the OpenAPI 3.1.0 specification",
+          security: PUBLIC_SECURITY,
           responses: {
             "200": {
               description: "OpenAPI 3.1.0 JSON document",
+              headers: apiVersionHeaders(),
               content: {
                 "application/json": {
                   schema: { type: "object" },
@@ -167,6 +202,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Discovery"],
           operationId: "getLlmsGuide",
           summary: "Plain-text agent and native client discovery guide",
+          security: PUBLIC_SECURITY,
           responses: {
             "200": {
               description: "Spoiler-free plain-text guide",
@@ -184,9 +220,11 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Discovery"],
           operationId: "getRules",
           summary: "Retrieve Chrondle game rules, year bounds, and API metadata",
+          security: PUBLIC_SECURITY,
           responses: {
             "200": {
               description: "Machine-readable game rules",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/RulesResponse"),
             },
           },
@@ -199,9 +237,11 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           summary: "Inspect current player identity, streak, and completion statistics",
           description:
             "Returns `{ authenticated: false, user: null, stats: null }` when unauthenticated, or the signed-in player profile and streak stats when authenticated via Better Auth session cookie.",
+          security: OPTIONAL_SESSION_COOKIE_SECURITY,
           responses: {
             "200": {
               description: "Player authentication state and statistics",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/PlayerProfileResponse"),
             },
           },
@@ -214,10 +254,12 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           summary: "Fetch spoiler-free daily Classic puzzle metadata and first clue",
           description:
             "Pass the player's local calendar date (`YYYY-MM-DD`) via `date`. Defaults to UTC date if omitted. Never returns the hidden target year.",
+          security: PUBLIC_SECURITY,
           parameters: [{ $ref: "#/components/parameters/DailyDateQuery" }],
           responses: {
             "200": {
               description: "Spoiler-free Classic puzzle metadata",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/ClassicPuzzleMetadataResponse"),
             },
             "400": errorResponse("Invalid or unpublished date"),
@@ -231,6 +273,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Classic"],
           operationId: "listClassicArchive",
           summary: "List spoiler-free Classic archive puzzles",
+          security: PUBLIC_SECURITY,
           parameters: [
             { $ref: "#/components/parameters/PageQuery" },
             { $ref: "#/components/parameters/PageSizeQuery" },
@@ -239,6 +282,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           responses: {
             "200": {
               description: "Paginated Classic archive summaries without answer years",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/ClassicArchiveResponse"),
             },
             "400": errorResponse("Invalid pagination or maxDate parameter"),
@@ -251,10 +295,12 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Classic"],
           operationId: "getClassicPuzzleByNumber",
           summary: "Fetch spoiler-free Classic archive puzzle metadata and first clue",
+          security: PUBLIC_SECURITY,
           parameters: [{ $ref: "#/components/parameters/PuzzleNumberPath" }],
           responses: {
             "200": {
               description: "Spoiler-free Classic puzzle metadata",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/ClassicPuzzleMetadataResponse"),
             },
             "400": errorResponse("Invalid puzzle number"),
@@ -270,6 +316,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           summary: "Start a spoiler-free headless Classic puzzle session",
           description:
             "Request body is optional; omitting the body starts today's daily Classic puzzle with 6 attempts. Returns a signed, spoiler-free `sessionToken` and initial state.",
+          security: PUBLIC_SECURITY,
           requestBody: {
             required: false,
             content: jsonContent("#/components/schemas/StartClassicSessionRequest"),
@@ -277,6 +324,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           responses: {
             "201": {
               description: "Session started",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/ClassicSessionEnvelope"),
             },
             "400": errorResponse("Invalid puzzle selector or maxAttempts"),
@@ -292,13 +340,11 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           summary: "Inspect current Classic session state",
           description:
             "Provide the signed session token in `X-Chrondle-Session` header, `Authorization: Bearer <token>`, or `sessionToken` query parameter. Never leaks targetYear before completion.",
-          parameters: [
-            { $ref: "#/components/parameters/SessionHeader" },
-            { $ref: "#/components/parameters/SessionQuery" },
-          ],
+          security: HEADLESS_SESSION_SECURITY,
           responses: {
             "200": {
               description: "Current Classic session state",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/ClassicSessionEnvelope"),
             },
             "401": errorResponse("Missing or invalid session token"),
@@ -312,7 +358,9 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Classic"],
           operationId: "revealClassicHint",
           summary: "Reveal the next historical clue for an active Classic session",
-          parameters: [{ $ref: "#/components/parameters/SessionHeader" }],
+          description:
+            "Provide the signed session token via `X-Chrondle-Session`, `Authorization: Bearer <token>`, `sessionToken` query parameter, or `sessionToken` in the JSON body.",
+          security: HEADLESS_SESSION_SECURITY,
           requestBody: {
             required: false,
             content: jsonContent("#/components/schemas/SessionTokenBody"),
@@ -320,6 +368,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           responses: {
             "200": {
               description: "Next clue revealed with updated signed sessionToken",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/ClassicHintResponse"),
             },
             "400": errorResponse("Invalid JSON body"),
@@ -336,8 +385,8 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           operationId: "submitClassicGuess",
           summary: "Submit a year guess in an active Classic session",
           description:
-            "Accepts a signed nonzero integer year (`year: -44` for 44 BC, `year: 1969` for 1969 AD) or `{ year: 44, era: 'BC' }`. Year 0 is forbidden. Returns higher/lower/exact feedback, hints state, remaining attempts, and verified outcome upon win or exhaustion.",
-          parameters: [{ $ref: "#/components/parameters/SessionHeader" }],
+            "Accepts a signed nonzero integer year (`year: -44` for 44 BC, `year: 1969` for 1969 AD) or `{ year: 44, era: 'BC' }`. Year 0 is forbidden. Provide the signed session token via `X-Chrondle-Session`, `Authorization: Bearer <token>`, `sessionToken` query parameter, or `sessionToken` in the JSON body. Include a Better Auth session cookie to persist completed games to an account.",
+          security: HEADLESS_PERSISTING_SESSION_SECURITY,
           requestBody: {
             required: true,
             content: jsonContent("#/components/schemas/SubmitClassicGuessRequest"),
@@ -345,6 +394,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           responses: {
             "200": {
               description: "Guess evaluated with structured feedback and updated sessionToken",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/ClassicGuessResponse"),
             },
             "400": errorResponse("Invalid year, year zero forbidden, or out-of-range year"),
@@ -362,14 +412,12 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           summary: "Read verified final outcome for a completed Classic session",
           description:
             "Returns `409 GAME_NOT_COMPLETE` while the puzzle is still active so the target year cannot be queried early.",
-          parameters: [
-            { $ref: "#/components/parameters/SessionHeader" },
-            { $ref: "#/components/parameters/SessionQuery" },
-          ],
+          security: HEADLESS_SESSION_SECURITY,
           responses: {
             "200": {
               description:
                 "Verified final outcome including targetYear, context, all clues, and spoiler-free shareText",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/ClassicOutcomeResponse"),
             },
             "401": errorResponse("Missing or invalid session token"),
@@ -384,10 +432,12 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Order"],
           operationId: "getDailyOrderPuzzle",
           summary: "Fetch spoiler-free daily Order puzzle metadata and anchor event",
+          security: PUBLIC_SECURITY,
           parameters: [{ $ref: "#/components/parameters/DailyDateQuery" }],
           responses: {
             "200": {
               description: "Spoiler-free Order puzzle metadata",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/OrderPuzzleMetadataResponse"),
             },
             "400": errorResponse("Invalid or unpublished date"),
@@ -401,6 +451,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Order"],
           operationId: "listOrderArchive",
           summary: "List spoiler-free Order archive puzzles",
+          security: PUBLIC_SECURITY,
           parameters: [
             { $ref: "#/components/parameters/PageQuery" },
             { $ref: "#/components/parameters/PageSizeQuery" },
@@ -409,6 +460,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           responses: {
             "200": {
               description: "Paginated Order archive summaries without event years",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/OrderArchiveResponse"),
             },
             "400": errorResponse("Invalid pagination or maxDate parameter"),
@@ -421,10 +473,12 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Order"],
           operationId: "getOrderPuzzleByNumber",
           summary: "Fetch spoiler-free Order archive puzzle metadata and anchor event",
+          security: PUBLIC_SECURITY,
           parameters: [{ $ref: "#/components/parameters/PuzzleNumberPath" }],
           responses: {
             "200": {
               description: "Spoiler-free Order puzzle metadata",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/OrderPuzzleMetadataResponse"),
             },
             "400": errorResponse("Invalid puzzle number"),
@@ -440,6 +494,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           summary: "Start a spoiler-free headless Order puzzle session",
           description:
             "Request body is optional; omitting the body starts today's daily Order puzzle. Exposes only the anchor card's year and the active card's text.",
+          security: PUBLIC_SECURITY,
           requestBody: {
             required: false,
             content: jsonContent("#/components/schemas/StartOrderSessionRequest"),
@@ -447,6 +502,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           responses: {
             "201": {
               description: "Order session started",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/OrderSessionEnvelope"),
             },
             "400": errorResponse("Invalid puzzle selector"),
@@ -460,13 +516,11 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Order"],
           operationId: "getOrderSession",
           summary: "Inspect current Order session state",
-          parameters: [
-            { $ref: "#/components/parameters/SessionHeader" },
-            { $ref: "#/components/parameters/SessionQuery" },
-          ],
+          security: HEADLESS_SESSION_SECURITY,
           responses: {
             "200": {
               description: "Current Order session state",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/OrderSessionEnvelope"),
             },
             "401": errorResponse("Missing or invalid session token"),
@@ -480,7 +534,9 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Order"],
           operationId: "submitOrderPlacement",
           summary: "Place the active event card into a chronological timeline slot",
-          parameters: [{ $ref: "#/components/parameters/SessionHeader" }],
+          description:
+            "Provide the signed session token via `X-Chrondle-Session`, `Authorization: Bearer <token>`, `sessionToken` query parameter, or `sessionToken` in the JSON body. Include a Better Auth session cookie to persist completed games to an account.",
+          security: HEADLESS_PERSISTING_SESSION_SECURITY,
           requestBody: {
             required: true,
             content: jsonContent("#/components/schemas/SubmitOrderPlacementRequest"),
@@ -488,6 +544,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           responses: {
             "200": {
               description: "Placement evaluated with updated timeline and sessionToken",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/OrderPlaceResponse"),
             },
             "400": errorResponse("Invalid slot index"),
@@ -503,13 +560,11 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Order"],
           operationId: "getOrderOutcome",
           summary: "Read verified final outcome for a completed Order session",
-          parameters: [
-            { $ref: "#/components/parameters/SessionHeader" },
-            { $ref: "#/components/parameters/SessionQuery" },
-          ],
+          security: HEADLESS_SESSION_SECURITY,
           responses: {
             "200": {
               description: "Verified final Order timeline, score, and spoiler-free shareText",
+              headers: apiVersionHeaders(),
               content: jsonContent("#/components/schemas/OrderOutcomeResponse"),
             },
             "401": errorResponse("Missing or invalid session token"),
@@ -524,6 +579,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Table"],
           operationId: "dispatchTableAction",
           summary: "Create, join, sync, start, place, or advance a multiplayer Table room",
+          security: PUBLIC_SECURITY,
           description:
             "Stateless RPC endpoint backed by the `chrondle-table` Durable Object service. Supports `create`, `join`, `sync`, `start`, `place`, and `next` actions for 2-12 players without exposing undealt card years or other players' open picks.",
           requestBody: {
@@ -549,6 +605,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Table"],
           operationId: "getPrintsStatus",
           summary: "Read print illustration catalog heartbeat status",
+          security: PUBLIC_SECURITY,
           responses: {
             "200": {
               description: "Latest print catalog heartbeat",
@@ -574,6 +631,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Table"],
           operationId: "getPrintAsset",
           summary: "Resolve a 16-hex print lookup key or 20-hex print JPEG asset",
+          security: PUBLIC_SECURITY,
           parameters: [
             {
               name: "id",
@@ -634,8 +692,10 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Auth"],
           operationId: "getAuthSession",
           summary: "Inspect the current Better Auth session",
+          security: OPTIONAL_SESSION_COOKIE_SECURITY,
           responses: {
             "200": { description: "Active session JSON or null" },
+            "429": { description: "Rate limit exceeded" },
             "503": { description: "Auth not configured" },
           },
         },
@@ -645,8 +705,10 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Auth"],
           operationId: "getAuthJwks",
           summary: "Fetch public ES256 JSON Web Key Set for Convex JWT verification",
+          security: PUBLIC_SECURITY,
           responses: {
             "200": { description: "JWKS document" },
+            "429": { description: "Rate limit exceeded" },
             "503": { description: "Auth not configured" },
           },
         },
@@ -668,6 +730,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Auth"],
           operationId: "sendMagicLink",
           summary: "Request a passwordless magic-link sign-in email",
+          security: PUBLIC_SECURITY,
           requestBody: {
             required: true,
             content: {
@@ -694,10 +757,13 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Auth"],
           operationId: "generatePasskeyRegisterOptions",
           summary: "Generate WebAuthn passkey registration challenge",
-          security: [{ sessionCookie: [] }],
+          description:
+            "Works both for guests creating a new passwordless account (a user record is created only after WebAuthn verification succeeds) and for signed-in players adding another passkey.",
+          security: OPTIONAL_SESSION_COOKIE_SECURITY,
           responses: {
             "200": { description: "WebAuthn registration options" },
-            "401": { description: "Authentication required" },
+            "429": { description: "Rate limit exceeded" },
+            "503": { description: "Auth not configured" },
           },
         },
       },
@@ -706,15 +772,20 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Auth"],
           operationId: "verifyPasskeyRegistration",
           summary: "Verify and store a newly registered passkey credential",
-          security: [{ sessionCookie: [] }],
+          description:
+            "Works both for guests completing passwordless passkey sign-up (creating a new account and session) and for signed-in players attaching a passkey to their existing account.",
+          security: OPTIONAL_SESSION_COOKIE_SECURITY,
           requestBody: {
             required: true,
             content: { "application/json": { schema: { type: "object" } } },
           },
           responses: {
             "200": { description: "Passkey registered" },
-            "400": { description: "Invalid WebAuthn attestation" },
-            "401": { description: "Authentication required" },
+            "400": {
+              description: "Invalid WebAuthn attestation or missing registration challenge",
+            },
+            "429": { description: "Rate limit exceeded" },
+            "503": { description: "Auth not configured" },
           },
         },
       },
@@ -723,8 +794,11 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Auth"],
           operationId: "generatePasskeyAuthOptions",
           summary: "Generate WebAuthn passkey authentication challenge",
+          security: PUBLIC_SECURITY,
           responses: {
             "200": { description: "WebAuthn authentication options" },
+            "429": { description: "Rate limit exceeded" },
+            "503": { description: "Auth not configured" },
           },
         },
       },
@@ -733,6 +807,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Auth"],
           operationId: "verifyPasskeyAuthentication",
           summary: "Verify a WebAuthn passkey assertion and create a session",
+          security: PUBLIC_SECURITY,
           requestBody: {
             required: true,
             content: { "application/json": { schema: { type: "object" } } },
@@ -748,12 +823,15 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           tags: ["Auth"],
           operationId: "signOut",
           summary: "Terminate the current Better Auth session",
+          security: OPTIONAL_SESSION_COOKIE_SECURITY,
           requestBody: {
             required: false,
             content: { "application/json": { schema: { type: "object" } } },
           },
           responses: {
             "200": { description: "Signed out" },
+            "429": { description: "Rate limit exceeded" },
+            "503": { description: "Auth not configured" },
           },
         },
       },
@@ -827,6 +905,7 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           operationId: "handleStripeWebhook",
           summary:
             "Stripe webhook receiver (canonical host https://www.chrondle.app/api/webhooks/stripe)",
+          security: [{ stripeSignature: [] }],
           responses: {
             "200": { description: "Webhook processed" },
             "400": { description: "Missing or invalid Stripe signature" },
@@ -848,6 +927,35 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           name: "X-Chrondle-Session",
           description:
             "HMAC-signed spoiler-free session token returned by session start/move endpoints.",
+        },
+        headlessSessionBearer: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "chr1",
+          description:
+            "Alternative Bearer transport for signed headless session tokens (`Authorization: Bearer chr1.<payload>.<sig>`).",
+        },
+        headlessSessionQuery: {
+          type: "apiKey",
+          in: "query",
+          name: "sessionToken",
+          description: "Alternative query parameter transport for signed headless session tokens.",
+        },
+        stripeSignature: {
+          type: "apiKey",
+          in: "header",
+          name: "stripe-signature",
+          description: "Stripe webhook HMAC signature header.",
+        },
+      },
+      headers: {
+        ApiVersionHeader: {
+          description:
+            "Headless JSON API major version emitted on /openapi.json, /api/v1/openapi.json, and all /api/v1/* responses.",
+          schema: {
+            type: "string",
+            const: HEADLESS_API_VERSION,
+          },
         },
       },
       parameters: {
@@ -883,20 +991,6 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           in: "path",
           required: true,
           schema: { type: "integer", minimum: 1 },
-        },
-        SessionHeader: {
-          name: "X-Chrondle-Session",
-          in: "header",
-          required: false,
-          schema: { type: "string" },
-          description: "Signed session token (alternative to request body or query parameter).",
-        },
-        SessionQuery: {
-          name: "sessionToken",
-          in: "query",
-          required: false,
-          schema: { type: "string" },
-          description: "Signed session token (alternative to X-Chrondle-Session header).",
         },
       },
       schemas: {

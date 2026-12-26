@@ -23,6 +23,8 @@ Years run from 1 BC (-1) directly to 1 AD (1). There is no year zero. Valid year
 - [Game Rules](https://chrondle.app/api/v1/rules): Machine-readable year bounds, attempt limits, and mode configuration.
 - [Player Profile & Streak](https://chrondle.app/api/v1/me): Authenticated player identity, streak, and completion counts (returns `authenticated: false` when signed out).
 
+All `/api/v1/*`, `/openapi.json`, and `/api/v1/openapi.json` JSON responses emit the `X-Chrondle-API-Version: 1` response header. Signed headless session tokens can be sent via `X-Chrondle-Session: <token>`, `Authorization: Bearer <token>`, the `sessionToken` query parameter, or the `sessionToken` JSON body field on POST session routes.
+
 ### Classic Headless Loop (Spoiler-Free)
 
 1. `GET /api/v1/puzzles/classic/daily?date=YYYY-MM-DD` (or `GET /api/v1/puzzles/classic` / `GET /api/v1/puzzles/classic/{number}`) — fetch spoiler-free puzzle metadata and clue 1.
@@ -42,7 +44,7 @@ Years run from 1 BC (-1) directly to 1 AD (1). There is no year zero. Valid year
 ### Multiplayer Table & Auth
 
 - `POST /api/table` — stateless JSON RPC (`create`, `join`, `sync`, `start`, `place`, `next`) for 2–12 player timeline rooms.
-- `/api/auth/*` — Better Auth session, magic-link, passkey WebAuthn, and JWT endpoints.
+- `/api/auth/*` — Better Auth session, magic-link, passkey WebAuthn (guests can start passkey registration directly to create a passwordless account, or signed-in players can add a passkey), and JWT endpoints.
 
 ## About
 

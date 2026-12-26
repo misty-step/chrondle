@@ -239,6 +239,7 @@ describe("OpenAPI 3.1.0, /llms.txt, and /api/health contract", () => {
     expect(content).toContain("/api/v1/puzzles/order/daily");
     expect(content).toContain("/api/v1/games/order/sessions");
     expect(content).toContain("/api/table");
+    expect(content).toContain("X-Chrondle-API-Version");
     expect(content).toContain("no year zero");
     expect(content).not.toMatch(/targetYear/i);
   });
@@ -378,5 +379,105 @@ describe("OpenAPI 3.1.0, /llms.txt, and /api/health contract", () => {
     expect(passkeyRes.status).toBe(200);
     const passkeyOptions = (await passkeyRes.json()) as { challenge?: string };
     expect(typeof passkeyOptions.challenge).toBe("string");
+
+    // Confirm guest passkey registration options return 200 (requireSession: false) and OpenAPI reflects optional auth
+    const registerOptionsRes = await auth.handler(
+      new Request("http://127.0.0.1:3000/api/auth/passkey/generate-register-options", {
+        method: "GET",
+        headers: { Origin: "http://127.0.0.1:3000" },
+      }),
+    );
+    expect(registerOptionsRes.status).toBe(200);
+    const registerOptions = (await registerOptionsRes.json()) as { challenge?: string };
+    expect(typeof registerOptions.challenge).toBe("string");
+
+    const registerOptionsOp = spec.paths["/api/auth/passkey/generate-register-options"]?.get as {
+      security?: Array<Record<string, unknown>>;
+      responses?: Record<string, unknown>;
+    };
+    expect(registerOptionsOp.security).toEqual([{}, { sessionCookie: [] }]);
+    expect(registerOptionsOp.responses?.["401"]).toBeUndefined();
+
+    const verifyRegistrationOp = spec.paths["/api/auth/passkey/verify-registration"]?.post as {
+      security?: Array<Record<string, unknown>>;
+      responses?: Record<string, unknown>;
+    };
+    expect(verifyRegistrationOp.security).toEqual([{}, { sessionCookie: [] }]);
+    expect(verifyRegistrationOp.responses?.["401"]).toBeUndefined();
+
+    // Confirm /api/auth/token still requires authentication for guests and OpenAPI documents it
+    const tokenRes = await auth.handler(
+      new Request("http://127.0.0.1:3000/api/auth/token", {
+        method: "GET",
+        headers: { Origin: "http://127.0.0.1:3000" },
+      }),
+    );
+    expect(tokenRes.status).toBe(401);
+    const tokenOp = spec.paths["/api/auth/token"]?.get as {
+      security?: Array<Record<string, unknown>>;
+    };
+    expect(tokenOp.security).toEqual([{ sessionCookie: [] }]);
+  });
+
+  it("defines explicit security on every operation and documents X-Chrondle-API-Version on all headless responses", async () => {
+    const res = await getOpenApi(new Request("https://chrondle.app/openapi.json"));
+    const spec = (await res.json()) as {
+      paths: Record<
+        string,
+        Record<
+          string,
+          {
+            security?: Array<Record<string, unknown>>;
+            responses?: Record<string, { headers?: Record<string, { $ref?: string }> }>;
+          }
+        >
+      >;
+      components: {
+        securitySchemes: Record<string, unknown>;
+        headers?: Record<string, { schema?: { const?: string } }>;
+      };
+    };
+
+    const declaredSchemes = new Set(Object.keys(spec.components.securitySchemes));
+    const usedSchemes = new Set<string>();
+
+    expect(spec.components.headers?.ApiVersionHeader?.schema?.const).toBe(HEADLESS_API_VERSION);
+
+    for (const [routePath, methods] of Object.entries(spec.paths)) {
+      const expectsApiVersionHeader =
+        routePath === "/openapi.json" ||
+        routePath === "/api/v1/openapi.json" ||
+        routePath.startsWith("/api/v1/");
+
+      for (const [method, operation] of Object.entries(methods)) {
+        expect(
+          Array.isArray(operation.security),
+          `Missing explicit security array on ${method.toUpperCase()} ${routePath}`,
+        ).toBe(true);
+
+        for (const requirement of operation.security ?? []) {
+          for (const schemeName of Object.keys(requirement)) {
+            expect(
+              declaredSchemes.has(schemeName),
+              `Unknown security scheme '${schemeName}' on ${method.toUpperCase()} ${routePath}`,
+            ).toBe(true);
+            usedSchemes.add(schemeName);
+          }
+        }
+
+        if (expectsApiVersionHeader) {
+          for (const [statusCode, responseObj] of Object.entries(operation.responses ?? {})) {
+            expect(
+              responseObj.headers?.["X-Chrondle-API-Version"]?.$ref,
+              `Missing X-Chrondle-API-Version header doc on ${method.toUpperCase()} ${routePath} (${statusCode})`,
+            ).toBe("#/components/headers/ApiVersionHeader");
+          }
+        }
+      }
+    }
+
+    for (const schemeName of declaredSchemes) {
+      expect(usedSchemes.has(schemeName), `Unused security scheme '${schemeName}'`).toBe(true);
+    }
   });
 });
