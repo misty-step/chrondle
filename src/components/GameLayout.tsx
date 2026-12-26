@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { DiscoveryNote } from "./atlas/DiscoveryNote";
 import { Closer } from "./classic/Closer";
-import { loadTrail } from "@/lib/closer";
+import { completedTrail, loadTrail } from "@/lib/closer";
 import { LoadingShell } from "./LoadingShell";
 import { GameInstructions } from "@/components/GameInstructions";
 import { KeepPlaying } from "@/components/KeepPlaying";
@@ -38,6 +38,7 @@ export interface GameLayoutProps {
       historicalContext?: string;
     } | null;
     guesses: number[];
+    guessCount?: number;
     ranges: RangeGuess[];
     isGameOver: boolean;
     totalScore: number;
@@ -130,13 +131,21 @@ function ClassicSession(props: GameLayoutProps) {
 
   const record = gameState.ranges.at(-1);
   const exactWin = hasWon && record?.start === targetYear && record.end === targetYear;
-  const restored =
+  const clues = Math.min(6, gameState.puzzle?.events.length ?? 0);
+  const localWin =
     exactWin &&
-    loadTrail(
-      props.draftId && props.draftId + ".closer",
-      gameState.puzzle?.events.length ?? 0,
-      targetYear,
-    ).solved === targetYear;
+    loadTrail(props.draftId && props.draftId + ".closer", clues, targetYear).solved === targetYear;
+  // Browser wins store the individual guesses locally. Multi-row API wins
+  // carry their own history, even if a different draft exists on this device.
+  const savedTrail =
+    isGameComplete &&
+    exactWin &&
+    !pending &&
+    !confirmed &&
+    (!localWin || gameState.ranges.length > 1)
+      ? completedTrail(gameState.ranges, gameState.guessCount, clues, targetYear)
+      : undefined;
+  const restored = localWin || !!savedTrail;
   const legacy = !pending && !confirmed && (isGameComplete ? !restored : resume || !!record);
 
   async function solve(count: number) {
@@ -226,7 +235,8 @@ function ClassicSession(props: GameLayoutProps) {
               answer={targetYear}
               number={puzzleNumber}
               archive={isArchive}
-              complete={confirmed || !!restored}
+              complete={confirmed || restored}
+              savedTrail={savedTrail}
               onSolve={solve}
             >
               <HistoricalContextCard context={gameState.puzzle.historicalContext} />

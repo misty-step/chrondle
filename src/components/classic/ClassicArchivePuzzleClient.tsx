@@ -77,6 +77,7 @@ export function ClassicArchivePuzzleClient({
         gameState={{
           puzzle: { ...gameState.puzzle, year: gameState.puzzle.targetYear },
           guesses: gameState.guesses,
+          guessCount: gameState.guessCount,
           ranges: gameState.ranges,
           isGameOver: gameState.isComplete,
           totalScore: gameState.totalScore,

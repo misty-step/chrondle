@@ -5,7 +5,12 @@ import { arrangements, type Placement } from "@/lib/order/placements";
 import { getCorrectOrder } from "@/lib/order/attemptScoring";
 import type { OrderEvent } from "@/types/orderGameState";
 import { HeadlessGameError } from "./classicEngine";
-import type { ClassicPuzzleRecord, OrderPuzzleRecord, PlayerStatsSnapshot } from "./types";
+import type {
+  ClassicGuessRecord,
+  ClassicPuzzleRecord,
+  OrderPuzzleRecord,
+  PlayerStatsSnapshot,
+} from "./types";
 
 export interface ArchivePageResult<T> {
   puzzles: T[];
@@ -51,9 +56,8 @@ export interface HeadlessStore {
     requestHeaders: Headers,
     input: {
       puzzle: ClassicPuzzleRecord;
-      guesses: number[];
+      guesses: ClassicGuessRecord[];
       won: boolean;
-      cluesUsed: number;
     },
   ): Promise<PersistResult>;
   persistOrderCompletion(
@@ -284,7 +288,7 @@ const defaultConvexStore: HeadlessStore = {
     };
   },
 
-  async persistClassicCompletion(requestHeaders, { puzzle, guesses, won, cluesUsed }) {
+  async persistClassicCompletion(requestHeaders, { puzzle, guesses, won }) {
     const session = await getServerSession(requestHeaders);
     if (!session) {
       return { persisted: false, reason: "anonymous" };
@@ -322,21 +326,24 @@ const defaultConvexStore: HeadlessStore = {
         return { persisted: false, reason: "already_recorded", stats };
       }
 
-      const clampedHints = Math.max(0, Math.min(6, Math.max(0, cluesUsed - 1)));
-      const misses = guesses.filter((year) => year !== puzzle.targetYear);
-      const guessesToPersist = won
-        ? [...misses.slice(0, Math.max(0, remainingSlots - 1)), puzzle.targetYear]
-        : misses.slice(0, remainingSlots);
-
-      for (let i = 0; i < guessesToPersist.length; i += 1) {
-        const guessYear = guessesToPersist[i];
-        const isLast = i === guessesToPersist.length - 1;
+      // Save a win in one mutation. Closer can have more misses than the
+      // range board allows, and each guess has its own clue count.
+      const attempts = won ? guesses.slice(-1) : guesses.slice(0, remainingSlots);
+      for (const [index, guess] of attempts.entries()) {
+        const isLast = index === attempts.length - 1;
         await client.mutation(api.puzzles.submitRange, {
           puzzleId: puzzle.id,
-          start: guessYear,
-          end: guessYear,
-          hintsUsed: isLast ? clampedHints : 0,
-          ...(isLast && guesses.length >= 1 && { guessCount: guesses.length }),
+          start: guess.year,
+          end: guess.year,
+          hintsUsed: guess.cluesUsed - 1,
+          ...(isLast && { guessCount: guesses.length }),
+          ...(won &&
+            guesses.length > 1 && {
+              classicMisses: guesses.slice(0, -1).map(({ year, cluesUsed }) => ({
+                year,
+                hintsUsed: cluesUsed - 1,
+              })),
+            }),
         });
       }
 

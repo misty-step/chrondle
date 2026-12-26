@@ -323,6 +323,43 @@ describe("GameLayout", () => {
   });
 
   describe("game complete state", () => {
+    it("opens a saved API win in Classic without submitting again or replacing a draft", () => {
+      const props = createDefaultProps();
+      props.draftId = "api-win";
+      const draft = JSON.stringify({ version: 1, misses: [{ year: 1800, clue: 0 }] });
+      localStorage.setItem("api-win.closer", draft);
+      props.gameState.guessCount = 2;
+      props.gameState.ranges = [
+        { start: -44, end: -44, hintsUsed: 1, score: 0, timestamp: 1 },
+        { start: 1969, end: 1969, hintsUsed: 2, score: 70, timestamp: 2 },
+      ];
+      const view = render(<GameLayout {...props} />);
+      view.rerender(<GameLayout {...props} isGameComplete hasWon />);
+      expect(screen.getByText("2 guesses")).toBeInTheDocument();
+      const rows = screen.getByRole("list", { name: "Your guesses" }).children;
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toHaveTextContent(/3 clues.*1969 AD.*Correct/);
+      expect(rows[1]).toHaveTextContent(/2 clues.*44 BC.*Later/);
+      expect(screen.queryByTestId("game-complete")).toBeNull();
+      expect(mockOnRangeCommit).not.toHaveBeenCalled();
+      expect(localStorage.getItem("api-win.closer")).toBe(draft);
+      localStorage.removeItem("api-win.closer");
+    });
+
+    it.each([undefined, 2])(
+      "does not invent a first-guess win from one range with count %s",
+      (guessCount) => {
+        const props = createDefaultProps();
+        props.gameState.guessCount = guessCount;
+        props.gameState.ranges = [
+          { start: 1969, end: 1969, hintsUsed: 0, score: 100, timestamp: 1 },
+        ];
+        render(<GameLayout {...props} isGameComplete hasWon />);
+        expect(screen.getByTestId("game-complete")).toBeInTheDocument();
+        expect(screen.queryByText("1 guess")).toBeNull();
+      },
+    );
+
     it("renders summary panel and hides current hint", () => {
       const props = createDefaultProps();
       props.isGameComplete = true;

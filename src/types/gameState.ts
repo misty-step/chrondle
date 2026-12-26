@@ -45,6 +45,7 @@ export interface ReadyState {
   status: "ready";
   puzzle: Puzzle;
   guesses: number[];
+  guessCount?: number;
   ranges: RangeGuess[];
   totalScore: number;
   isComplete: boolean;
@@ -68,11 +69,7 @@ export interface ErrorState {
  * Use the status field to determine which state is active
  */
 export type GameState =
-  | LoadingPuzzleState
-  | LoadingAuthState
-  | LoadingProgressState
-  | ReadyState
-  | ErrorState;
+  LoadingPuzzleState | LoadingAuthState | LoadingProgressState | ReadyState | ErrorState;
 
 // ============================================================================
 // Type Guards

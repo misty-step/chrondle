@@ -20,6 +20,7 @@ export interface DataSources {
   progress: {
     progress: {
       guesses: number[];
+      guessCount?: number;
       ranges?: RangeGuess[];
       totalScore?: number;
       completedAt: number | null;
@@ -173,29 +174,32 @@ export function deriveGameState(sources: DataSources): GameState {
       auth.isAuthenticated && progress.progress?.ranges ? progress.progress.ranges : [];
     const sessionRanges = session.sessionRanges ?? [];
 
-    let mergedRanges: RangeGuess[];
-    if ((serverRanges?.length || 0) > 0 || sessionRanges.length > 0) {
-      mergedRanges = [...(serverRanges ?? []), ...sessionRanges].filter(
-        (range, index, all) =>
-          all.findIndex(
-            (other) =>
-              other.start === range.start &&
-              other.end === range.end &&
-              other.hintsUsed === range.hintsUsed &&
-              other.score === range.score &&
-              other.timestamp === range.timestamp,
-          ) === index,
-      );
+    const hasServerCompletion = auth.isAuthenticated && progress.progress?.completedAt != null;
+    const guessCount = hasServerCompletion ? progress.progress?.guessCount : undefined;
+    // A finished Classic session can have more guesses than the old range board allows.
+    // Use its complete history without merging in local drafts or pending submissions.
+    let ranges: RangeGuess[];
+    if (guessCount && serverRanges.length) {
+      ranges = serverRanges;
+    } else if (serverRanges.length || sessionRanges.length) {
+      ranges = [...serverRanges, ...sessionRanges]
+        .filter(
+          (range, index, all) =>
+            all.findIndex(
+              (other) =>
+                other.start === range.start &&
+                other.end === range.end &&
+                other.hintsUsed === range.hintsUsed &&
+                other.score === range.score &&
+                other.timestamp === range.timestamp,
+            ) === index,
+        )
+        .slice(0, GAME_CONFIG.MAX_GUESSES);
     } else {
-      mergedRanges = guessesToLegacyRanges(allGuesses);
+      ranges = guessesToLegacyRanges(allGuesses);
     }
 
-    const truncatedRanges = mergedRanges.slice(0, GAME_CONFIG.MAX_GUESSES);
-
-    const totalScoreFromRanges = truncatedRanges.reduce(
-      (sum, range) => sum + (range.score || 0),
-      0,
-    );
+    const totalScoreFromRanges = ranges.reduce((sum, range) => sum + (range.score || 0), 0);
     const totalScore =
       typeof progress.progress?.totalScore === "number"
         ? progress.progress.totalScore
@@ -206,21 +210,16 @@ export function deriveGameState(sources: DataSources): GameState {
     // 1. Server has completedAt timestamp OR
     // 2. Last guess equals target year OR
     // 3. Used all guesses
-    const hasServerCompletion =
-      auth.isAuthenticated &&
-      progress.progress?.completedAt !== null &&
-      progress.progress?.completedAt !== undefined;
-
     const lastGuess = allGuesses[allGuesses.length - 1];
     const guessedCorrectly = lastGuess === puzzle.puzzle.targetYear;
     const remainingGuesses = Math.max(0, GAME_CONFIG.MAX_GUESSES - allGuesses.length);
-    const remainingAttempts = Math.max(0, GAME_CONFIG.MAX_GUESSES - truncatedRanges.length);
+    const remainingAttempts = Math.max(0, GAME_CONFIG.MAX_GUESSES - ranges.length);
 
-    const hasWinningRange = truncatedRanges.some((range) => range.score > 0);
+    const hasWinningRange = ranges.some((range) => range.score > 0);
     const usedAllAttempts = remainingAttempts === 0;
 
     // ONE GUESS MODE: Game ends after first range submission (win or loss)
-    const hasSubmittedRange = truncatedRanges.length > 0 && truncatedRanges[0].score !== undefined;
+    const hasSubmittedRange = ranges.length > 0 && ranges[0].score !== undefined;
 
     const isComplete =
       hasServerCompletion || guessedCorrectly || hasSubmittedRange || usedAllAttempts;
@@ -229,17 +228,15 @@ export function deriveGameState(sources: DataSources): GameState {
 
     // Calculate hintsRevealed: maximum hintsUsed from all ranges (0-6)
     // Hints stay revealed once shown, so we track the highest level reached
-    const hintsRevealed = truncatedRanges.reduce(
-      (max, range) => Math.max(max, range.hintsUsed ?? 0),
-      0,
-    );
+    const hintsRevealed = ranges.reduce((max, range) => Math.max(max, range.hintsUsed ?? 0), 0);
 
     // Return ready state with all derived values
     return {
       status: "ready",
       puzzle: puzzle.puzzle,
       guesses: allGuesses,
-      ranges: truncatedRanges,
+      ranges,
+      guessCount,
       totalScore,
       isComplete,
       hasWon,
