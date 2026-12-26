@@ -1,5 +1,7 @@
 import { isValidYear } from "./constants";
 import type { Era } from "./eraUtils";
+import type { RangeGuess } from "@/types/range";
+import { isClassicWinHistory } from "./classicHistory";
 import { readDraft } from "./edition";
 
 export type Try = { year: number; clue: number };
@@ -13,6 +15,25 @@ export type Trail = {
 };
 
 export { isValidYear as validYear };
+
+// Only restore a complete set of exact guesses. Old range bets have no guess
+// count, and some browser wins saved the count but only the winning year.
+export function completedTrail(
+  ranges: RangeGuess[],
+  guessCount: number | undefined,
+  clues: number,
+  answer: number,
+): Trail | undefined {
+  if (!isClassicWinHistory(ranges, guessCount, clues, answer)) return;
+  return {
+    version: 1,
+    text: "",
+    era: answer < 0 ? "BC" : "AD",
+    clue: ranges[ranges.length - 1].hintsUsed,
+    misses: ranges.slice(0, -1).map(({ start, hintsUsed }) => ({ year: start, clue: hintsUsed })),
+    solved: answer,
+  };
+}
 
 export function loadTrail(key: string | undefined, clues: number, answer: number): Trail {
   const raw = readDraft(key) as Partial<Trail> | null;

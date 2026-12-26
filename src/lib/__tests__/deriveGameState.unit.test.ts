@@ -322,6 +322,25 @@ describe("deriveGameState", () => {
       }
     });
 
+    it("retains the winning year after six misses in a completed Closer game", () => {
+      const ranges = [1900, 1950, 1970, 1960, 1965, 1968, 1969].map((year, timestamp) => ({
+        start: year,
+        end: year,
+        timestamp,
+        score: year === 1969 ? 100 : 0,
+        hintsUsed: 0 as const,
+      }));
+      const state = deriveGameState(
+        createDataSources({
+          progress: {
+            isLoading: false,
+            progress: { guesses: [], ranges, guessCount: 7, completedAt: 12 },
+          },
+        }),
+      );
+      expect(state).toMatchObject({ status: "ready", hasWon: true, guessCount: 7, ranges });
+    });
+
     it("should derive ranges from guesses when none are provided", () => {
       const sources = createDataSources({
         session: {

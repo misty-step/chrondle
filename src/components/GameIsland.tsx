@@ -64,6 +64,7 @@ export function GameIsland() {
         ? {
             puzzle: { ...puzzle, year: puzzle.targetYear },
             guesses: ready ? gameState.guesses : [],
+            guessCount: ready ? gameState.guessCount : undefined,
             ranges: ready ? gameState.ranges : [],
             isGameOver: ready ? gameState.isComplete : false,
             totalScore: ready ? gameState.totalScore : 0,

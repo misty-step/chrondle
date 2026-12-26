@@ -6,6 +6,7 @@ import { modules } from "../../../../convex/test.setup";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { POST as startClassicSession } from "@/app/(app)/api/v1/games/classic/sessions/route";
+import { POST as revealHint } from "@/app/(app)/api/v1/games/classic/sessions/hint/route";
 import { POST as submitClassicGuess } from "@/app/(app)/api/v1/games/classic/sessions/guess/route";
 import { GET as getMe } from "@/app/(app)/api/v1/me/route";
 import { deriveDailyModeStatus } from "@/lib/todayModeStatus";
@@ -323,10 +324,17 @@ describe("Headless Classic persistence with real Convex mutations", () => {
     expect(startRes.status).toBe(201);
     const { sessionToken } = (await startRes.json()) as { sessionToken: string };
 
+    const hint = await revealHint(
+      new Request("https://chrondle.app/api/v1/games/classic/sessions/hint", {
+        method: "POST",
+        headers: { "X-Chrondle-Session": sessionToken },
+      }),
+    );
+    const hinted = await hint.json();
     const missRes = await submitClassicGuess(
       new Request("https://chrondle.app/api/v1/games/classic/sessions/guess", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Chrondle-Session": sessionToken },
+        headers: { "Content-Type": "application/json", "X-Chrondle-Session": hinted.sessionToken },
         body: JSON.stringify({ year: 1900 }),
       }),
     );
@@ -348,6 +356,32 @@ describe("Headless Classic persistence with real Convex mutations", () => {
     expect(winBody.persisted).toBe(true);
     expect(winBody.stats.totalPlays).toBe(1);
     expect(winBody.stats.perfectGames).toBe(0);
+
+    const apiUser = await apiAuthed.query(api.users.getCurrentUser, {});
+    const play = await apiAuthed.query(api.puzzles.getUserPlay, { userId: apiUser!._id, puzzleId });
+    expect(play).toMatchObject({
+      guessCount: 2,
+      ranges: [
+        { start: 1900, end: 1900, hintsUsed: 1, score: 0 },
+        { start: 1969, end: 1969, hintsUsed: 1, score: 85 },
+      ],
+    });
+
+    const invalid = t.withIdentity({ subject: "invalid_classic_history" });
+    const player = await invalid.mutation(api.users.getOrCreateCurrentUser, {});
+    await expect(
+      invalid.mutation(api.puzzles.submitRange, {
+        puzzleId,
+        start: 1969,
+        end: 1969,
+        hintsUsed: 0,
+        guessCount: 2,
+        classicMisses: [{ year: 1969, hintsUsed: 0 }],
+      }),
+    ).rejects.toThrow("Invalid Classic win history");
+    expect(
+      await invalid.query(api.puzzles.getUserPlay, { userId: player._id, puzzleId }),
+    ).toBeNull();
 
     // Player B: same miss + win through web Closer submitRange(guessCount: 2)
     const webAuthed = t.withIdentity({ subject: "two_guess_web_user" });

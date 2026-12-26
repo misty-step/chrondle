@@ -22,6 +22,7 @@ interface Props {
   date?: string;
   context?: string;
   complete?: boolean;
+  savedTrail?: Trail;
   onSolve?: (count: number) => Promise<boolean>;
   onNext?: () => void;
   plate?: (index: number) => ReactNode;
@@ -37,6 +38,7 @@ export function Closer({
   date,
   context,
   complete,
+  savedTrail,
   onSolve,
   onNext,
   plate,
@@ -46,21 +48,23 @@ export function Closer({
   const limit = Math.min(events.length, 6);
   const [review, setReview] = useState(false);
   const [loadedKey, setLoadedKey] = useState(key);
-  const [trail, setTrail] = useState(() => loadTrail(key, limit, answer));
+  const [draft, setDraft] = useState(() => loadTrail(key, limit, answer));
+  const trail = savedTrail ?? draft;
 
   if (key && key !== loadedKey) {
     setLoadedKey(key);
     const loaded = loadTrail(key, limit, answer);
     if (loaded.misses.length > 0 || loaded.solved !== undefined || loaded.clue > 0) {
-      setTrail(loaded);
+      setDraft(loaded);
     }
   }
 
   useEffect(() => {
-    if (key && (trail.misses.length > 0 || trail.solved !== undefined || trail.clue > 0)) {
-      saveDraft(key, trail);
+    if (savedTrail) return;
+    if (key && (draft.misses.length > 0 || draft.solved !== undefined || draft.clue > 0)) {
+      saveDraft(key, draft);
     }
-  }, [key, trail]);
+  }, [key, draft, savedTrail]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
@@ -88,7 +92,7 @@ export function Closer({
 
   function update(changes: Partial<Trail>) {
     const next = { ...trail, solved: undefined, ...changes };
-    setTrail(next);
+    setDraft(next);
     setError("");
     saveDraft(key, next);
   }

@@ -15,6 +15,7 @@ interface ConvexPlay {
   userId: Id<"users">;
   puzzleId: Id<"puzzles">;
   guesses: number[];
+  guessCount?: number;
   ranges?: RangeGuess[];
   totalScore?: number;
   completedAt?: number | undefined;
@@ -26,6 +27,7 @@ interface ConvexPlay {
  */
 interface ProgressData {
   guesses: number[];
+  guessCount?: number;
   ranges: RangeGuess[];
   totalScore: number;
   completedAt: number | null;
@@ -117,6 +119,7 @@ export function useUserProgress(
     // Normalize the progress data
     const normalizedProgress: ProgressData = {
       guesses: convexPlay.guesses ?? [],
+      guessCount: convexPlay.guessCount,
       ranges: convexPlay.ranges ?? [],
       totalScore: convexPlay.totalScore ?? 0,
       completedAt: convexPlay.completedAt ?? null,

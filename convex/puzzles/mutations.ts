@@ -1,3 +1,4 @@
+import { isClassicWinHistory } from "../../src/lib/classicHistory";
 import { isCalendarYear } from "../../src/lib/calendarYear";
 import { v } from "convex/values";
 import { mutation, internalMutation } from "../_generated/server";
@@ -241,6 +242,7 @@ export const submitRange = mutation({
     end: v.number(),
     hintsUsed: v.number(),
     guessCount: v.optional(v.number()),
+    classicMisses: v.optional(v.array(v.object({ year: v.number(), hintsUsed: v.number() }))),
     attemptsExhausted: v.optional(v.boolean()),
     localDate: v.optional(v.string()), // Sent only when the puzzle's day has not begun for the player
   },
@@ -283,6 +285,26 @@ export const submitRange = mutation({
       timestamp,
     };
 
+    const initialRanges: RangeRecord[] = (args.classicMisses ?? []).map(({ year, hintsUsed }) => ({
+      start: year,
+      end: year,
+      hintsUsed,
+      score: 0,
+      timestamp,
+    }));
+    initialRanges.push(rangeEntry);
+    if (
+      args.classicMisses &&
+      !isClassicWinHistory(
+        initialRanges,
+        reportedGuessCount,
+        puzzle.events.length,
+        puzzle.targetYear,
+      )
+    ) {
+      throw new Error("Invalid Classic win history");
+    }
+
     const existingPlay = await ctx.db
       .query("plays")
       .withIndex("by_user_puzzle", (q) => q.eq("userId", userId).eq("puzzleId", args.puzzleId))
@@ -302,7 +324,7 @@ export const submitRange = mutation({
         throw new Error("Maximum attempts reached");
       }
 
-      const updatedRanges = [...normalizedPlay.ranges, rangeEntry];
+      const updatedRanges = [...normalizedPlay.ranges, ...initialRanges];
       const totalScore = normalizedPlay.totalScore + score;
       const hasLost =
         !contained && (args.attemptsExhausted === true || updatedRanges.length >= MAX_ATTEMPTS);
@@ -342,7 +364,6 @@ export const submitRange = mutation({
       };
     }
 
-    const initialRanges = [rangeEntry];
     const hasLost = !contained && args.attemptsExhausted === true;
     const totalScore = score;
     const attemptCount = Math.max(initialRanges.length, reportedGuessCount ?? 0);
