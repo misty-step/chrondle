@@ -62,3 +62,34 @@ test("legacy release index redirects and unknown notes remain a 404", async ({ p
   const response = await page.goto("/releases/9999.0.0");
   expect(response?.status()).toBe(404);
 });
+
+test.describe("release link previews", () => {
+  test.use({ userAgent: "Twitterbot/1.0", javaScriptEnabled: false });
+
+  test("both version spellings identify the published release", async ({ page }) => {
+    const path = `/releases/${latest.version}`;
+    const url = `https://chrondle.app${path}`;
+    for (const route of [path, `/releases/v${latest.version}?from=share`]) {
+      await page.goto(route);
+      const meta = (selector: string) =>
+        page.locator(`head meta[${selector}]`).getAttribute("content");
+      await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute("href", url);
+      expect(await meta('property="og:url"')).toBe(url);
+
+      const title = await page.title();
+      expect(title).toContain(`v${latest.version}`);
+      expect(await meta('property="og:title"')).toBe(title);
+      expect(await meta('name="twitter:title"')).toBe(title);
+
+      const description = await meta('name="description"');
+      expect(description).toContain(latest.version);
+      expect(description).toContain(latest.date);
+      expect(await meta('property="og:description"')).toBe(description);
+      expect(await meta('name="twitter:description"')).toBe(description);
+
+      const image = await meta('property="og:image"');
+      expect(image).toMatch(/^https:\/\/chrondle\.app\/opengraph-image/);
+      expect(await meta('name="twitter:image"')).toBe(image);
+    }
+  });
+});
