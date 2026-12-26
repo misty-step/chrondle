@@ -31,7 +31,7 @@ export interface DataSources {
     sessionRanges?: RangeGuess[];
     addGuess: (n: number) => void;
     clearGuesses: () => void;
-    addRange?: (range: RangeGuess) => boolean | void;
+    addRange?: (range: RangeGuess, guessCount?: number) => boolean | void;
     replaceLastRange?: (range: RangeGuess) => void;
     removeLastRange?: () => void;
     clearRanges?: () => void;

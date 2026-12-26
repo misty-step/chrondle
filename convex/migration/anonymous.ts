@@ -144,10 +144,11 @@ export const mergeAnonymousState = mutation({
     puzzleId: v.id("puzzles"),
     guesses: v.array(v.number()),
     ranges: v.optional(v.array(rangeGuessValidator)),
+    guessCount: v.optional(v.number()),
     isComplete: v.boolean(),
     hasWon: v.boolean(),
   },
-  handler: async (ctx, { puzzleId, guesses, ranges, isComplete, hasWon }) => {
+  handler: async (ctx, { puzzleId, guesses, ranges, guessCount, isComplete, hasWon }) => {
     // Check authentication
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
@@ -177,6 +178,10 @@ export const mergeAnonymousState = mutation({
 
       // Calculate total score from ranges if available
       const totalScore = ranges ? ranges.reduce((sum, r) => sum + r.score, 0) : undefined;
+      const validGuessCount =
+        typeof guessCount === "number" && Number.isSafeInteger(guessCount) && guessCount >= 1
+          ? guessCount
+          : undefined;
 
       if (existingPlay) {
         // User already played this puzzle - merge if anonymous had more progress
@@ -195,6 +200,9 @@ export const mergeAnonymousState = mutation({
             guesses: hasGuesses ? guesses : existingPlay.guesses,
             ranges: hasRanges ? ranges : existingPlay.ranges,
             totalScore: totalScore ?? existingPlay.totalScore,
+            ...(validGuessCount !== undefined && {
+              guessCount: Math.max(existingPlay.guessCount ?? 0, validGuessCount),
+            }),
             completedAt: isComplete && hasWon ? Date.now() : existingPlay.completedAt,
             updatedAt: Date.now(),
           });
@@ -208,6 +216,7 @@ export const mergeAnonymousState = mutation({
           guesses: hasGuesses ? guesses : undefined,
           ranges: hasRanges ? ranges : undefined,
           totalScore,
+          ...(validGuessCount !== undefined && { guessCount: validGuessCount }),
           completedAt: isComplete && hasWon ? Date.now() : undefined,
           updatedAt: Date.now(),
         });
@@ -224,7 +233,10 @@ export const mergeAnonymousState = mutation({
           };
 
           // Check if it was a perfect game (1 guess or 1 range)
-          const totalAttempts = (guesses?.length ?? 0) + (ranges?.length ?? 0);
+          const totalAttempts = Math.max(
+            (guesses?.length ?? 0) + (ranges?.length ?? 0),
+            validGuessCount ?? 0,
+          );
           if (totalAttempts === 1) {
             updates.perfectGames = user.perfectGames + 1;
           }

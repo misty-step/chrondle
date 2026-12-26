@@ -245,6 +245,7 @@ export default defineSchema({
       ),
     ),
     totalScore: v.optional(v.number()),
+    guessCount: v.optional(v.number()), // Total guesses taken (e.g. Classic Closer mode)
     completedAt: v.optional(v.number()), // null = in progress, timestamp = done
     updatedAt: v.number(), // Last guess timestamp
   })

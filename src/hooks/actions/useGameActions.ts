@@ -24,7 +24,12 @@ import { checkSubmissionAuth, logSubmissionAttempt } from "@/lib/gameSubmission"
  */
 export interface UseGameActionsReturn {
   submitGuess: (guess: number) => Promise<boolean>;
-  submitRange: (input: { start: number; end: number; hintsUsed: number }) => Promise<boolean>;
+  submitRange: (input: {
+    start: number;
+    end: number;
+    hintsUsed: number;
+    guessCount?: number;
+  }) => Promise<boolean>;
   resetGame: () => void;
   isSubmitting: boolean;
 }
@@ -236,7 +241,17 @@ export function useGameActions(sources: DataSources): UseGameActionsReturn {
   );
 
   const submitRange = useCallback(
-    async ({ start, end, hintsUsed }: { start: number; end: number; hintsUsed: number }) => {
+    async ({
+      start,
+      end,
+      hintsUsed,
+      guessCount,
+    }: {
+      start: number;
+      end: number;
+      hintsUsed: number;
+      guessCount?: number;
+    }) => {
       if (!puzzle.puzzle) {
         if ("addToast" in toastContext) {
           toastContext.addToast({
@@ -271,6 +286,10 @@ export function useGameActions(sources: DataSources): UseGameActionsReturn {
       }
 
       const hintLevel = normalizeHintCount(hintsUsed) as HintCount;
+      const normalizedGuessCount =
+        typeof guessCount === "number" && Number.isSafeInteger(guessCount) && guessCount >= 1
+          ? guessCount
+          : undefined;
       const optimisticRange: RangeGuess = {
         start,
         end,
@@ -279,7 +298,10 @@ export function useGameActions(sources: DataSources): UseGameActionsReturn {
         timestamp: Date.now(),
       };
 
-      const acceptRange = () => session.addRange?.(optimisticRange);
+      const acceptRange = () =>
+        normalizedGuessCount !== undefined
+          ? session.addRange?.(optimisticRange, normalizedGuessCount)
+          : session.addRange?.(optimisticRange);
       const locallyAccepted = !auth.isAuthenticated
         ? await withClassicSaveLock(puzzle.puzzle.id, acceptRange)
         : acceptRange();
@@ -344,6 +366,7 @@ export function useGameActions(sources: DataSources): UseGameActionsReturn {
           start,
           end,
           hintsUsed: hintLevel,
+          ...(normalizedGuessCount !== undefined && { guessCount: normalizedGuessCount }),
           // A friend's link can open tomorrow's puzzle; the server then keeps
           // today's streak day open instead of reading it as missed.
           ...(puzzle.puzzle.date && puzzle.puzzle.date > localDate && { localDate }),

@@ -34,11 +34,37 @@ function ensureHintLevel(level: number): HintCount {
   throw new Error(`Invalid hint level: ${level}`);
 }
 
+function normalizeGuessCount(guessCount: number | undefined): number | undefined {
+  if (guessCount === undefined) {
+    return undefined;
+  }
+  if (Number.isSafeInteger(guessCount) && guessCount >= 1) {
+    return guessCount;
+  }
+  throw new Error(`Invalid guess count: ${guessCount}`);
+}
+
 function getAttemptCount(play: NormalizedPlay | null): number {
   if (!play) {
     return 0;
   }
   return play.ranges.length;
+}
+
+async function recordCompletedClassicUserStats(
+  ctx: Parameters<typeof updatePuzzleStats>[0],
+  userId: Id<"users">,
+  options: { won: boolean; attemptCount: number },
+): Promise<void> {
+  const user = await ctx.db.get(userId);
+  if (!user) return;
+
+  await ctx.db.patch(userId, {
+    totalPlays: user.totalPlays + 1,
+    perfectGames:
+      options.won && options.attemptCount === 1 ? user.perfectGames + 1 : user.perfectGames,
+    updatedAt: Date.now(),
+  });
 }
 
 async function handlePostRangeSubmission(
@@ -48,10 +74,12 @@ async function handlePostRangeSubmission(
   puzzleDate: string,
   hasWon: boolean,
   hasLost: boolean,
+  attemptCount: number,
   localDate?: string,
 ): Promise<void> {
   if (hasWon) {
     await updatePuzzleStats(ctx, puzzleId);
+    await recordCompletedClassicUserStats(ctx, userId, { won: true, attemptCount });
     try {
       await updateUserStreak(ctx, userId, true, puzzleDate, localDate);
     } catch (error) {
@@ -61,6 +89,8 @@ async function handlePostRangeSubmission(
   }
 
   if (hasLost) {
+    await updatePuzzleStats(ctx, puzzleId);
+    await recordCompletedClassicUserStats(ctx, userId, { won: false, attemptCount });
     try {
       await updateUserStreak(ctx, userId, false, puzzleDate, localDate);
     } catch (error) {
@@ -131,16 +161,22 @@ export const submitGuess = mutation({
 
       // Add guess to existing play
       const updatedGuesses = [...existingGuesses, args.guess];
+      const hasLost = !isCorrect && updatedGuesses.length >= MAX_ATTEMPTS;
+      const now = Date.now();
 
       await ctx.db.patch(existingPlay._id, {
         guesses: updatedGuesses,
-        completedAt: isCorrect ? Date.now() : undefined,
-        updatedAt: Date.now(),
+        completedAt: isCorrect || hasLost ? now : undefined,
+        updatedAt: now,
       });
 
-      // Update puzzle stats and streak
+      // Update puzzle stats, user totals, and streak
       if (isCorrect) {
         await updatePuzzleStats(ctx, args.puzzleId);
+        await recordCompletedClassicUserStats(ctx, userId, {
+          won: true,
+          attemptCount: updatedGuesses.length,
+        });
 
         // Update streak with error handling to prevent breaking puzzle submission
         try {
@@ -149,7 +185,13 @@ export const submitGuess = mutation({
           console.error("[submitGuess] Streak update failed (non-critical):", error);
           // Continue - puzzle submission still succeeds even if streak update fails
         }
-      } else if (updatedGuesses.length >= MAX_ATTEMPTS) {
+      } else if (hasLost) {
+        await updatePuzzleStats(ctx, args.puzzleId);
+        await recordCompletedClassicUserStats(ctx, userId, {
+          won: false,
+          attemptCount: updatedGuesses.length,
+        });
+
         // Game lost - reset streak to 0 (only for today's daily puzzle)
         try {
           await updateUserStreak(ctx, userId, false, puzzle.date);
@@ -174,9 +216,10 @@ export const submitGuess = mutation({
         updatedAt: Date.now(),
       });
 
-      // Update puzzle stats and streak
+      // Update puzzle stats, user totals, and streak
       if (isCorrect) {
         await updatePuzzleStats(ctx, args.puzzleId);
+        await recordCompletedClassicUserStats(ctx, userId, { won: true, attemptCount: 1 });
         await updateUserStreak(ctx, userId, true, puzzle.date);
       }
       // Note: For new play records, we never have MAX_ATTEMPTS on first submission
@@ -197,6 +240,7 @@ export const submitRange = mutation({
     start: v.number(),
     end: v.number(),
     hintsUsed: v.number(),
+    guessCount: v.optional(v.number()),
     localDate: v.optional(v.string()), // Sent only when the puzzle's day has not begun for the player
   },
   handler: async (ctx, args) => {
@@ -218,6 +262,7 @@ export const submitRange = mutation({
     }
 
     const hintLevel = ensureHintLevel(args.hintsUsed);
+    const reportedGuessCount = normalizeGuessCount(args.guessCount);
     const timestamp = Date.now();
 
     // Normalize range bounds (handle inverted ranges)
@@ -259,11 +304,17 @@ export const submitRange = mutation({
       const updatedRanges = [...normalizedPlay.ranges, rangeEntry];
       const totalScore = normalizedPlay.totalScore + score;
       const hasLost = !contained && updatedRanges.length >= MAX_ATTEMPTS;
+      const attemptCount = Math.max(
+        updatedRanges.length,
+        existingPlay.guessCount ?? 0,
+        reportedGuessCount ?? 0,
+      );
 
       await ctx.db.patch(existingPlay._id, {
         ranges: updatedRanges,
         guesses: existingPlay.guesses ?? [],
         totalScore,
+        ...(reportedGuessCount !== undefined && { guessCount: attemptCount }),
         completedAt: contained || hasLost ? timestamp : existingPlay.completedAt,
         updatedAt: timestamp,
       });
@@ -275,6 +326,7 @@ export const submitRange = mutation({
         puzzle.date,
         contained,
         hasLost,
+        attemptCount,
         args.localDate,
       );
 
@@ -290,6 +342,7 @@ export const submitRange = mutation({
 
     const initialRanges = [rangeEntry];
     const totalScore = score;
+    const attemptCount = Math.max(initialRanges.length, reportedGuessCount ?? 0);
 
     await ctx.db.insert("plays", {
       userId,
@@ -297,6 +350,7 @@ export const submitRange = mutation({
       guesses: [],
       ranges: initialRanges,
       totalScore,
+      ...(reportedGuessCount !== undefined && { guessCount: attemptCount }),
       completedAt: contained ? timestamp : undefined,
       updatedAt: timestamp,
     });
@@ -308,6 +362,7 @@ export const submitRange = mutation({
       puzzle.date,
       contained,
       false,
+      attemptCount,
       args.localDate,
     );
 

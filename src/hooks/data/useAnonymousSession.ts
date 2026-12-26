@@ -77,7 +77,7 @@ export function useAnonymousSession(
   }, [puzzleId]);
 
   const addRange = useCallback(
-    (range: RangeGuess) => {
+    (range: RangeGuess, guessCount?: number) => {
       if (!puzzleId) return false;
 
       const currentRanges = getRangesSnapshot(puzzleId);
@@ -86,7 +86,7 @@ export function useAnonymousSession(
       const hasWon = targetYear !== undefined && range.score > 0;
       const isComplete = true;
 
-      return addRangeToLocalState(puzzleId, range, isComplete, hasWon);
+      return addRangeToLocalState(puzzleId, range, isComplete, hasWon, guessCount);
     },
     [puzzleId, targetYear],
   );

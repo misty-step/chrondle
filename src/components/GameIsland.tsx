@@ -110,7 +110,7 @@ export function GameIsland() {
   // Award only an accepted submission made here. Restores and other tabs are reads.
   const [acceptedDraft, setAcceptedDraft] = useState<string | null>(null);
   const submitAcceptedRange = useCallback(
-    async (input: { start: number; end: number; hintsUsed: number }) => {
+    async (input: { start: number; end: number; hintsUsed: number; guessCount?: number }) => {
       const accepted = await submitRange(input);
       if (accepted && puzzle) {
         const won = puzzle.targetYear >= input.start && puzzle.targetYear <= input.end;

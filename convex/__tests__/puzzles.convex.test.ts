@@ -802,5 +802,214 @@ describe("puzzles/mutations", () => {
         }),
       ).rejects.toThrow("Puzzle not found");
     });
+    it("increments totalPlays and perfectGames on first win and records completedAt on 6-miss loss", async () => {
+      const t = convexTest(schema, modules);
+
+      let winUserId: Id<"users">;
+      let lossUserId: Id<"users">;
+      let puzzleId: Id<"puzzles">;
+
+      await t.run(async (ctx) => {
+        winUserId = await ctx.db.insert("users", {
+          clerkId: "range_stats_win",
+          email: "win@test.com",
+          currentStreak: 0,
+          longestStreak: 0,
+          totalPlays: 0,
+          perfectGames: 0,
+          updatedAt: Date.now(),
+        });
+        lossUserId = await ctx.db.insert("users", {
+          clerkId: "range_stats_loss",
+          email: "loss@test.com",
+          currentStreak: 2,
+          longestStreak: 2,
+          totalPlays: 0,
+          perfectGames: 0,
+          updatedAt: Date.now(),
+        });
+        puzzleId = await ctx.db.insert("puzzles", {
+          puzzleNumber: 20,
+          date: "2024-01-15",
+          targetYear: 1969,
+          events: ["E1", "E2", "E3", "E4", "E5", "E6"],
+          playCount: 0,
+          avgGuesses: 0,
+          updatedAt: Date.now(),
+        });
+      });
+
+      // First-guess win increments totalPlays and perfectGames
+      await t.withIdentity({ subject: "range_stats_win" }).mutation(puzzlesMutations.submitRange, {
+        puzzleId: puzzleId!,
+        start: 1969,
+        end: 1969,
+        hintsUsed: 0,
+      });
+
+      const winUser = await t.run((ctx) => ctx.db.get(winUserId!));
+      expect(winUser?.totalPlays).toBe(1);
+      expect(winUser?.perfectGames).toBe(1);
+
+      // Six misses via submitRange set completedAt and increment totalPlays without perfectGames
+      const lossPlayer = t.withIdentity({ subject: "range_stats_loss" });
+      for (const year of [1900, 1910, 1920, 1930, 1940, 1950]) {
+        await lossPlayer.mutation(puzzlesMutations.submitRange, {
+          puzzleId: puzzleId!,
+          start: year,
+          end: year,
+          hintsUsed: 0,
+        });
+      }
+
+      const [lossUser, lossPlay] = await t.run(async (ctx) => [
+        await ctx.db.get(lossUserId!),
+        await ctx.db
+          .query("plays")
+          .withIndex("by_user_puzzle", (q) => q.eq("userId", lossUserId!).eq("puzzleId", puzzleId!))
+          .first(),
+      ]);
+      expect(lossPlay?.completedAt).toBeTypeOf("number");
+      expect(lossUser?.totalPlays).toBe(1);
+      expect(lossUser?.perfectGames).toBe(0);
+    });
+
+    it("records completedAt and totalPlays on 6-miss loss via submitGuess", async () => {
+      const t = convexTest(schema, modules);
+
+      let userId: Id<"users">;
+      let puzzleId: Id<"puzzles">;
+
+      await t.run(async (ctx) => {
+        userId = await ctx.db.insert("users", {
+          clerkId: "guess_loss_complete",
+          email: "guessloss@test.com",
+          currentStreak: 0,
+          longestStreak: 0,
+          totalPlays: 0,
+          perfectGames: 0,
+          updatedAt: Date.now(),
+        });
+        puzzleId = await ctx.db.insert("puzzles", {
+          puzzleNumber: 21,
+          date: "2024-01-15",
+          targetYear: 1969,
+          events: ["E1", "E2", "E3", "E4", "E5", "E6"],
+          playCount: 0,
+          avgGuesses: 0,
+          updatedAt: Date.now(),
+        });
+      });
+
+      const player = t.withIdentity({ subject: "guess_loss_complete" });
+      for (const guess of [1900, 1910, 1920, 1930, 1940, 1950]) {
+        await player.mutation(puzzlesMutations.submitGuess, {
+          puzzleId: puzzleId!,
+          guess,
+        });
+      }
+
+      const [user, play] = await t.run(async (ctx) => [
+        await ctx.db.get(userId!),
+        await ctx.db
+          .query("plays")
+          .withIndex("by_user_puzzle", (q) => q.eq("userId", userId!).eq("puzzleId", puzzleId!))
+          .first(),
+      ]);
+      expect(play?.completedAt).toBeTypeOf("number");
+      expect(user?.totalPlays).toBe(1);
+      expect(user?.perfectGames).toBe(0);
+    });
+
+    it("does not credit perfectGames when submitRange reports guessCount > 1", async () => {
+      const t = convexTest(schema, modules);
+
+      let twoGuessUserId: Id<"users">;
+      let oneGuessUserId: Id<"users">;
+      let puzzleId: Id<"puzzles">;
+
+      await t.run(async (ctx) => {
+        twoGuessUserId = await ctx.db.insert("users", {
+          clerkId: "closer_two_guess",
+          email: "twoguess@test.com",
+          currentStreak: 0,
+          longestStreak: 0,
+          totalPlays: 0,
+          perfectGames: 0,
+          updatedAt: Date.now(),
+        });
+        oneGuessUserId = await ctx.db.insert("users", {
+          clerkId: "closer_one_guess",
+          email: "oneguess@test.com",
+          currentStreak: 0,
+          longestStreak: 0,
+          totalPlays: 0,
+          perfectGames: 0,
+          updatedAt: Date.now(),
+        });
+        puzzleId = await ctx.db.insert("puzzles", {
+          puzzleNumber: 22,
+          date: "2024-01-16",
+          targetYear: 1969,
+          events: ["E1", "E2", "E3", "E4", "E5", "E6"],
+          playCount: 0,
+          avgGuesses: 0,
+          updatedAt: Date.now(),
+        });
+      });
+
+      // Closer mode: 1 miss + 1 hit sends exact winning range with guessCount: 2
+      await t.withIdentity({ subject: "closer_two_guess" }).mutation(puzzlesMutations.submitRange, {
+        puzzleId: puzzleId!,
+        start: 1969,
+        end: 1969,
+        hintsUsed: 0,
+        guessCount: 2,
+      });
+
+      const [twoGuessUser, twoGuessPlay, puzzleAfterTwo] = await t.run(async (ctx) => [
+        await ctx.db.get(twoGuessUserId!),
+        await ctx.db
+          .query("plays")
+          .withIndex("by_user_puzzle", (q) =>
+            q.eq("userId", twoGuessUserId!).eq("puzzleId", puzzleId!),
+          )
+          .first(),
+        await ctx.db.get(puzzleId!),
+      ]);
+      expect(twoGuessPlay?.completedAt).toBeTypeOf("number");
+      expect(twoGuessPlay?.guessCount).toBe(2);
+      expect(twoGuessUser?.totalPlays).toBe(1);
+      expect(twoGuessUser?.perfectGames).toBe(0);
+      expect(puzzleAfterTwo?.avgGuesses).toBe(2);
+
+      // Closer mode: first-guess win sends guessCount: 1 -> credits perfectGames
+      await t.withIdentity({ subject: "closer_one_guess" }).mutation(puzzlesMutations.submitRange, {
+        puzzleId: puzzleId!,
+        start: 1969,
+        end: 1969,
+        hintsUsed: 0,
+        guessCount: 1,
+      });
+
+      const [oneGuessUser, puzzleAfterBoth] = await t.run(async (ctx) => [
+        await ctx.db.get(oneGuessUserId!),
+        await ctx.db.get(puzzleId!),
+      ]);
+      expect(oneGuessUser?.totalPlays).toBe(1);
+      expect(oneGuessUser?.perfectGames).toBe(1);
+      expect(puzzleAfterBoth?.avgGuesses).toBe(1.5);
+
+      // Invalid guessCount is rejected
+      await expect(
+        t.withIdentity({ subject: "closer_one_guess" }).mutation(puzzlesMutations.submitRange, {
+          puzzleId: puzzleId!,
+          start: 1969,
+          end: 1969,
+          hintsUsed: 0,
+          guessCount: 0,
+        }),
+      ).rejects.toThrow("Invalid guess count");
+    });
   });
 });
