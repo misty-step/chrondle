@@ -134,13 +134,13 @@ describe("computeProximityScale", () => {
 
     it("handles BC/AD boundary", () => {
       const result = computeProximityScale({
-        rangeStart: -50,
-        rangeEnd: 50,
-        targetYear: 0,
+        rangeStart: -1,
+        rangeEnd: 2,
+        targetYear: 1,
       });
 
-      expect(result.axisStart).toBe(-50);
-      expect(result.axisEnd).toBe(50);
+      expect(result.axisStart).toBe(-1);
+      expect(result.axisEnd).toBe(2);
       expect(result.targetPct).toBe(50);
     });
 

@@ -10,6 +10,12 @@ import { GAME_CONFIG } from "@/lib/constants";
 import { SCORING_CONSTANTS } from "@/lib/scoring";
 
 describe("rangeValidation", () => {
+  it.each([0, -0, 0.5, NaN])("rejects invalid calendar year %s", (year) => {
+    expect(validateGuessSubmission(year, 0, 2025).valid).toBe(false);
+    expect(validateRangeSubmission(year, 1).valid).toBe(false);
+    expect(validateRangeSubmission(-1, year).valid).toBe(false);
+  });
+
   describe("validateGuessSubmission", () => {
     const currentYear = 2025;
 
@@ -26,11 +32,6 @@ describe("rangeValidation", () => {
 
       it("accepts current year", () => {
         const result = validateGuessSubmission(currentYear, 0, currentYear);
-        expect(result.valid).toBe(true);
-      });
-
-      it("accepts year 0", () => {
-        const result = validateGuessSubmission(0, 0, currentYear);
         expect(result.valid).toBe(true);
       });
 
@@ -187,7 +188,7 @@ describe("rangeValidation", () => {
     });
 
     it("handles BC to AD spanning range", () => {
-      expect(calculateRangeWidth(-50, 50)).toBe(101);
+      expect(calculateRangeWidth(-50, 50)).toBe(100);
     });
   });
 

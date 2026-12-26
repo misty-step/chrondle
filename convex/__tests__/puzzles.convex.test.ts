@@ -430,13 +430,19 @@ describe("puzzles/mutations", () => {
         });
       });
 
-      // Use withIdentity to mock authentication - server derives userId from auth
-      const result = await t
-        .withIdentity({ subject: clerkId })
-        .mutation(puzzlesMutations.submitGuess, {
+      // An invalid calendar year must not consume the first attempt.
+      const player = t.withIdentity({ subject: clerkId });
+      await expect(
+        player.mutation(puzzlesMutations.submitGuess, {
           puzzleId: puzzleId!,
-          guess: 1970,
-        });
+          guess: 0,
+        }),
+      ).rejects.toThrow(/nonzero/);
+
+      const result = await player.mutation(puzzlesMutations.submitGuess, {
+        puzzleId: puzzleId!,
+        guess: 1970,
+      });
 
       expect(result.correct).toBe(false);
       expect(result.guesses).toEqual([1970]);

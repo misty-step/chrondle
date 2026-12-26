@@ -1,12 +1,16 @@
-import type { Metadata } from "next";
+import type { ResolvingMetadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import Link from "next/link";
 import { LegalDocumentShell } from "@/components/legal/LegalDocumentShell";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy | Chrondle",
-  description:
+export function generateMetadata(_: unknown, parent: ResolvingMetadata) {
+  return pageMetadata(
+    parent,
+    "/privacy",
+    "Privacy Policy | Chrondle",
     "Plain-English privacy policy for Chrondle, operated by Misty Step: passwordless sign-in, Cloudflare R2 Atlas storage, Stripe billing, anonymous PostHog analytics, and scrubbed Sentry error reporting.",
-};
+  );
+}
 
 const SUMMARY_ITEMS = [
   {

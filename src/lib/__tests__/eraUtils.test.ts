@@ -27,8 +27,8 @@ describe("eraUtils", () => {
     });
 
     it("should handle year 0 edge case", () => {
-      expect(convertToInternalYear(0, "BC")).toBe(0);
-      expect(convertToInternalYear(0, "AD")).toBe(0);
+      expect(() => convertToInternalYear(0, "BC")).toThrow(RangeError);
+      expect(() => convertToInternalYear(0, "AD")).toThrow(RangeError);
     });
 
     describe("with negative input warning", () => {
@@ -70,8 +70,8 @@ describe("eraUtils", () => {
       expect(convertFromInternalYear(2024)).toEqual({ year: 2024, era: "AD" });
     });
 
-    it("should treat year 0 as AD", () => {
-      expect(convertFromInternalYear(0)).toEqual({ year: 0, era: "AD" });
+    it("rejects zero in either direction", () => {
+      expect(() => convertFromInternalYear(0)).toThrow(RangeError);
     });
 
     it("should handle large years correctly", () => {
@@ -97,7 +97,7 @@ describe("eraUtils", () => {
     });
 
     it("should validate AD years within range", () => {
-      expect(isValidEraYear(0, "AD")).toBe(true); // 0 is valid for AD
+      expect(isValidEraYear(0, "AD")).toBe(false);
       expect(isValidEraYear(1, "AD")).toBe(true);
       expect(isValidEraYear(1969, "AD")).toBe(true);
       expect(isValidEraYear(2024, "AD")).toBe(true);
@@ -129,8 +129,8 @@ describe("eraUtils", () => {
     });
 
     it("should handle year 0", () => {
-      expect(formatEraYear(0, "BC")).toBe("0 BC");
-      expect(formatEraYear(0, "AD")).toBe("0 AD");
+      expect(formatEraYear(0, "BC")).toBe("—");
+      expect(formatEraYear(0, "AD")).toBe("—");
     });
 
     it("should ensure positive display even with negative input", () => {
@@ -180,6 +180,8 @@ describe("eraUtils", () => {
 
     it("should return null for invalid formats", () => {
       expect(parseEraYearString("")).toBe(null);
+      expect(parseEraYearString("0 AD")).toBeNull();
+      expect(parseEraYearString("000 BC")).toBeNull();
       expect(parseEraYearString("invalid")).toBe(null);
       expect(parseEraYearString("776")).toBe(null);
       expect(parseEraYearString("BC 776")).toBe(null);
@@ -198,7 +200,7 @@ describe("eraUtils", () => {
 
     it("should return correct range for AD era", () => {
       const adRange = getEraYearRange("AD");
-      expect(adRange.min).toBe(0);
+      expect(adRange.min).toBe(1);
       expect(adRange.max).toBeGreaterThan(2020); // Current year
       expect(adRange.max).toBeLessThan(3000); // Reasonable upper bound
     });
@@ -238,12 +240,12 @@ describe("eraUtils", () => {
     it("should decrement year within AD bounds", () => {
       expect(adjustYearWithinEra(1969, "AD", -1)).toBe(1968);
       expect(adjustYearWithinEra(100, "AD", -50)).toBe(50);
-      expect(adjustYearWithinEra(5, "AD", -5)).toBe(0);
+      expect(adjustYearWithinEra(5, "AD", -5)).toBe(1);
     });
 
     it("should clamp to AD minimum", () => {
-      expect(adjustYearWithinEra(5, "AD", -10)).toBe(0);
-      expect(adjustYearWithinEra(0, "AD", -1)).toBe(0);
+      expect(adjustYearWithinEra(5, "AD", -10)).toBe(1);
+      expect(adjustYearWithinEra(0, "AD", -1)).toBe(1);
     });
 
     it("should clamp to AD maximum", () => {

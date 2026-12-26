@@ -27,12 +27,8 @@ describe("Display Formatting Utilities", () => {
     });
 
     it("formats with abbreviated style", () => {
-      expect(formatYearWithOptions(-776, { style: "abbreviated" })).toBe(
-        "776 B",
-      );
-      expect(formatYearWithOptions(1969, { style: "abbreviated" })).toBe(
-        "1969 A",
-      );
+      expect(formatYearWithOptions(-776, { style: "abbreviated" })).toBe("776 B");
+      expect(formatYearWithOptions(1969, { style: "abbreviated" })).toBe("1969 A");
     });
 
     it("formats with BCE/CE style", () => {
@@ -55,8 +51,10 @@ describe("Display Formatting Utilities", () => {
       expect(formatYearWithOptions(1969, { lowercase: true })).toBe("1969 ad");
     });
 
-    it("handles year 0 as AD", () => {
-      expect(formatYearWithOptions(0)).toBe("0 AD");
+    it("never displays zero as a year", () => {
+      expect(formatYearWithOptions(0)).toBe("—");
+      expect(formatCentury(0)).toBe("—");
+      expect(formatYearRange(0, 1)).toBe("—");
     });
   });
 
@@ -73,9 +71,7 @@ describe("Display Formatting Utilities", () => {
 
     it("applies formatting options", () => {
       expect(formatYearWithEra(776, "BC", { style: "bce-ce" })).toBe("776 BCE");
-      expect(formatYearWithEra(1969, "AD", { style: "compact" })).toBe(
-        "1969ad",
-      );
+      expect(formatYearWithEra(1969, "AD", { style: "compact" })).toBe("1969ad");
     });
   });
 
@@ -105,9 +101,7 @@ describe("Display Formatting Utilities", () => {
     });
 
     it("applies formatting options", () => {
-      expect(formatYearRange(-776, -500, { style: "bce-ce" })).toBe(
-        "776–500 BCE",
-      );
+      expect(formatYearRange(-776, -500, { style: "bce-ce" })).toBe("776–500 BCE");
       expect(formatYearRange(100, 200, { style: "compact" })).toBe("100–200ad");
     });
 
@@ -205,7 +199,7 @@ describe("Display Formatting Utilities", () => {
     it("identifies same AD era", () => {
       expect(isSameEra(100, 200)).toBe(true);
       expect(isSameEra(1, 2024)).toBe(true);
-      expect(isSameEra(0, 100)).toBe(true);
+      expect(isSameEra(0, 100)).toBe(false);
     });
 
     it("identifies different eras", () => {

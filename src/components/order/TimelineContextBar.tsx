@@ -1,5 +1,6 @@
 "use client";
 
+import { yearDistance } from "@/lib/calendarYear";
 import { useMemo } from "react";
 import type { OrderEvent } from "@/types/orderGameState";
 
@@ -16,7 +17,7 @@ export function TimelineContextBar({ events }: TimelineContextBarProps) {
     const years = events.map((event) => event.year);
     const earliest = Math.min(...years);
     const latest = Math.max(...years);
-    const yearSpan = Math.abs(latest - earliest);
+    const yearSpan = yearDistance(latest, earliest);
 
     // Format span nicely
     if (yearSpan >= 1000) {

@@ -3,6 +3,7 @@
  * Provides statistical analysis for game performance and guess accuracy
  */
 
+import { isCalendarYear, yearDistance } from "@/lib/calendarYear";
 import { logger } from "@/lib/logger";
 
 /**
@@ -33,7 +34,7 @@ export function calculateClosestGuess(
   guesses: number[],
   targetYear: number,
 ): ClosestGuessResult | null {
-  if (!Array.isArray(guesses) || guesses.length === 0 || typeof targetYear !== "number") {
+  if (!Array.isArray(guesses) || guesses.length === 0 || !isCalendarYear(targetYear)) {
     return null;
   }
 
@@ -42,18 +43,18 @@ export function calculateClosestGuess(
     let closestGuess = guesses[0];
 
     for (const guess of guesses) {
-      if (typeof guess !== "number" || !isFinite(guess)) {
+      if (!isCalendarYear(guess)) {
         continue;
       }
 
-      const distance = Math.abs(guess - targetYear);
+      const distance = yearDistance(guess, targetYear);
       if (distance < closestDistance) {
         closestDistance = distance;
         closestGuess = guess;
       }
     }
 
-    return { guess: closestGuess, distance: closestDistance };
+    return closestDistance === Infinity ? null : { guess: closestGuess, distance: closestDistance };
   } catch (error) {
     logger.error("Closest guess calculation failed:", error);
     return null;

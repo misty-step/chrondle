@@ -1459,15 +1459,23 @@ body::after {
 }
 
 .archive-filter {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+}
+.archive-filter label {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding-left: 28px;
   min-height: 46px;
   cursor: pointer;
   font-size: 14px;
   color: var(--mb-muted);
 }
 .archive-filter input {
+  position: absolute;
+  cursor: pointer;
   width: 18px;
   height: 18px;
   accent-color: var(--mb-accent-text);
@@ -1482,6 +1490,7 @@ body::after {
   font-size: 14px;
 }
 .archive-nav a {
+  min-width: 44px;
   display: flex;
   min-height: 44px;
   align-items: center;

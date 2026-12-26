@@ -1,3 +1,4 @@
+import { isCalendarYear } from "../../src/lib/calendarYear";
 import { v } from "convex/values";
 import { mutation, internalMutation } from "../_generated/server";
 import { getAuthenticatedUser } from "../users/helpers";
@@ -102,7 +103,7 @@ export const submitGuess = mutation({
     }
     const userId = user._id;
 
-    // Get the puzzle to check the target year
+    if (!isCalendarYear(args.guess)) throw new Error("Expected a nonzero integer year");
     const puzzle = await ctx.db.get(args.puzzleId);
     if (!puzzle) {
       throw new Error("Puzzle not found");

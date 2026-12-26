@@ -1,5 +1,6 @@
 "use client";
 
+import { yearDistance } from "@/lib/calendarYear";
 import React from "react";
 import { cn } from "@/lib/utils";
 
@@ -24,7 +25,7 @@ export const EmojiTimeline: React.FC<EmojiTimelineProps> = ({
     <div className={cn("flex items-center justify-center gap-1", className)}>
       {emojis.map((emoji, index) => {
         const guess = guesses[index];
-        const distance = Math.abs(guess - targetYear);
+        const distance = yearDistance(guess, targetYear);
         const isCorrect = guess === targetYear;
 
         return (

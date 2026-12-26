@@ -173,6 +173,10 @@ async function main() {
         console.error(`FAIL ${failures.at(-1)}`);
       }
     }
+    const guide = await worker.fetch(new URL("/llms.txt", origin));
+    assert.equal(guide.status, 200);
+    assert.match(guide.headers.get("content-type") ?? "", /^text\/plain/);
+    assert.equal(await guide.text(), readFileSync("public/llms.txt", "utf8"));
     const robots = await worker.fetch(new URL("/robots.txt", origin));
     assert.equal(robots.status, 200);
     assert.equal(robots.headers.get("x-chrondle-runtime"), "rust");
@@ -225,6 +229,7 @@ async function main() {
     assert.equal(health.status, 503, "Isolated backend must be unreachable");
     const body = await health.json();
     if (process.env.CHRONDLE_REVISION) assert.equal(body.revision, process.env.CHRONDLE_REVISION);
+    assert.equal(body.ok, false);
     assert.equal(body.error, "Convex connectivity failed");
     assert.equal(body.checks.convex, "unhealthy");
     assert.equal(body.version, releases[0].version);

@@ -10,6 +10,7 @@
  * - Aligned with Convex backend schema
  */
 
+import { isCalendarYear } from "../lib/calendarYear";
 import { Id } from "convex/_generated/dataModel";
 
 /**
@@ -108,6 +109,7 @@ export function isValidPuzzle(puzzle: unknown): puzzle is Puzzle {
   return (
     typeof p.id === "string" &&
     typeof p.targetYear === "number" &&
+    isCalendarYear(p.targetYear) &&
     Array.isArray(p.events) &&
     p.events.length === 6 &&
     p.events.every((e) => typeof e === "string") &&

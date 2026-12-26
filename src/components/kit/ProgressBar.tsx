@@ -1,5 +1,6 @@
 "use client";
 
+import { yearDistance } from "@/lib/calendarYear";
 import React, { useState, useCallback, useMemo } from "react";
 import { formatYear } from "@/lib/displayFormatting";
 
@@ -106,7 +107,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   const segments = useMemo((): ProgressSegment[] => {
     return Array.from({ length: maxGuesses }, (_, index) => {
       const guess = guesses[index] || null;
-      const distance = guess ? Math.abs(guess - targetYear) : 0;
+      const distance = guess ? yearDistance(guess, targetYear) : 0;
       const distanceData = guess ? getDistanceColor(distance) : DISTANCE_COLORS[0];
       const hint = events[index] || "";
 

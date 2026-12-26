@@ -3,6 +3,7 @@
  * Provides consistent year and era formatting across the entire application
  */
 
+import { isCalendarYear } from "./calendarYear";
 import type { Era } from "./eraUtils";
 
 /**
@@ -26,6 +27,7 @@ export interface FormatOptions {
  * @returns Formatted year string
  */
 export function formatYearWithOptions(year: number, options: FormatOptions = {}): string {
+  if (!isCalendarYear(year)) return "—";
   const { style = "standard", includeEra = true, lowercase = false } = options;
 
   const absYear = Math.abs(year);
@@ -95,6 +97,7 @@ export function formatYearRange(
   endYear: number,
   options: FormatOptions = {},
 ): string {
+  if (!isCalendarYear(startYear) || !isCalendarYear(endYear)) return "—";
   const start = formatYearWithOptions(startYear, options);
   const end = formatYearWithOptions(endYear, options);
 
@@ -157,6 +160,7 @@ export function formatYearDistance(distance: number): string {
  */
 export function formatCentury(year: number): string {
   const absYear = Math.abs(year);
+  if (!isCalendarYear(year)) return "—";
   const century = Math.ceil(absYear / 100);
   const isBC = year < 0;
 
@@ -218,7 +222,7 @@ export function formatEra(era: Era, style: FormatStyle = "standard"): string {
  * @returns True if both years are in the same era
  */
 export function isSameEra(year1: number, year2: number): boolean {
-  return (year1 < 0 && year2 < 0) || (year1 >= 0 && year2 >= 0);
+  return (year1 < 0 && year2 < 0) || (year1 > 0 && year2 > 0);
 }
 
 /**

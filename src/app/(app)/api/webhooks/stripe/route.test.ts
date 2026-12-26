@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { webcrypto } from "node:crypto";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import Stripe from "stripe";
 
 const actionMock = vi.fn();
@@ -45,7 +46,13 @@ describe("/api/webhooks/stripe", () => {
     return POST({ text: async () => body } as any);
   }
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   beforeEach(() => {
+    // The global test stub only implements randomUUID. Exercise real WebCrypto here.
+    vi.stubGlobal("crypto", webcrypto);
     vi.clearAllMocks();
     process.env.STRIPE_SYNC_SECRET = "sync_secret";
     process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";

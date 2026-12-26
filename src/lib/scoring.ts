@@ -1,3 +1,4 @@
+import { isCalendarYear, yearDistance, yearIndex } from "./calendarYear";
 import { HintCount, ScoreResult } from "../types/range";
 
 export const SCORING_CONSTANTS = {
@@ -40,6 +41,9 @@ function validateInputs(
     assertFinite(value, label);
   });
 
+  if (![start, end, answer].every(isCalendarYear))
+    throw new RangeError("Expected nonzero integer years");
+
   if (tolerance < 0) {
     throw new Error("tolerance cannot be negative");
   }
@@ -50,9 +54,9 @@ function validateInputs(
 }
 
 function calculateWidth(start: number, end: number): number {
-  const width = end - start + 1;
+  const width = yearDistance(start, end) + 1;
 
-  if (width <= 0) {
+  if (start > end) {
     throw new Error("start year must be less than or equal to end year");
   }
 
@@ -83,9 +87,9 @@ export function scoreRangeDetailed(
   validateInputs(start, end, answer, tolerance, hintsUsed);
   const width = calculateWidth(start, end);
 
-  const lowerBound = start - tolerance;
-  const upperBound = end + tolerance;
-  const contains = answer >= lowerBound && answer <= upperBound;
+  const lowerBound = yearIndex(start) - tolerance;
+  const upperBound = yearIndex(end) + tolerance;
+  const contains = yearIndex(answer) >= lowerBound && yearIndex(answer) <= upperBound;
 
   if (!contains) {
     return {
@@ -153,7 +157,7 @@ export function computeScoreBreakdown(
   end: number,
   hintsUsed: HintCount = 0,
 ): ScoreBreakdown {
-  validateInputs(start, end, 0, 0, hintsUsed);
+  validateInputs(start, end, start, 0, hintsUsed);
   const width = calculateWidth(start, end);
 
   const basePotential = MAX_SCORES_BY_HINTS[0];

@@ -1,3 +1,5 @@
+import type { ResolvingMetadata } from "next";
+import { pageMetadata } from "@/lib/site";
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,13 +9,27 @@ import { getServerSession } from "@/lib/auth/server";
 import { headers } from "next/headers";
 import { AppHeader } from "@/components/AppHeader";
 import { Footer } from "@/components/Footer";
-import { Button } from "@/components/ui/button";
-import { CaretLeft, CaretRight, ClockCounterClockwise, ChartBar } from "@/components/kit/icons/ssr";
+import { ArchivePagination } from "@/components/archive/ArchivePagination";
+import { ClockCounterClockwise, ChartBar } from "@/components/kit/icons/ssr";
 import { ArchiveErrorBoundary } from "@/components/ArchiveErrorBoundary";
 import { ArchiveGrid } from "@/components/archive/ArchiveGrid";
 import { UserCreationHandler } from "@/components/UserCreationHandler";
 import Loading from "./loading";
 import { logger } from "@/lib/logger";
+
+export async function generateMetadata(
+  { searchParams }: ArchivePageProps,
+  parent: ResolvingMetadata,
+) {
+  const page = validatePageParam((await searchParams).page);
+  const suffix = page === 1 ? "" : "?page=" + page;
+  return pageMetadata(
+    parent,
+    "/archive" + suffix,
+    "Classic puzzle archive · Chrondle",
+    "Browse past Classic editions and guess the year from historical clues.",
+  );
+}
 
 interface PuzzleCardData {
   id?: string;
@@ -33,7 +49,7 @@ function validatePageParam(pageParam: string | undefined): number {
   const DEFAULT_PAGE = 1;
   const MAX_PAGE = 10000; // Reasonable upper limit
 
-  if (!pageParam) return DEFAULT_PAGE;
+  if (typeof pageParam !== "string") return DEFAULT_PAGE;
 
   // Trim whitespace
   const trimmed = pageParam.trim();
@@ -275,13 +291,13 @@ async function ArchivePageContent({ searchParams }: ArchivePageProps): Promise<R
           <div className="mb-6 flex gap-2">
             <Link
               href="/archive"
-              className="bg-classic-bg text-classic-accent flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
+              className="bg-classic-bg text-classic-accent flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold"
             >
               <ClockCounterClockwise className="h-4 w-4" /> Classic
             </Link>
             <Link
               href="/archive/order"
-              className="text-muted-foreground hover:text-foreground hover:bg-surface-inset flex items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors"
+              className="text-muted-foreground hover:text-foreground hover:bg-surface-inset flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors"
             >
               <ChartBar className="h-4 w-4" /> Order
             </Link>
@@ -343,56 +359,11 @@ async function ArchivePageContent({ searchParams }: ArchivePageProps): Promise<R
               {/* Archive grid - filters by local date to hide future puzzles */}
               <ArchiveGrid guest={!authUser} puzzles={paginatedData} />
 
-              {/* Pagination controls */}
-              {totalPages > 1 && (
-                <div className="mt-8 flex items-center justify-center gap-2">
-                  {currentPage > 1 ? (
-                    <Link href={`/archive?page=${currentPage - 1}`}>
-                      <Button
-                        variant="outline"
-                        size="default"
-                        className="h-10 w-10 rounded-full p-0 sm:h-8 sm:w-8"
-                      >
-                        <CaretLeft className="h-4 w-4" />
-                      </Button>
-                    </Link>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      size="default"
-                      disabled
-                      className="h-10 w-10 rounded-full p-0 sm:h-8 sm:w-8"
-                    >
-                      <CaretLeft className="h-4 w-4" />
-                    </Button>
-                  )}
-
-                  <span className="text-muted-foreground px-2 font-mono text-sm tabular-nums sm:px-4">
-                    Page {currentPage} of {totalPages}
-                  </span>
-
-                  {currentPage < totalPages ? (
-                    <Link href={`/archive?page=${currentPage + 1}`}>
-                      <Button
-                        variant="outline"
-                        size="default"
-                        className="h-10 w-10 rounded-full p-0 sm:h-8 sm:w-8"
-                      >
-                        <CaretRight className="h-4 w-4" />
-                      </Button>
-                    </Link>
-                  ) : (
-                    <Button
-                      variant="outline"
-                      size="default"
-                      disabled
-                      className="h-10 w-10 rounded-full p-0 sm:h-8 sm:w-8"
-                    >
-                      <CaretRight className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-              )}
+              <ArchivePagination
+                path="/archive"
+                currentPage={currentPage}
+                totalPages={totalPages}
+              />
             </>
           )}
         </main>

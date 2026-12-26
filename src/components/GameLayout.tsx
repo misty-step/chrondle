@@ -209,6 +209,7 @@ function ClassicSession(props: GameLayoutProps) {
       {headerContent && <div>{headerContent}</div>}
 
       <div className="play-sheet classic" role={isArchive ? "main" : undefined}>
+        <h1 className="sr-only">Chrondle Classic</h1>
         {!legacy && gameState.puzzle ? (
           <>
             <Closer

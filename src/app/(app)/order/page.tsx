@@ -1,3 +1,5 @@
+import type { ResolvingMetadata } from "next";
+import { pageMetadata } from "@/lib/site";
 // Server component for the Order mode.
 
 import React, { Suspense } from "react";
@@ -9,6 +11,15 @@ import { LoadingShell } from "@/components/LoadingShell";
 import { logger } from "@/lib/logger";
 import { isBackendUnavailablePreloadError } from "@/lib/preloadQueryAvailability";
 import { getUTCDateString } from "@/lib/time/dailyDate";
+
+export function generateMetadata(_: unknown, parent: ResolvingMetadata) {
+  return pageMetadata(
+    parent,
+    "/order",
+    "Order · Daily timeline puzzle · Chrondle",
+    "Build a timeline by placing five historical events in chronological order, one story at a time.",
+  );
+}
 
 export default async function OrderPage() {
   let preloadedPuzzle = null;

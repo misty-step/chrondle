@@ -14,6 +14,7 @@
  * start/end years, and the target year, are deliberately never read here).
  */
 
+import { yearDistance } from "@/lib/calendarYear";
 import type { RangeGuess } from "@/types/range";
 import { logger } from "@/lib/logger";
 import { buildShareHeader, buildShareText, CHRONDLE_URL } from "./format";
@@ -32,7 +33,7 @@ function getPrimaryRange(ranges: RangeGuess[]): RangeGuess | undefined {
 }
 
 function widthOf(range: RangeGuess): number {
-  return range.end - range.start + 1;
+  return yearDistance(range.start, range.end) + 1;
 }
 
 function getScoreEmoji(score: number, hasWon: boolean): string {

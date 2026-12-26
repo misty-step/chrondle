@@ -72,14 +72,14 @@ describe("isValidPuzzle", () => {
       expect(validPuzzle.events).toHaveLength(6);
     });
 
-    it("returns true for puzzle with various targetYear values", () => {
+    it("accepts historical BC and AD targets but rejects zero", () => {
       const ancientPuzzle = { ...validPuzzle, targetYear: -500 }; // BC
       const modernPuzzle = { ...validPuzzle, targetYear: 2024 };
       const yearZeroPuzzle = { ...validPuzzle, targetYear: 0 };
 
       expect(isValidPuzzle(ancientPuzzle)).toBe(true);
       expect(isValidPuzzle(modernPuzzle)).toBe(true);
-      expect(isValidPuzzle(yearZeroPuzzle)).toBe(true);
+      expect(isValidPuzzle(yearZeroPuzzle)).toBe(false);
     });
   });
 
