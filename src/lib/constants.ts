@@ -30,10 +30,15 @@ export const GAME_CONFIG = {
   MAX_GUESSES: 6,
   MIN_EVENTS_REQUIRED: 6,
   MIN_YEAR: -3000,
-  MAX_YEAR: new Date().getFullYear(),
+  // Workers can report 1970 during module initialization. Read the clock at use time.
+  get MAX_YEAR() {
+    return new Date().getFullYear();
+  },
   YEAR_VALIDATION_BOUNDS: {
     MIN: -3000,
-    MAX: new Date().getFullYear(),
+    get MAX(): number {
+      return GAME_CONFIG.MAX_YEAR;
+    },
   },
 } as const;
 
