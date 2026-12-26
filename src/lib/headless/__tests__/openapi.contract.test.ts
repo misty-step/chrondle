@@ -239,6 +239,8 @@ describe("OpenAPI 3.1.0, /llms.txt, and /api/health contract", () => {
     expect(content).toContain("/api/v1/puzzles/order/daily");
     expect(content).toContain("/api/v1/games/order/sessions");
     expect(content).toContain("/api/table");
+    expect(content).toContain("POST /api/auth/passkey/verify-registration");
+    expect(content).toContain('"createSession": true');
     expect(content).toContain("X-Chrondle-API-Version");
     expect(content).toContain("no year zero");
     expect(content).not.toMatch(/targetYear/i);
@@ -404,6 +406,19 @@ describe("OpenAPI 3.1.0, /llms.txt, and /api/health contract", () => {
     };
     expect(verifyRegistrationOp.security).toEqual([{}, { sessionCookie: [] }]);
     expect(verifyRegistrationOp.responses?.["401"]).toBeUndefined();
+    expect(verifyRegistrationOp).toMatchObject({
+      description: expect.stringContaining("createSession: true"),
+      requestBody: {
+        content: {
+          "application/json": {
+            schema: {
+              required: ["response"],
+              properties: { createSession: { type: "boolean", default: false } },
+            },
+          },
+        },
+      },
+    });
 
     // Confirm /api/auth/token still requires authentication for guests and OpenAPI documents it
     const tokenRes = await auth.handler(
