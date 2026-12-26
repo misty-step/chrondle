@@ -719,14 +719,10 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
         },
       },
       "/api/auth/passkey/generate-authenticate-options": {
-        post: {
+        get: {
           tags: ["Auth"],
           operationId: "generatePasskeyAuthOptions",
           summary: "Generate WebAuthn passkey authentication challenge",
-          requestBody: {
-            required: false,
-            content: { "application/json": { schema: { type: "object" } } },
-          },
           responses: {
             "200": { description: "WebAuthn authentication options" },
           },

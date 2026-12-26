@@ -41,6 +41,22 @@ function getAttemptCount(play: NormalizedPlay | null): number {
   return play.ranges.length;
 }
 
+async function recordCompletedClassicUserStats(
+  ctx: Parameters<typeof updatePuzzleStats>[0],
+  userId: Id<"users">,
+  options: { won: boolean; attemptCount: number },
+): Promise<void> {
+  const user = await ctx.db.get(userId);
+  if (!user) return;
+
+  await ctx.db.patch(userId, {
+    totalPlays: user.totalPlays + 1,
+    perfectGames:
+      options.won && options.attemptCount === 1 ? user.perfectGames + 1 : user.perfectGames,
+    updatedAt: Date.now(),
+  });
+}
+
 async function handlePostRangeSubmission(
   ctx: Parameters<typeof updatePuzzleStats>[0],
   userId: Id<"users">,
@@ -48,10 +64,12 @@ async function handlePostRangeSubmission(
   puzzleDate: string,
   hasWon: boolean,
   hasLost: boolean,
+  attemptCount: number,
   localDate?: string,
 ): Promise<void> {
   if (hasWon) {
     await updatePuzzleStats(ctx, puzzleId);
+    await recordCompletedClassicUserStats(ctx, userId, { won: true, attemptCount });
     try {
       await updateUserStreak(ctx, userId, true, puzzleDate, localDate);
     } catch (error) {
@@ -61,6 +79,8 @@ async function handlePostRangeSubmission(
   }
 
   if (hasLost) {
+    await updatePuzzleStats(ctx, puzzleId);
+    await recordCompletedClassicUserStats(ctx, userId, { won: false, attemptCount });
     try {
       await updateUserStreak(ctx, userId, false, puzzleDate, localDate);
     } catch (error) {
@@ -131,16 +151,22 @@ export const submitGuess = mutation({
 
       // Add guess to existing play
       const updatedGuesses = [...existingGuesses, args.guess];
+      const hasLost = !isCorrect && updatedGuesses.length >= MAX_ATTEMPTS;
+      const now = Date.now();
 
       await ctx.db.patch(existingPlay._id, {
         guesses: updatedGuesses,
-        completedAt: isCorrect ? Date.now() : undefined,
-        updatedAt: Date.now(),
+        completedAt: isCorrect || hasLost ? now : undefined,
+        updatedAt: now,
       });
 
-      // Update puzzle stats and streak
+      // Update puzzle stats, user totals, and streak
       if (isCorrect) {
         await updatePuzzleStats(ctx, args.puzzleId);
+        await recordCompletedClassicUserStats(ctx, userId, {
+          won: true,
+          attemptCount: updatedGuesses.length,
+        });
 
         // Update streak with error handling to prevent breaking puzzle submission
         try {
@@ -149,7 +175,13 @@ export const submitGuess = mutation({
           console.error("[submitGuess] Streak update failed (non-critical):", error);
           // Continue - puzzle submission still succeeds even if streak update fails
         }
-      } else if (updatedGuesses.length >= MAX_ATTEMPTS) {
+      } else if (hasLost) {
+        await updatePuzzleStats(ctx, args.puzzleId);
+        await recordCompletedClassicUserStats(ctx, userId, {
+          won: false,
+          attemptCount: updatedGuesses.length,
+        });
+
         // Game lost - reset streak to 0 (only for today's daily puzzle)
         try {
           await updateUserStreak(ctx, userId, false, puzzle.date);
@@ -174,9 +206,10 @@ export const submitGuess = mutation({
         updatedAt: Date.now(),
       });
 
-      // Update puzzle stats and streak
+      // Update puzzle stats, user totals, and streak
       if (isCorrect) {
         await updatePuzzleStats(ctx, args.puzzleId);
+        await recordCompletedClassicUserStats(ctx, userId, { won: true, attemptCount: 1 });
         await updateUserStreak(ctx, userId, true, puzzle.date);
       }
       // Note: For new play records, we never have MAX_ATTEMPTS on first submission
@@ -275,6 +308,7 @@ export const submitRange = mutation({
         puzzle.date,
         contained,
         hasLost,
+        updatedRanges.length,
         args.localDate,
       );
 
@@ -308,6 +342,7 @@ export const submitRange = mutation({
       puzzle.date,
       contained,
       false,
+      initialRanges.length,
       args.localDate,
     );
 

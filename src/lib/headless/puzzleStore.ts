@@ -284,7 +284,7 @@ const defaultConvexStore: HeadlessStore = {
     };
   },
 
-  async persistClassicCompletion(requestHeaders, { puzzle, guesses, won }) {
+  async persistClassicCompletion(requestHeaders, { puzzle, guesses, won, cluesUsed }) {
     const session = await getServerSession(requestHeaders);
     if (!session) {
       return { persisted: false, reason: "anonymous" };
@@ -301,21 +301,42 @@ const defaultConvexStore: HeadlessStore = {
       if (!user) {
         user = await client.mutation(api.users.getOrCreateCurrentUser, {});
       }
+      if (!user?._id) {
+        return { persisted: false, reason: "user_not_found" };
+      }
 
-      if (won) {
+      const existingPlay = (await client.query(api.puzzles.getUserPlay, {
+        userId: user._id,
+        puzzleId: puzzle.id,
+      })) as { completedAt?: number; ranges?: unknown[] } | null;
+
+      if (existingPlay?.completedAt) {
+        const stats = await readAuthenticatedStats(requestHeaders);
+        return { persisted: false, reason: "already_recorded", stats };
+      }
+
+      const existingAttempts = Array.isArray(existingPlay?.ranges) ? existingPlay.ranges.length : 0;
+      const remainingSlots = Math.max(0, 6 - existingAttempts);
+      if (remainingSlots === 0) {
+        const stats = await readAuthenticatedStats(requestHeaders);
+        return { persisted: false, reason: "already_recorded", stats };
+      }
+
+      const clampedHints = Math.max(0, Math.min(6, Math.max(0, cluesUsed - 1)));
+      const misses = guesses.filter((year) => year !== puzzle.targetYear);
+      const guessesToPersist = won
+        ? [...misses.slice(0, Math.max(0, remainingSlots - 1)), puzzle.targetYear]
+        : misses.slice(0, remainingSlots);
+
+      for (let i = 0; i < guessesToPersist.length; i += 1) {
+        const guessYear = guessesToPersist[i];
+        const isLast = i === guessesToPersist.length - 1;
         await client.mutation(api.puzzles.submitRange, {
           puzzleId: puzzle.id,
-          start: puzzle.targetYear,
-          end: puzzle.targetYear,
-          hintsUsed: 0,
+          start: guessYear,
+          end: guessYear,
+          hintsUsed: isLast ? clampedHints : 0,
         });
-      } else {
-        for (const guess of guesses.slice(0, 6)) {
-          await client.mutation(api.puzzles.submitGuess, {
-            puzzleId: puzzle.id,
-            guess,
-          });
-        }
       }
 
       const stats = await readAuthenticatedStats(requestHeaders);

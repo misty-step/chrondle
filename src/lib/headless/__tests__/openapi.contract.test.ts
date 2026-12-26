@@ -1,10 +1,13 @@
 // @vitest-environment node
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { webcrypto } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getOpenApi } from "@/app/(app)/openapi.json/route";
 import { GET as getVersionedOpenApi } from "@/app/(app)/api/v1/openapi.json/route";
 import { GET as getHealth } from "@/app/(app)/api/health/route";
+import { createAuth, type AuthD1Database } from "@/lib/auth/server";
 import { HEADLESS_API_VERSION } from "../types";
 
 const { mockGetConvexClient, mockQuery } = vi.hoisted(() => ({
@@ -68,8 +71,67 @@ function resolveJsonPointer(doc: Record<string, unknown>, pointer: string): unkn
   return current;
 }
 
+function createInMemoryAuthD1(): AuthD1Database {
+  const db = new DatabaseSync(":memory:");
+  const migration = readFileSync(
+    path.resolve(process.cwd(), "migrations/0001_better_auth.sql"),
+    "utf8",
+  );
+  db.exec(migration);
+
+  type SqlValue = string | number | bigint | null;
+  const run = (sql: string, args: SqlValue[]) => {
+    const statement = db.prepare(sql);
+    const results = statement.all(...args);
+    const changes = Number((db.prepare("SELECT changes() AS n").get() as { n: number }).n);
+    return { results, success: true, meta: { changes, last_row_id: null } };
+  };
+
+  const makeStatement = (sql: string, args: SqlValue[] = []) => ({
+    bind: (...next: unknown[]) => makeStatement(sql, next as SqlValue[]),
+    first: async <T = Record<string, unknown>>() =>
+      (db.prepare(sql).get(...args) as T | undefined) ?? null,
+    all: async <T = Record<string, unknown>>() =>
+      run(sql, args) as { results: T[]; success: boolean; meta: unknown },
+    run: async () => run(sql, args),
+  });
+
+  return {
+    prepare: (sql: string) => makeStatement(sql),
+    exec: async (sql: string) => db.exec(sql),
+    batch: async <T = unknown>(list: unknown[]) =>
+      Promise.all((list as Array<{ all: () => Promise<T> }>).map((statement) => statement.all())),
+  };
+}
+
+function readExportedHttpMethods(routeFile: string): string[] {
+  const content = readFileSync(routeFile, "utf8");
+  const methods = new Set<string>();
+  const fnPattern = /export\s+(?:async\s+)?function\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b/g;
+  for (const match of content.matchAll(fnPattern)) {
+    methods.add(match[1].toLowerCase());
+  }
+  const reexportPattern = /export\s*\{([^}]+)\}/g;
+  for (const match of content.matchAll(reexportPattern)) {
+    for (const token of match[1].split(",")) {
+      const name = token
+        .trim()
+        .split(/\s+as\s+/)
+        .pop()
+        ?.trim();
+      if (name && /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/.test(name)) {
+        methods.add(name.toLowerCase());
+      }
+    }
+  }
+  return [...methods].sort();
+}
+
 describe("OpenAPI 3.1.0, /llms.txt, and /api/health contract", () => {
   beforeEach(() => {
+    if (typeof globalThis.crypto?.getRandomValues !== "function") {
+      Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
+    }
     vi.clearAllMocks();
     mockQuery.mockResolvedValue("ok");
     mockGetConvexClient.mockReturnValue({ query: mockQuery });
@@ -199,5 +261,122 @@ describe("OpenAPI 3.1.0, /llms.txt, and /api/health contract", () => {
         convex: "ok",
       },
     });
+  });
+
+  it("matches exact HTTP methods between route handlers on disk and /openapi.json", async () => {
+    const res = await getOpenApi(new Request("https://chrondle.app/openapi.json"));
+    const spec = (await res.json()) as {
+      paths: Record<string, Record<string, unknown>>;
+    };
+
+    const appRoot = path.resolve(process.cwd(), "src/app/(app)");
+    const diskV1Routes = collectRouteFiles(path.join(appRoot, "api/v1"), "/api/v1");
+    for (const apiPath of diskV1Routes) {
+      const diskPath = path.join(
+        appRoot,
+        apiPath.replace(/^\//, "").replace(/\{([^}]+)\}/g, "[$1]"),
+        "route.ts",
+      );
+      const diskMethods = readExportedHttpMethods(diskPath);
+      const docMethods = Object.keys(spec.paths[apiPath] ?? {}).sort();
+      expect(docMethods, `HTTP method mismatch for ${apiPath}`).toEqual(diskMethods);
+    }
+
+    // Verify non-v1 Next.js API route handlers also match documented HTTP methods
+    for (const apiPath of [
+      "/api/health",
+      "/api/atlas",
+      "/api/stripe/checkout",
+      "/api/stripe/portal",
+      "/api/webhooks/stripe",
+      "/openapi.json",
+    ]) {
+      const diskPath = path.join(appRoot, apiPath.replace(/^\//, ""), "route.ts");
+      const diskMethods = readExportedHttpMethods(diskPath);
+      const docMethods = Object.keys(spec.paths[apiPath] ?? {}).sort();
+      expect(docMethods, `HTTP method mismatch for ${apiPath}`).toEqual(diskMethods);
+    }
+  });
+
+  it("matches live Better Auth routes and HTTP methods for every documented /api/auth/* path", async () => {
+    const res = await getOpenApi(new Request("http://127.0.0.1:3000/openapi.json"));
+    const spec = (await res.json()) as {
+      paths: Record<string, Record<string, unknown>>;
+    };
+
+    const auth = createAuth(
+      {
+        AUTH_DB: createInMemoryAuthD1(),
+        BETTER_AUTH_SECRET: "chrondle-openapi-contract-test-secret-0123456789",
+        BETTER_AUTH_URL: "http://127.0.0.1:3000",
+      },
+      "http://127.0.0.1:3000",
+      "http://127.0.0.1:3000",
+    );
+
+    const liveAuthMethodsByPath = new Map<string, Set<string>>();
+    for (const endpoint of Object.values(auth.api) as Array<{
+      path?: string;
+      options?: { method?: string | string[] };
+    }>) {
+      if (!endpoint?.path) continue;
+      const fullPath = `/api/auth${endpoint.path}`;
+      const rawMethod = endpoint.options?.method;
+      const methods = Array.isArray(rawMethod) ? rawMethod : rawMethod ? [rawMethod] : [];
+      const set = liveAuthMethodsByPath.get(fullPath) ?? new Set<string>();
+      for (const method of methods) set.add(method.toLowerCase());
+      liveAuthMethodsByPath.set(fullPath, set);
+    }
+
+    const documentedAuthPaths = Object.entries(spec.paths).filter(([routePath]) =>
+      routePath.startsWith("/api/auth/"),
+    );
+    expect(documentedAuthPaths.length).toBeGreaterThanOrEqual(8);
+
+    // Specifically guard against POST regression on passkey generate-authenticate-options
+    expect(
+      Object.keys(spec.paths["/api/auth/passkey/generate-authenticate-options"] ?? {}),
+    ).toEqual(["get"]);
+
+    for (const [routePath, operations] of documentedAuthPaths) {
+      const supported = liveAuthMethodsByPath.get(routePath);
+      expect(
+        supported,
+        `Documented auth path ${routePath} missing from live Better Auth`,
+      ).toBeDefined();
+
+      for (const method of Object.keys(operations)) {
+        expect(
+          supported?.has(method.toLowerCase()),
+          `Documented ${method.toUpperCase()} ${routePath} is not supported by Better Auth (supported: ${[...(supported ?? [])].join(", ")})`,
+        ).toBe(true);
+
+        const upper = method.toUpperCase();
+        const request = new Request(`http://127.0.0.1:3000${routePath}`, {
+          method: upper,
+          headers:
+            upper === "POST"
+              ? { "Content-Type": "application/json", Origin: "http://127.0.0.1:3000" }
+              : { Origin: "http://127.0.0.1:3000" },
+          ...(upper === "POST" ? { body: "{}" } : {}),
+        });
+        const response = await auth.handler(request);
+        expect(
+          response.status,
+          `Live Better Auth returned 404 for documented ${upper} ${routePath}`,
+        ).not.toBe(404);
+      }
+    }
+
+    // Confirm GET /api/auth/passkey/generate-authenticate-options actually returns 200 WebAuthn options
+    const passkeyRes = await auth.handler(
+      new Request("http://127.0.0.1:3000/api/auth/passkey/generate-authenticate-options", {
+        method: "GET",
+        headers: { Origin: "http://127.0.0.1:3000" },
+      }),
+    );
+    expect(passkeyRes.status).toBe(200);
+    const passkeyOptions = (await passkeyRes.json()) as { challenge?: string };
+    expect(typeof passkeyOptions.challenge).toBe("string");
   });
 });

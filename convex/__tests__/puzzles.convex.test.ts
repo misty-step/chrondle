@@ -802,5 +802,123 @@ describe("puzzles/mutations", () => {
         }),
       ).rejects.toThrow("Puzzle not found");
     });
+    it("increments totalPlays and perfectGames on first win and records completedAt on 6-miss loss", async () => {
+      const t = convexTest(schema, modules);
+
+      let winUserId: Id<"users">;
+      let lossUserId: Id<"users">;
+      let puzzleId: Id<"puzzles">;
+
+      await t.run(async (ctx) => {
+        winUserId = await ctx.db.insert("users", {
+          clerkId: "range_stats_win",
+          email: "win@test.com",
+          currentStreak: 0,
+          longestStreak: 0,
+          totalPlays: 0,
+          perfectGames: 0,
+          updatedAt: Date.now(),
+        });
+        lossUserId = await ctx.db.insert("users", {
+          clerkId: "range_stats_loss",
+          email: "loss@test.com",
+          currentStreak: 2,
+          longestStreak: 2,
+          totalPlays: 0,
+          perfectGames: 0,
+          updatedAt: Date.now(),
+        });
+        puzzleId = await ctx.db.insert("puzzles", {
+          puzzleNumber: 20,
+          date: "2024-01-15",
+          targetYear: 1969,
+          events: ["E1", "E2", "E3", "E4", "E5", "E6"],
+          playCount: 0,
+          avgGuesses: 0,
+          updatedAt: Date.now(),
+        });
+      });
+
+      // First-guess win increments totalPlays and perfectGames
+      await t.withIdentity({ subject: "range_stats_win" }).mutation(puzzlesMutations.submitRange, {
+        puzzleId: puzzleId!,
+        start: 1969,
+        end: 1969,
+        hintsUsed: 0,
+      });
+
+      const winUser = await t.run((ctx) => ctx.db.get(winUserId!));
+      expect(winUser?.totalPlays).toBe(1);
+      expect(winUser?.perfectGames).toBe(1);
+
+      // Six misses via submitRange set completedAt and increment totalPlays without perfectGames
+      const lossPlayer = t.withIdentity({ subject: "range_stats_loss" });
+      for (const year of [1900, 1910, 1920, 1930, 1940, 1950]) {
+        await lossPlayer.mutation(puzzlesMutations.submitRange, {
+          puzzleId: puzzleId!,
+          start: year,
+          end: year,
+          hintsUsed: 0,
+        });
+      }
+
+      const [lossUser, lossPlay] = await t.run(async (ctx) => [
+        await ctx.db.get(lossUserId!),
+        await ctx.db
+          .query("plays")
+          .withIndex("by_user_puzzle", (q) => q.eq("userId", lossUserId!).eq("puzzleId", puzzleId!))
+          .first(),
+      ]);
+      expect(lossPlay?.completedAt).toBeTypeOf("number");
+      expect(lossUser?.totalPlays).toBe(1);
+      expect(lossUser?.perfectGames).toBe(0);
+    });
+
+    it("records completedAt and totalPlays on 6-miss loss via submitGuess", async () => {
+      const t = convexTest(schema, modules);
+
+      let userId: Id<"users">;
+      let puzzleId: Id<"puzzles">;
+
+      await t.run(async (ctx) => {
+        userId = await ctx.db.insert("users", {
+          clerkId: "guess_loss_complete",
+          email: "guessloss@test.com",
+          currentStreak: 0,
+          longestStreak: 0,
+          totalPlays: 0,
+          perfectGames: 0,
+          updatedAt: Date.now(),
+        });
+        puzzleId = await ctx.db.insert("puzzles", {
+          puzzleNumber: 21,
+          date: "2024-01-15",
+          targetYear: 1969,
+          events: ["E1", "E2", "E3", "E4", "E5", "E6"],
+          playCount: 0,
+          avgGuesses: 0,
+          updatedAt: Date.now(),
+        });
+      });
+
+      const player = t.withIdentity({ subject: "guess_loss_complete" });
+      for (const guess of [1900, 1910, 1920, 1930, 1940, 1950]) {
+        await player.mutation(puzzlesMutations.submitGuess, {
+          puzzleId: puzzleId!,
+          guess,
+        });
+      }
+
+      const [user, play] = await t.run(async (ctx) => [
+        await ctx.db.get(userId!),
+        await ctx.db
+          .query("plays")
+          .withIndex("by_user_puzzle", (q) => q.eq("userId", userId!).eq("puzzleId", puzzleId!))
+          .first(),
+      ]);
+      expect(play?.completedAt).toBeTypeOf("number");
+      expect(user?.totalPlays).toBe(1);
+      expect(user?.perfectGames).toBe(0);
+    });
   });
 });
