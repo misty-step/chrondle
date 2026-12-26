@@ -71,3 +71,33 @@ for (const width of [390, 1440]) {
     });
   }
 }
+
+test.describe("Table link previews", () => {
+  test.use({ javaScriptEnabled: false, userAgent: "Twitterbot/1.0" });
+
+  test("the public page and invites share one room-independent image", async ({ page }) => {
+    const canonical = "https://chrondle.app/table";
+    async function previewFor(path: string) {
+      await page.goto(path);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
+      const image = page.locator('head meta[property="og:image"]');
+      await expect(image).toHaveAttribute(
+        "content",
+        /^https:\/\/chrondle\.app\/table\/opengraph-image/,
+      );
+      const preview = (await image.getAttribute("content"))!;
+      await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", preview);
+      return preview;
+    }
+
+    const preview = await previewFor("/table");
+    expect(await previewFor("/table?room=TEST")).toBe(preview);
+
+    // Fetch from the build under test, keeping Next's generated cache key.
+    const { pathname, search } = new URL(preview);
+    const response = await page.request.get(pathname + search);
+    expect(response.ok()).toBe(true);
+    expect(response.headers()["content-type"]).toContain("image/png");
+  });
+});
