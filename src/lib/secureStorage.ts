@@ -352,6 +352,7 @@ export const anonymousGameStateSchema = z.object({
   puzzleId: z.string().min(1).max(100),
   guesses: z.array(z.number().int().min(-10000).max(3000)).max(6),
   ranges: z.array(rangeGuessSchema).max(6).optional(), // Range guesses for new game mode
+  guessCount: z.number().int().min(1).optional(),
   isComplete: z.boolean(),
   hasWon: z.boolean(),
   timestamp: z.number().int().positive(),

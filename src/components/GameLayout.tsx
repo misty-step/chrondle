@@ -52,6 +52,7 @@ export interface GameLayoutProps {
     start: number;
     end: number;
     hintsUsed: number;
+    guessCount?: number;
   }) => void | Promise<boolean>;
 
   // Optional header content (nav controls for archive, settings for homepage)
@@ -141,7 +142,12 @@ function ClassicSession(props: GameLayoutProps) {
   async function solve(count: number) {
     setPending(true);
     try {
-      const accepted = await onRangeCommit({ start: targetYear, end: targetYear, hintsUsed: 0 });
+      const accepted = await onRangeCommit({
+        start: targetYear,
+        end: targetYear,
+        hintsUsed: 0,
+        guessCount: count,
+      });
       if (!accepted) return false;
       setConfirmed(true);
       saveDraft(clueKey, null);

@@ -34,6 +34,16 @@ function ensureHintLevel(level: number): HintCount {
   throw new Error(`Invalid hint level: ${level}`);
 }
 
+function normalizeGuessCount(guessCount: number | undefined): number | undefined {
+  if (guessCount === undefined) {
+    return undefined;
+  }
+  if (Number.isSafeInteger(guessCount) && guessCount >= 1) {
+    return guessCount;
+  }
+  throw new Error(`Invalid guess count: ${guessCount}`);
+}
+
 function getAttemptCount(play: NormalizedPlay | null): number {
   if (!play) {
     return 0;
@@ -230,6 +240,7 @@ export const submitRange = mutation({
     start: v.number(),
     end: v.number(),
     hintsUsed: v.number(),
+    guessCount: v.optional(v.number()),
     localDate: v.optional(v.string()), // Sent only when the puzzle's day has not begun for the player
   },
   handler: async (ctx, args) => {
@@ -251,6 +262,7 @@ export const submitRange = mutation({
     }
 
     const hintLevel = ensureHintLevel(args.hintsUsed);
+    const reportedGuessCount = normalizeGuessCount(args.guessCount);
     const timestamp = Date.now();
 
     // Normalize range bounds (handle inverted ranges)
@@ -292,11 +304,17 @@ export const submitRange = mutation({
       const updatedRanges = [...normalizedPlay.ranges, rangeEntry];
       const totalScore = normalizedPlay.totalScore + score;
       const hasLost = !contained && updatedRanges.length >= MAX_ATTEMPTS;
+      const attemptCount = Math.max(
+        updatedRanges.length,
+        existingPlay.guessCount ?? 0,
+        reportedGuessCount ?? 0,
+      );
 
       await ctx.db.patch(existingPlay._id, {
         ranges: updatedRanges,
         guesses: existingPlay.guesses ?? [],
         totalScore,
+        ...(reportedGuessCount !== undefined && { guessCount: attemptCount }),
         completedAt: contained || hasLost ? timestamp : existingPlay.completedAt,
         updatedAt: timestamp,
       });
@@ -308,7 +326,7 @@ export const submitRange = mutation({
         puzzle.date,
         contained,
         hasLost,
-        updatedRanges.length,
+        attemptCount,
         args.localDate,
       );
 
@@ -324,6 +342,7 @@ export const submitRange = mutation({
 
     const initialRanges = [rangeEntry];
     const totalScore = score;
+    const attemptCount = Math.max(initialRanges.length, reportedGuessCount ?? 0);
 
     await ctx.db.insert("plays", {
       userId,
@@ -331,6 +350,7 @@ export const submitRange = mutation({
       guesses: [],
       ranges: initialRanges,
       totalScore,
+      ...(reportedGuessCount !== undefined && { guessCount: attemptCount }),
       completedAt: contained ? timestamp : undefined,
       updatedAt: timestamp,
     });
@@ -342,7 +362,7 @@ export const submitRange = mutation({
       puzzle.date,
       contained,
       false,
-      initialRanges.length,
+      attemptCount,
       args.localDate,
     );
 

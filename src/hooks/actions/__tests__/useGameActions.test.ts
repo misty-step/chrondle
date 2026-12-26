@@ -105,6 +105,40 @@ describe("useGameActions - submitRange", () => {
     expect(sources.session.addRange).toHaveBeenCalledTimes(1);
     expect(sources.session.removeLastRange).toHaveBeenCalledTimes(1);
   });
+
+  it("forwards guessCount to submitRangeMutation when provided", async () => {
+    const sources = createDataSources();
+    mockSubmitRangeMutation.mockResolvedValue({
+      range: {
+        start: 1969,
+        end: 1969,
+        hintsUsed: 0,
+        score: 1000,
+        timestamp: 456,
+      },
+    });
+
+    const { result } = renderHook(() => useGameActions(sources));
+
+    await act(async () => {
+      const success = await result.current.submitRange({
+        start: 1969,
+        end: 1969,
+        hintsUsed: 0,
+        guessCount: 2,
+      });
+      expect(success).toBe(true);
+    });
+
+    expect(mockSubmitRangeMutation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        start: 1969,
+        end: 1969,
+        hintsUsed: 0,
+        guessCount: 2,
+      }),
+    );
+  });
 });
 
 describe("useGameActions - resetGame", () => {

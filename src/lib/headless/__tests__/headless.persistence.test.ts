@@ -267,4 +267,105 @@ describe("Headless Classic persistence with real Convex mutations", () => {
       }),
     ).toBe("done");
   });
+
+  it("matches web Closer and headless API stats (totalPlays: 1, perfectGames: 0) when missing once and winning on the second guess", async () => {
+    const t = convexTest(schema, modules);
+    const today = todayUtc();
+    const puzzleId = await t.run((ctx) =>
+      ctx.db.insert("puzzles", {
+        puzzleNumber: 3,
+        date: today,
+        targetYear: 1969,
+        events: ["Clue 1", "Clue 2", "Clue 3", "Clue 4", "Clue 5", "Clue 6"],
+        playCount: 0,
+        avgGuesses: 0,
+        updatedAt: Date.now(),
+      }),
+    );
+
+    // Player A: misses once then wins on guess 2 through the headless API
+    const apiAuthed = t.withIdentity({ subject: "two_guess_api_user" });
+    mockGetServerSession.mockResolvedValue({
+      session: { id: "sess_api_2", userId: "two_guess_api_user" },
+      user: {
+        id: "two_guess_api_user",
+        name: "API Player",
+        email: "api2@example.com",
+        role: "user",
+      },
+    });
+    mockAuthenticateConvexClient.mockResolvedValue(undefined);
+    mockGetConvexClient.mockReturnValue({
+      query: (fn: unknown, args: unknown) => apiAuthed.query(fn as never, args as never),
+      mutation: (fn: unknown, args: unknown) => apiAuthed.mutation(fn as never, args as never),
+    });
+
+    const startRes = await startClassicSession(
+      new Request("https://chrondle.app/api/v1/games/classic/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date: today }),
+      }),
+    );
+    expect(startRes.status).toBe(201);
+    const { sessionToken } = (await startRes.json()) as { sessionToken: string };
+
+    const missRes = await submitClassicGuess(
+      new Request("https://chrondle.app/api/v1/games/classic/sessions/guess", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Chrondle-Session": sessionToken },
+        body: JSON.stringify({ year: 1900 }),
+      }),
+    );
+    expect(missRes.status).toBe(200);
+    const missBody = (await missRes.json()) as { sessionToken: string };
+
+    const winRes = await submitClassicGuess(
+      new Request("https://chrondle.app/api/v1/games/classic/sessions/guess", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Chrondle-Session": missBody.sessionToken,
+        },
+        body: JSON.stringify({ year: 1969 }),
+      }),
+    );
+    expect(winRes.status).toBe(200);
+    const winBody = (await winRes.json()) as { persisted: boolean; stats: PlayerStatsSnapshot };
+    expect(winBody.persisted).toBe(true);
+    expect(winBody.stats.totalPlays).toBe(1);
+    expect(winBody.stats.perfectGames).toBe(0);
+
+    // Player B: same miss + win through web Closer submitRange(guessCount: 2)
+    const webAuthed = t.withIdentity({ subject: "two_guess_web_user" });
+    await webAuthed.mutation(api.users.getOrCreateCurrentUser, {});
+    await webAuthed.mutation(api.puzzles.submitRange, {
+      puzzleId,
+      start: 1969,
+      end: 1969,
+      hintsUsed: 0,
+      guessCount: 2,
+    });
+
+    mockGetServerSession.mockResolvedValue({
+      session: { id: "sess_web_2", userId: "two_guess_web_user" },
+      user: {
+        id: "two_guess_web_user",
+        name: "Web Player",
+        email: "web2@example.com",
+        role: "user",
+      },
+    });
+    mockGetConvexClient.mockReturnValue({
+      query: (fn: unknown, args: unknown) => webAuthed.query(fn as never, args as never),
+      mutation: (fn: unknown, args: unknown) => webAuthed.mutation(fn as never, args as never),
+    });
+
+    const webMeRes = await getMe(new Request("https://chrondle.app/api/v1/me"));
+    expect(webMeRes.status).toBe(200);
+    const webMeBody = (await webMeRes.json()) as { stats: PlayerStatsSnapshot };
+    expect(webMeBody.stats.totalPlays).toBe(1);
+    expect(webMeBody.stats.perfectGames).toBe(0);
+    expect(webMeBody.stats.currentStreak).toBe(1);
+  });
 });

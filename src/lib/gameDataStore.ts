@@ -24,6 +24,7 @@ export interface LocalGameState {
   puzzleId: string;
   guesses: number[];
   ranges: RangeGuess[];
+  guessCount?: number;
   isComplete: boolean;
   hasWon: boolean;
   timestamp: number;
@@ -36,6 +37,7 @@ export interface MigrationData {
   puzzleId: string;
   guesses: number[];
   ranges: RangeGuess[];
+  guessCount?: number;
   isComplete: boolean;
   hasWon: boolean;
 }
@@ -67,6 +69,7 @@ export function readLocalGameState(puzzleId?: string): LocalGameState | null {
     puzzleId: stored.puzzleId,
     guesses: stored.guesses || [],
     ranges: (stored.ranges as RangeGuess[]) || [],
+    ...(stored.guessCount !== undefined && { guessCount: stored.guessCount }),
     isComplete: stored.isComplete,
     hasWon: stored.hasWon,
     timestamp: stored.timestamp,
@@ -89,6 +92,7 @@ export function writeLocalGameState(state: LocalGameState): boolean {
     puzzleId: state.puzzleId,
     guesses: state.guesses,
     ranges: state.ranges,
+    ...(state.guessCount !== undefined && { guessCount: state.guessCount }),
     isComplete: state.isComplete,
     hasWon: state.hasWon,
     timestamp: Date.now(),
@@ -117,14 +121,21 @@ export function addRangeToLocalState(
   range: RangeGuess,
   isComplete: boolean,
   hasWon: boolean,
+  guessCount?: number,
 ): boolean {
   const current = readLocalGameState(puzzleId);
   if (current?.isComplete) return false;
+
+  const validGuessCount =
+    typeof guessCount === "number" && Number.isSafeInteger(guessCount) && guessCount >= 1
+      ? guessCount
+      : current?.guessCount;
 
   const newState: LocalGameState = {
     puzzleId,
     guesses: current?.guesses || [],
     ranges: [...(current?.ranges || []), range],
+    ...(validGuessCount !== undefined && { guessCount: validGuessCount }),
     isComplete,
     hasWon,
     timestamp: Date.now(),
@@ -225,6 +236,7 @@ export function getMigrationData(): MigrationData | null {
     puzzleId: stored.puzzleId,
     guesses: stored.guesses || [],
     ranges: (stored.ranges as RangeGuess[]) || [],
+    ...(stored.guessCount !== undefined && { guessCount: stored.guessCount }),
     isComplete: stored.isComplete,
     hasWon: stored.hasWon,
   };
@@ -272,6 +284,7 @@ export async function reconcileLocalGameStates(
       puzzleId: snapshot.puzzleId,
       guesses: snapshot.guesses,
       ranges: validateRanges(snapshot.ranges ?? []),
+      ...(snapshot.guessCount !== undefined && { guessCount: snapshot.guessCount }),
       isComplete: snapshot.isComplete,
       hasWon: snapshot.hasWon,
     };

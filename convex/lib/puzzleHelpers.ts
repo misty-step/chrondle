@@ -74,10 +74,9 @@ export async function updatePuzzleStats(
 
   // Calculate average guesses
   const totalGuesses = completedPlays.reduce((sum: number, play) => {
-    if (play.ranges && play.ranges.length > 0) {
-      return sum + play.ranges.length;
-    }
-    return sum + (play.guesses?.length ?? 0);
+    const recordedAttempts =
+      play.ranges && play.ranges.length > 0 ? play.ranges.length : (play.guesses?.length ?? 0);
+    return sum + Math.max(play.guessCount ?? 0, recordedAttempts);
   }, 0);
   const avgGuesses = totalGuesses / playCount;
 

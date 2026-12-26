@@ -336,6 +336,7 @@ const defaultConvexStore: HeadlessStore = {
           start: guessYear,
           end: guessYear,
           hintsUsed: isLast ? clampedHints : 0,
+          ...(isLast && guesses.length >= 1 && { guessCount: guesses.length }),
         });
       }
 

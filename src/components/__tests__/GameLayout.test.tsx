@@ -235,6 +235,49 @@ describe("GameLayout", () => {
       expect(mockOnRangeCommit).toHaveBeenCalledWith({ start: 1900, end: 1950, hintsUsed: 0 });
     });
 
+    it("passes total guessCount from Closer to onRangeCommit on multi-guess and first-guess wins", async () => {
+      mockOnRangeCommit.mockResolvedValue(true);
+      const props = createDefaultProps();
+      props.draftId = "test-closer-two-guess";
+      localStorage.removeItem("test-closer-two-guess.closer");
+
+      const { unmount } = render(<GameLayout {...props} />);
+      const yearInput = screen.getByLabelText("Year");
+      fireEvent.change(yearInput, { target: { value: "1900" } });
+      fireEvent.click(screen.getByRole("button", { name: "Guess" }));
+      fireEvent.change(yearInput, { target: { value: "1969" } });
+      fireEvent.click(screen.getByRole("button", { name: "Guess" }));
+
+      await waitFor(() =>
+        expect(mockOnRangeCommit).toHaveBeenCalledWith({
+          start: 1969,
+          end: 1969,
+          hintsUsed: 0,
+          guessCount: 2,
+        }),
+      );
+      unmount();
+      localStorage.removeItem("test-closer-two-guess.closer");
+
+      mockOnRangeCommit.mockClear();
+      const firstGuessProps = createDefaultProps();
+      firstGuessProps.draftId = "test-closer-one-guess";
+      localStorage.removeItem("test-closer-one-guess.closer");
+      render(<GameLayout {...firstGuessProps} />);
+      fireEvent.change(screen.getByLabelText("Year"), { target: { value: "1969" } });
+      fireEvent.click(screen.getByRole("button", { name: "Guess" }));
+
+      await waitFor(() =>
+        expect(mockOnRangeCommit).toHaveBeenCalledWith({
+          start: 1969,
+          end: 1969,
+          hintsUsed: 0,
+          guessCount: 1,
+        }),
+      );
+      localStorage.removeItem("test-closer-one-guess.closer");
+    });
+
     it("moves focus to the results summary once the game transitions to complete", async () => {
       const props = createDefaultProps();
       const { rerender } = render(<GameLayout {...props} />);
