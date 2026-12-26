@@ -64,20 +64,22 @@ export async function pageMetadata(
   title: string,
   description: string,
 ): Promise<Metadata> {
-  // Next replaces nested metadata objects. Keep the file-generated preview URLs.
+  // Keep inherited previews, but omit absent keys. Even images: undefined
+  // overrides a page's own opengraph-image file in Next.
   const inherited = await parent;
   const images = inherited.openGraph?.images;
+  const twitterImages = inherited.twitter?.images ?? images;
   const url = new URL(path, siteConfig.url).href;
   return {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { ...siteMetadata.openGraph, title, description, url, images },
+    openGraph: { ...siteMetadata.openGraph, title, description, url, ...(images && { images }) },
     twitter: {
       ...siteMetadata.twitter,
       title,
       description,
-      images: inherited.twitter?.images ?? images,
+      ...(twitterImages && { images: twitterImages }),
     },
   };
 }
