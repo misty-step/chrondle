@@ -243,6 +243,7 @@ export const submitRange = mutation({
     hintsUsed: v.number(),
     guessCount: v.optional(v.number()),
     classicMisses: v.optional(v.array(v.object({ year: v.number(), hintsUsed: v.number() }))),
+    attemptsExhausted: v.optional(v.boolean()),
     localDate: v.optional(v.string()), // Sent only when the puzzle's day has not begun for the player
   },
   handler: async (ctx, args) => {
@@ -325,7 +326,8 @@ export const submitRange = mutation({
 
       const updatedRanges = [...normalizedPlay.ranges, ...initialRanges];
       const totalScore = normalizedPlay.totalScore + score;
-      const hasLost = !contained && updatedRanges.length >= MAX_ATTEMPTS;
+      const hasLost =
+        !contained && (args.attemptsExhausted === true || updatedRanges.length >= MAX_ATTEMPTS);
       const attemptCount = Math.max(
         updatedRanges.length,
         existingPlay.guessCount ?? 0,
@@ -357,11 +359,12 @@ export const submitRange = mutation({
         range: rangeEntry,
         ranges: updatedRanges,
         totalScore,
-        attemptsRemaining: Math.max(0, MAX_ATTEMPTS - updatedRanges.length),
+        attemptsRemaining: hasLost ? 0 : Math.max(0, MAX_ATTEMPTS - updatedRanges.length),
         targetYear: puzzle.targetYear,
       };
     }
 
+    const hasLost = !contained && args.attemptsExhausted === true;
     const totalScore = score;
     const attemptCount = Math.max(initialRanges.length, reportedGuessCount ?? 0);
 
@@ -372,7 +375,7 @@ export const submitRange = mutation({
       ranges: initialRanges,
       totalScore,
       ...(reportedGuessCount !== undefined && { guessCount: attemptCount }),
-      completedAt: contained ? timestamp : undefined,
+      completedAt: contained || hasLost ? timestamp : undefined,
       updatedAt: timestamp,
     });
 
@@ -382,7 +385,7 @@ export const submitRange = mutation({
       args.puzzleId,
       puzzle.date,
       contained,
-      false,
+      hasLost,
       attemptCount,
       args.localDate,
     );
@@ -392,7 +395,7 @@ export const submitRange = mutation({
       range: rangeEntry,
       ranges: initialRanges,
       totalScore,
-      attemptsRemaining: Math.max(0, MAX_ATTEMPTS - initialRanges.length),
+      attemptsRemaining: hasLost ? 0 : Math.max(0, MAX_ATTEMPTS - initialRanges.length),
       targetYear: puzzle.targetYear,
     };
   },

@@ -344,6 +344,8 @@ const defaultConvexStore: HeadlessStore = {
                 hintsUsed: cluesUsed - 1,
               })),
             }),
+          // A signed session can run out of attempts before the default six.
+          ...(isLast && !won && { attemptsExhausted: true }),
         });
       }
 

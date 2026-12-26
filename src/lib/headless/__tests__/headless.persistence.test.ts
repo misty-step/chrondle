@@ -53,7 +53,7 @@ describe("Headless Classic persistence with real Convex mutations", () => {
     vi.unstubAllEnvs();
   });
 
-  it("marks today's Classic as done on the home screen after a signed-in 6-miss loss and records totalPlays", async () => {
+  it.each([1, 2, 3, 4, 5, undefined])("counts a Classic loss once (limit %s)", async (limit) => {
     const t = convexTest(schema, modules);
     const today = todayUtc();
     const subject = "user_headless_loss_1";
@@ -106,7 +106,7 @@ describe("Headless Classic persistence with real Convex mutations", () => {
       new Request("https://chrondle.app/api/v1/games/classic/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date: today }),
+        body: JSON.stringify({ date: today, maxAttempts: limit }),
       }),
     );
     expect(startRes.status).toBe(201);
@@ -118,14 +118,15 @@ describe("Headless Classic persistence with real Convex mutations", () => {
       state: { status: string; isComplete: boolean; hasWon: boolean };
     } | null = null;
 
-    for (const year of [1800, 1850, 1900, 1920, 1940, 1950]) {
-      const res = await submitClassicGuess(
-        new Request("https://chrondle.app/api/v1/games/classic/sessions/guess", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Chrondle-Session": token },
-          body: JSON.stringify({ year }),
-        }),
-      );
+    const misses = [1800, 1850, 1900, 1920, 1940, 1950].slice(0, limit);
+    let lastRequest!: Request;
+    for (const year of misses) {
+      lastRequest = new Request("https://chrondle.app/api/v1/games/classic/sessions/guess", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Chrondle-Session": token },
+        body: JSON.stringify({ year }),
+      });
+      const res = await submitClassicGuess(lastRequest.clone());
       expect(res.status).toBe(200);
       const body = (await res.json()) as {
         sessionToken: string;
@@ -139,9 +140,18 @@ describe("Headless Classic persistence with real Convex mutations", () => {
 
     expect(finalBody?.state).toMatchObject({ status: "lost", isComplete: true, hasWon: false });
     expect(finalBody?.persisted).toBe(true);
-    expect(finalBody?.stats?.totalPlays).toBe(1);
-    expect(finalBody?.stats?.completedClassicCount).toBe(1);
-    expect(finalBody?.stats?.currentStreak).toBe(0);
+    const expectedStats = {
+      totalPlays: 1,
+      completedClassicCount: 1,
+      perfectGames: 0,
+      currentStreak: 0,
+    };
+    const me = await getMe(new Request("https://chrondle.app/api/v1/me"));
+    expect(await me.json()).toMatchObject({ authenticated: true, stats: expectedStats });
+    expect(finalBody?.stats).toMatchObject(expectedStats);
+
+    const retry = await submitClassicGuess(lastRequest);
+    expect(await retry.json()).toMatchObject({ persisted: false, stats: expectedStats });
 
     // Verify what the web home screen's useTodayModeStatus() reads from Convex
     const convexUser = await authed.query(api.users.getCurrentUser, {});
@@ -152,6 +162,9 @@ describe("Headless Classic persistence with real Convex mutations", () => {
     });
     expect(serverPlay).not.toBeNull();
     expect(serverPlay?.completedAt).toBeTypeOf("number");
+    expect(serverPlay?.ranges?.map((range) => range.start)).toEqual(misses);
+    const puzzle = await authed.query(api.puzzles.getPuzzleById, { puzzleId });
+    expect(puzzle).toMatchObject({ playCount: 1, avgGuesses: misses.length });
 
     const homeStatus = deriveDailyModeStatus({
       puzzleId,
