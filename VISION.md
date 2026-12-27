@@ -34,7 +34,9 @@ The north star is a fair daily ritual: clues teach and challenge, the UI never l
 - Keep Convex, auth, deploy, and quality checks wired to real scripts.
 - Treat Clio voice as flavor, not permission to weaken engineering gates.
 
-## Application-Floor Five-Faces Disposition
+## Historical application-floor decision
+
+The July waivers below record the original audit. The [current JSON contract](intent/headless.md) supersedes the UI-only decision.
 
 Decision date: 2026-07-07. Source card: `chrondle-912`.
 
@@ -107,6 +109,6 @@ No dirty working-tree entries were present when this draft was generated.
 
 ## Decision
 
-Chrondle is not an active Misty Step bet right now. The vision is still useful:
-it preserves the fair-history-game promise and prevents a future restart from
-turning into generic trivia or AI-generated puzzle churn.
+Chrondle is active again. Follow the [daily edition](intent/overview.md),
+[design contract](intent/design/DESIGN.md) and [scheduled walks](automations/simulacra/)
+to keep the game fair and avoid generic trivia or repetitive generated puzzles.

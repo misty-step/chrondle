@@ -1,0 +1,11 @@
+id = "edition-prints"
+trigger = "broken"
+action = """
+For a daily illustration failure, inspect the existing quarter-hour
+.github/workflows/daily-art.yml receipt and the /api/prints/status heartbeat.
+Run python3 scripts/daily_art.py once to distinguish a stale press from
+missing or duplicate art. Compare Classic and Order separately for all live
+days and the upcoming edition one hour before its earliest midnight.
+"""
+fence = "Read only. Reuse the existing monitor. Never repeat a batch, reset an allowance, commission an archive, edit calendars or disclose future stories. Preserve type-only play on a miss."
+proof = "Record heartbeat age, day, mode, number of verified slots, first failure and recovery. Group repeat misses by edition and omit answers."

@@ -87,10 +87,11 @@ These files live at repository root:
 | `BACKLOG.md`   | Active task backlog                |
 | `CHANGELOG.md` | Version history                    |
 
+See the [product guide](../PRODUCT.md) for domain promises, the [design contract](../intent/design/DESIGN.md) and scheduled walks.
+
 ### Ephemeral (Temporary)
 
 - `TASK.md` - Current task context
-- `DESIGN.md` - Active design work
 - `TODO.md` - Immediate todos
 
 ---

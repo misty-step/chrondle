@@ -57,15 +57,15 @@
   border-radius: 50%;
   background: var(--mb-accent-text);
 }
-[data-print] {
+:is([data-print], [data-print-pending]) {
   display: block;
   overflow: hidden;
   background: center / cover no-repeat;
 }
 /* Keep the entire event in view. Only the timeline thumbnails crop. */
-.play-sheet .story-engraving[data-print],
-.table-page .story-engraving[data-print],
-.year-game .story-art:has(.year-art[data-print]) {
+.play-sheet .story-engraving:is([data-print], [data-print-pending]),
+.table-page .story-engraving:is([data-print], [data-print-pending]),
+.year-game .story-art:has(.year-art:is([data-print], [data-print-pending])) {
   width: 100%;
   height: auto;
   aspect-ratio: 21 / 9;

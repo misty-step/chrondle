@@ -29,3 +29,9 @@ Give each result a compact share preview with a clear title, a visual record of 
 Give the discoveries room to breathe like the plates of an illustrated world history. Draw a navigable chronology in fine ticks and dates with a vermilion reading mark. Move between centuries and individual prints with touch, keys or pointer. Let the real engraving and a large serif year lead the spread. Set context, sources and neighboring discoveries like marginal notes. Make a lone discovery as satisfying to open as a full collection. Keep the empty Atlas an invitation to play, with no unearned event on display.
 
 Use the same paper, ink, copper, type, press motion and optional sounds throughout. Mark an exceptional result with a restrained printer’s seal and a few words on the receipt and share card. Keep statistics in the Atlas, away from play. Leave the cover a choice of three games.
+
+## Swapping the edition
+
+Keep the [play contract](../overview.md), [first turn](../invite-is-turn-one-and-honest-v0.md), [accessibility and response](../feel.md), route names, receipts and permanent event art intact when changing the visual treatment. Swap type, ink, paper, rules and motion here together. Compare the same opening, guess, reveal and share at 390×844 and 1440×900, in both system appearances and with motion reduced.
+
+Use `overmind look ref-linear` from the Marmalade dark UI collection to study how a fine edge and a small change in surface separate the active control from the story. Keep Chrondle’s petrol and warm type. Compare the public game previews with `overmind look thing-06havc66g6omiqac` for the orange rule, large two-line instruction and three numbered steps. The preview tells a friend exactly what their first action will be.

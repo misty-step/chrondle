@@ -95,17 +95,27 @@ async function readPrint(request, env) {
   if (!match || request.method !== "GET") return new Response(null, { status: 404 });
   const id = match[1];
   const lookup = id.length === 16;
-  const item = await env.PRINTS.get((lookup ? "lookup/" : "art/") + id);
+  // Forward just this condition so a metadata-only R2 hit always means 304.
+  const tag = request.headers.get("If-None-Match");
+  const item = await env.PRINTS.get(
+    (lookup ? "lookup/" : "art/") + id,
+    tag ? { onlyIf: new Headers({ "If-None-Match": tag }) } : undefined,
+  );
   if (!item)
     return new Response(null, {
       status: lookup ? 204 : 404,
       headers: { "Cache-Control": "no-store" },
     });
+  const headers = {
+    ETag: item.httpEtag,
+    "Cache-Control": "public, max-age=31536000, immutable",
+  };
+  if (!("body" in item)) return new Response(null, { status: 304, headers });
   return new Response(item.body, {
     headers: {
       "Content-Type": lookup ? "text/plain" : "image/jpeg",
       "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "public, max-age=31536000, immutable",
+      ...headers,
     },
   });
 }

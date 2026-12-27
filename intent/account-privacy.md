@@ -1,0 +1,8 @@
+# Only the owner sees their history
+
+1. As a first-time signed-in player, my account is created on demand from my verified identity (originally Clerk, now Better Auth). Returning authenticated requests reuse that account and preserve its progress and entitlement. Anonymous requests cannot create an account. Account provisioning does not require a Clerk webhook or sync secret.
+2. As a signed-in player, I can read my own profile, account-existence result, subscription entitlement, Classic progress and completed puzzles, and Order progress and completed plays. Ownership comes from my verified sign-in, never from a player ID supplied in a request.
+3. Anonymous callers and other players cannot read my account details, discover whether my account exists, or retrieve either mode's progress or history. Unauthorized single-record reads return no record; history reads return an empty list and entitlement checks return false.
+4. Existing clients may still supply their own account/player ID. Supplying another player's ID never changes the authenticated owner or exposes that player's state.
+5. Server-rendered archives and settings, checkout trial checks and billing portal requests use the requesting player's verified identity. A server-side request without a verified player token has no additional account access.
+6. Verified identity and billing webhooks can continue their existing trusted internal account operations without exposing those operations as public account/history reads. Ordinary callers cannot invoke internal operations or bypass billing webhook verification. There is no Clerk webhook endpoint.

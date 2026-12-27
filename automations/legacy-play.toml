@@ -1,0 +1,9 @@
+id = "legacy-play"
+trigger = "pre-stage"
+action = """
+Replay a saved Classic range, unlimited Classic draft, earlier Order
+arrangement and completed archive across a local midnight and account merge.
+Compare receipts, eligibility, favorite prints and trial entitlement on return.
+"""
+fence = "Use disposable browsers, fixtures and local storage services. No real identities, email, charges, production mutations or score rewrites."
+proof = "Show the before and after counts by mode, first divergent choice and shortest reproduction. Report an unavailable fixture as unverified."

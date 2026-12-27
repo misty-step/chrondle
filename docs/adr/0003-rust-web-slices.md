@@ -2,7 +2,7 @@
 
 The first route family is public discovery (`robots.txt`, `sitemap.xml`) and
 permanent legacy links (`groups`, `archive/groups`, `releases`). These contracts
-are now in SPEC.md; the retired TypeScript sitemap, Next redirect declarations
+live in [discovery](../../intent/discovery.md). The retired TypeScript sitemap, Next redirect declarations
 and release-index component are removed together with their replacement.
 
 Use the same workers-rs layout as Overmind: a native-testable renderer with a

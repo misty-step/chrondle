@@ -1,0 +1,10 @@
+id = "edition-boundaries"
+trigger = "promise"
+action = """
+Compare the candidate against its base with Hands inspect and the same studio
+catalog. Check original IDs and all P and US acceptance criteria, public and
+Worker routes, browser flows, and tests. Rehearse changed game rules against
+the old fixtures and run bun run check --mode full.
+"""
+fence = "Use disposable local state and invented players. Preserve every existing capability and test. Do not change promises, visitor briefs or production records."
+proof = "List added, changed, missing and unwalked IDs separately. Link the route comparison and full test results. A mapping alone never proves a play."

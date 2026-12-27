@@ -1,0 +1,11 @@
+# Finding one exact year
+
+1. US-001. Open the daily puzzle by local date without signing in. A ready puzzle emits `game_loaded` once per visit. The first illustrated clue and a single year field are available when saved play has resolved.
+2. P-20. **One year per guess.** Enter a year and choose BC or AD. Players deduce the exact year (BC or AD, with no year zero) shared by a curated set of historical events. Store BC years as negative and AD years as positive.
+3. US-002. **Open illustrated clue bank.** Up to six story clues can be opened on demand. Every revealed clue remains readable alongside its commissioned engraving, and each submitted guess records how many clues were open at that moment. Art follows the visible story only.
+4. P-21, P-22, US-003. **Unlimited tries, fair direction.** Only an exact match completes the puzzle. Each miss tells the player only **Earlier** or **Later** and joins a growing vertical illustrated timeline; repeating a guess costs nothing. Reject year zero, out-of-bounds years and duplicates. Save the draft and timeline by puzzle and player on this device and resume on return.
+5. P-23. **Unambiguous finish.** Winning reveals the exact year, total guess count, a plain-English "what really happened" summary with source links, and a compact, spoiler-free share card that includes the puzzle number, clue counts per guess, and link without ever leaking the year or clues. Fewer guesses is better.
+6. US-004. Only the exact answer commits a completion. Persist the win through the existing exact-year contract. Keep the attempt count in the local receipt. Show the year, guess count and a spoiler-free share sheet. Focus the verdict. Emit `guess_submitted` and `game_completed` on accepted commit only.
+7. US-005. After daily completion I see the local-midnight countdown and can request an all-day calendar reminder. Clicking it emits `reminder_optin` with game mode, never calendar content or account details.
+8. Play the unlimited version of Closer as Classic. Keep the practice boards isolated and make each verdict explicit.
+9. P-24. Keep previously earned wins, misses and started range games intact. Archive play stays separate. Let unfinished range games resume under their original rules. Preserve the receipts.

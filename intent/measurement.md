@@ -1,0 +1,8 @@
+# Anonymous measurement
+
+1. Page visits and events from the [five Classic stories](classic.md) use one anonymous, host-scoped browser identifier and SDK sessions. They include `app=chrondle`, source revision, environment and a synthetic-traffic flag. Isolated builds and detected automation are synthetic; usage consumers exclude synthetic/non-production events.
+2. Only route templates, bounded counts, booleans and enumerated modes are sent. Never send account IDs, emails, input/clue text, guessed/target years, raw private paths, URL queries/fragments, referrers, identifying IPs or user-agent strings. No person profiles, autocapture, session recording, surveys or exception capture. Respect Do Not Track. The anonymous cookie expires after 30 days. Missing keys, failed SDK loads and analytics outages never block gameplay. The official SDK owns transport, batching and retries, not a second event collector.
+3. As a player, handled application errors, uncaught browser errors and unhandled promise rejections reach the existing remote error service with the build's exact source revision and environment, so an operator can identify the release.
+4. Reports redact emails and credentials before leaving the browser. They do not collect account identity, cookies, request headers, page query strings, replay, analytics or interaction breadcrumbs.
+5. The existing owned alert intake receives new errors and unhandled failures. An unavailable or rejecting error service never blocks gameplay; later errors can be reported once the service recovers. No persistent retry queue is kept.
+6. P-51. Measure both solve-rate targets using anonymous completion and solve booleans per mode. Count answers to P-32’s optional question. Never identify the player.
