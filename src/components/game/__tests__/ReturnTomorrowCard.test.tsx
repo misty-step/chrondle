@@ -65,7 +65,7 @@ describe("ReturnTomorrowCard", () => {
     render(<ReturnTomorrowCard timeString="02:39:04" mode="classic" />);
 
     expect(screen.getByText(/4-day streak/)).toBeInTheDocument();
-    expect(screen.getByText(/win tomorrow's puzzle to make it 5/i)).toBeInTheDocument();
+    expect(screen.getByText(/finish either puzzle tomorrow to make it 5/i)).toBeInTheDocument();
     expect(screen.getByText("02:39:04")).toBeInTheDocument();
   });
 
@@ -74,13 +74,17 @@ describe("ReturnTomorrowCard", () => {
     render(<ReturnTomorrowCard timeString="10:00:00" mode="classic" />);
 
     expect(screen.getByText(/come back tomorrow/i)).toBeInTheDocument();
-    expect(screen.getByText(/win tomorrow's puzzle to start a streak/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/finish either puzzle tomorrow to start a streak/i),
+    ).toBeInTheDocument();
   });
 
   it("tracks the view once and the reminder opt-in on tap", () => {
     mockStreak(2);
     render(<ReturnTomorrowCard timeString="01:00:00" mode="order" />);
 
+    expect(screen.getByText("2-day streak")).toBeInTheDocument();
+    expect(screen.getByText(/finish either puzzle tomorrow to make it 3/i)).toBeInTheDocument();
     expect(trackSpy).toHaveBeenCalledWith(AnalyticsEvent.RETURN_HOOK_SHOWN, {
       mode: "order",
       streak: 2,
@@ -100,7 +104,7 @@ describe("ReturnTomorrowCard", () => {
     render(<ReturnTomorrowCard timeString="02:00:00" mode="classic" currentStreak={1} />);
 
     expect(screen.getByText(/1-day streak/)).toBeInTheDocument();
-    expect(screen.getByText(/win tomorrow's puzzle to make it 2/i)).toBeInTheDocument();
+    expect(screen.getByText(/finish either puzzle tomorrow to make it 2/i)).toBeInTheDocument();
     expect(trackSpy).toHaveBeenCalledWith(AnalyticsEvent.RETURN_HOOK_SHOWN, {
       mode: "classic",
       streak: 1,

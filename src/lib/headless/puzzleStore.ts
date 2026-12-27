@@ -51,6 +51,7 @@ export interface HeadlessStore {
     requestHeaders: Headers,
     input: {
       puzzle: ClassicPuzzleRecord;
+      localDate?: string;
       guesses: number[];
       won: boolean;
       cluesUsed: number;
@@ -60,6 +61,7 @@ export interface HeadlessStore {
     requestHeaders: Headers,
     input: {
       puzzle: OrderPuzzleRecord;
+      localDate?: string;
       moves: Placement[];
     },
   ): Promise<PersistResult>;
@@ -284,7 +286,7 @@ const defaultConvexStore: HeadlessStore = {
     };
   },
 
-  async persistClassicCompletion(requestHeaders, { puzzle, guesses, won, cluesUsed }) {
+  async persistClassicCompletion(requestHeaders, { puzzle, localDate, guesses, won, cluesUsed }) {
     const session = await getServerSession(requestHeaders);
     if (!session) {
       return { persisted: false, reason: "anonymous" };
@@ -332,6 +334,7 @@ const defaultConvexStore: HeadlessStore = {
         const guessYear = guessesToPersist[i];
         const isLast = i === guessesToPersist.length - 1;
         await client.mutation(api.puzzles.submitRange, {
+          ...(localDate && { localDate }),
           puzzleId: puzzle.id,
           start: guessYear,
           end: guessYear,
@@ -349,7 +352,7 @@ const defaultConvexStore: HeadlessStore = {
     }
   },
 
-  async persistOrderCompletion(requestHeaders, { puzzle, moves }) {
+  async persistOrderCompletion(requestHeaders, { puzzle, localDate, moves }) {
     const session = await getServerSession(requestHeaders);
     if (!session) {
       return { persisted: false, reason: "anonymous" };
@@ -372,6 +375,7 @@ const defaultConvexStore: HeadlessStore = {
 
       const computedAttempts = arrangements(puzzle.events, moves);
       await client.mutation(api.orderPuzzles.submitOrderPlay, {
+        ...(localDate && { localDate }),
         puzzleId: puzzle.id,
         userId: user._id,
         ordering: getCorrectOrder(puzzle.events),

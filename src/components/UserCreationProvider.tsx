@@ -9,6 +9,7 @@ import React, {
   useMemo,
   ReactNode,
 } from "react";
+import { getLocalDateString } from "@/lib/time/dailyDate";
 import { useAppAuth } from "@/lib/auth/client";
 import { claimGuestDrafts } from "@/lib/edition";
 import { useConvexAuth, useQuery, useConvex } from "convex/react";
@@ -350,6 +351,7 @@ export function UserCreationProvider({ children }: UserCreationProviderProps) {
       return submitOrderPlay({
         ...game,
         puzzleId: assertConvexId(puzzleId, "orderPuzzles"),
+        localDate: getLocalDateString(),
         userId: reconciliationUserId,
       });
     });

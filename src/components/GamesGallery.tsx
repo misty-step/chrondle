@@ -12,7 +12,7 @@ import { useAuthState } from "@/hooks/data/useAuthState";
 import { draftKey, readDraft } from "@/lib/edition";
 import { useHydrated } from "@/hooks/useClientSnapshot";
 import { useCountdown } from "@/hooks/useCountdown";
-import { useStreak } from "@/hooks/useStreak";
+import { useDailyStreak } from "@/hooks/useDailyStreak";
 import { MODES, MODE_ORDER } from "@/lib/modes";
 import { playSound } from "@/lib/sound/soundEngine";
 
@@ -57,7 +57,7 @@ export function GamesGallery() {
   const auth = useAuthState();
   const statuses = useTodayModeStatus();
   const { timeString } = useCountdown();
-  const { streakData } = useStreak();
+  const { streakData } = useDailyStreak(statuses.order === "done" ? order?.date : undefined);
   const count = MODE_ORDER.filter((m) => statuses[m] === "done").length;
   const { book } = useAtlas();
   const settled = hydrated && !auth.isLoading && MODE_ORDER.every((m) => statuses[m] !== "unknown");
@@ -134,7 +134,7 @@ export function GamesGallery() {
       <div className="edition-tail">
         <span>
           {streakData.currentStreak > 0
-            ? streakData.currentStreak + " day Classic streak"
+            ? streakData.currentStreak + "-day streak"
             : "New puzzles at midnight"}
         </span>
         <span className="imprint" translate="no">

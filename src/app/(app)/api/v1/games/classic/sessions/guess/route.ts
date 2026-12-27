@@ -55,6 +55,7 @@ export async function POST(request: Request) {
     if (state.isComplete) {
       const persisted = await store.persistClassicCompletion(request.headers, {
         puzzle,
+        localDate: session.localDate,
         guesses: nextSession.guesses.map((entry) => entry.year),
         won: state.hasWon,
         cluesUsed: nextSession.cluesRevealed,

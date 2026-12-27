@@ -98,6 +98,7 @@ function isClassicPayload(value: unknown): value is ClassicSessionPayload {
     !Number.isSafeInteger(v.puzzleNumber) ||
     v.puzzleNumber < 1 ||
     typeof v.date !== "string" ||
+    (v.localDate !== undefined && typeof v.localDate !== "string") ||
     (v.maxAttempts !== null &&
       (typeof v.maxAttempts !== "number" ||
         !Number.isSafeInteger(v.maxAttempts) ||
@@ -137,6 +138,7 @@ function isOrderPayload(value: unknown): value is OrderSessionPayload {
     !Number.isSafeInteger(v.puzzleNumber) ||
     v.puzzleNumber < 1 ||
     typeof v.date !== "string" ||
+    (v.localDate !== undefined && typeof v.localDate !== "string") ||
     !Array.isArray(v.moves) ||
     (v.status !== "in_progress" && v.status !== "completed") ||
     typeof v.startedAt !== "number" ||

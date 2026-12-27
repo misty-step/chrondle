@@ -260,6 +260,7 @@ export default defineSchema({
     email: v.string(),
     username: v.optional(v.string()), // For future leaderboards
     currentStreak: v.number(),
+    streakBeforeLoss: v.optional(v.number()), // Yesterday’s run if Order can still earn this day
     longestStreak: v.number(),
     lastCompletedDate: v.optional(v.string()), // ISO date (YYYY-MM-DD) of last puzzle completion
     totalPlays: v.number(),

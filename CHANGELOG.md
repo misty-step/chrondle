@@ -2,6 +2,13 @@
 
 All notable changes to Chrondle will be documented in this file.
 
+# [0.27.0](https://github.com/misty-step/chrondle/compare/v0.26.1...v0.27.0) (2026-12-27)
+
+### What's new
+
+- Keep your streak going by finishing Order or solving Classic. Even if you miss a placement, finishing the timeline counts. Play both and the day still counts once.
+- Yesterday’s archive stays separate from your streak, even around midnight.
+
 ## [0.26.1](https://github.com/misty-step/chrondle/compare/v0.26.0...v0.26.1) (2026-12-23)
 
 ### What's new

@@ -7,6 +7,8 @@ import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { POST as startClassicSession } from "@/app/(app)/api/v1/games/classic/sessions/route";
 import { POST as submitClassicGuess } from "@/app/(app)/api/v1/games/classic/sessions/guess/route";
+import { POST as startOrder } from "@/app/(app)/api/v1/games/order/sessions/route";
+import { POST as place } from "@/app/(app)/api/v1/games/order/sessions/place/route";
 import { GET as getMe } from "@/app/(app)/api/v1/me/route";
 import { deriveDailyModeStatus } from "@/lib/todayModeStatus";
 import { setHeadlessStoreForTesting } from "../puzzleStore";
@@ -40,7 +42,7 @@ function todayUtc(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-describe("Headless Classic persistence with real Convex mutations", () => {
+describe("Headless persistence with real Convex mutations", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setHeadlessStoreForTesting(null);
@@ -50,6 +52,57 @@ describe("Headless Classic persistence with real Convex mutations", () => {
   afterEach(() => {
     setHeadlessStoreForTesting(null);
     vi.unstubAllEnvs();
+  });
+
+  it("preserves the player day across signed numbered Order turns", async () => {
+    const t = convexTest(schema, modules);
+    const today = todayUtc();
+    const yesterday = new Date(Date.parse(today) - 86400000).toISOString().slice(0, 10);
+    const subject = "order_session_player";
+    const authed = t.withIdentity({ subject });
+    mockGetServerSession.mockResolvedValue({ session: { userId: subject }, user: { id: subject } });
+    mockAuthenticateConvexClient.mockResolvedValue(undefined);
+    mockGetConvexClient.mockReturnValue({
+      query: (fn: never, args: never) => authed.query(fn, args),
+      mutation: (fn: never, args: never) => authed.mutation(fn, args),
+    });
+    const url = "https://chrondle.app/api/v1/games/order/sessions";
+    for (const [i, date] of [yesterday, today].entries()) {
+      const puzzleNumber = i + 1;
+      await t.run((ctx) =>
+        ctx.db.insert("orderPuzzles", {
+          date,
+          puzzleNumber,
+          seed: "sample",
+          updatedAt: Date.now(),
+          events: Array.from({ length: 6 }, (_, j) => ({
+            id: String(j),
+            year: 1500 + j,
+            text: "Story " + j,
+          })),
+        }),
+      );
+      let response = await startOrder(
+        new Request(url, { method: "POST", body: JSON.stringify({ puzzleNumber, date: today }) }),
+      );
+      expect(response.status).toBe(201);
+      let result = await response.json();
+      for (let turn = 0; turn < 5; turn++) {
+        response = await place(
+          new Request(url + "/place", {
+            method: "POST",
+            headers: { "X-Chrondle-Session": result.sessionToken },
+            body: JSON.stringify({ slot: 0 }),
+          }),
+        );
+        expect(response.status).toBe(200);
+        result = await response.json();
+      }
+      expect(result).toMatchObject({
+        persisted: true,
+        stats: { currentStreak: i, completedOrderCount: i + 1 },
+      });
+    }
   });
 
   it.each([1, 2, 3, 4, 5, undefined])("counts a Classic loss once (limit %s)", async (limit) => {

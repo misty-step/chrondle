@@ -7,6 +7,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { OrderGameIsland } from "../OrderGameIsland";
 
+vi.mock("@/hooks/useStreak", () => ({ useStreak: () => ({ streakData: { currentStreak: 0 } }) }));
+
 vi.mock("convex/react", () => ({
   usePreloadedQuery: () => ({}),
 }));

@@ -8,6 +8,7 @@ import { anyPublicApi } from "@/lib/convexAnyApi";
 import {
   applyStreakUpdate,
   calculateStreakUpdate,
+  recoverableStreak,
   dayDifference,
 } from "../../convex/lib/streakCalculation";
 import { getLocalDateString } from "@/lib/time/dailyDate";
@@ -114,6 +115,7 @@ export function useStreak(): UseStreakReturn {
           convexUser.currentStreak,
           puzzleDate,
           hasWon,
+          convexUser.streakBeforeLoss,
         );
 
         // Apply optimistic update for immediate UI feedback
@@ -148,14 +150,15 @@ export function useStreak(): UseStreakReturn {
           // than the last completion never rewinds the streak.
           const isOlder =
             prev.lastCompletedDate !== "" && dayDifference(puzzleDate, prev.lastCompletedDate) > 0;
-          const today = isOlder ? prev.lastCompletedDate : puzzleDate;
+          if (isOlder) return prev;
 
           // Calculate what should happen (explicit command pattern)
           const update = calculateStreakUpdate(
             prev.lastCompletedDate || null,
             prev.currentStreak,
-            today,
+            puzzleDate,
             hasWon,
+            prev.streakBeforeLoss,
           );
 
           // Log the update for visibility
@@ -166,7 +169,11 @@ export function useStreak(): UseStreakReturn {
           });
 
           // Apply the update to get new state
-          const newState = applyStreakUpdate(prev, update);
+          const newState = {
+            ...applyStreakUpdate(prev, update),
+            streakBeforeLoss:
+              update.type === "no-change" ? prev.streakBeforeLoss : recoverableStreak(prev, update),
+          };
 
           // Log same-day replays explicitly (this was the bug!)
           if (update.type === "no-change") {
@@ -177,10 +184,7 @@ export function useStreak(): UseStreakReturn {
           }
 
           // Save to localStorage (even for no-change, to ensure consistency)
-          const saveSuccess = anonymousStreakStorage.set({
-            currentStreak: newState.currentStreak,
-            lastCompletedDate: newState.lastCompletedDate,
-          });
+          const saveSuccess = anonymousStreakStorage.set(newState);
 
           if (!saveSuccess) {
             logger.warn("[useStreak] Failed to save streak to localStorage");
@@ -196,10 +200,7 @@ export function useStreak(): UseStreakReturn {
             achievements: [],
           };
 
-          return {
-            currentStreak: newState.currentStreak,
-            lastCompletedDate: newState.lastCompletedDate,
-          };
+          return newState;
         });
 
         // Return the calculated result

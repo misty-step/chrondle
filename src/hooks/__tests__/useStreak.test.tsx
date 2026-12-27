@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, renderHook, act, waitFor } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
+import { useDailyStreak } from "../useDailyStreak";
 import { useStreak } from "../useStreak";
 import * as authClient from "@/lib/auth/client";
 import * as convex from "convex/react";
@@ -145,6 +146,32 @@ describe("useStreak", () => {
           lastCompletedDate: "2025-01-16",
         }),
       );
+    });
+
+    it("credits a guest Order finish only on the local day, once across both games", () => {
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(new Date(2026, 6, 6, 21));
+        vi.mocked(anonymousStreakStorage.get).mockReturnValue({
+          currentStreak: 3,
+          lastCompletedDate: "2026-07-05",
+        });
+        const view = renderHook((date: string) => useDailyStreak(date), {
+          initialProps: "2026-07-07",
+        });
+        expect(anonymousStreakStorage.set).not.toHaveBeenCalled();
+        view.rerender("2026-07-06");
+        expect(view.result.current.streakData.currentStreak).toBe(4);
+        act(() => {
+          view.result.current.updateStreak(true);
+        });
+        expect(view.result.current.streakData.currentStreak).toBe(4);
+        vi.setSystemTime(new Date(2026, 6, 7, 1));
+        view.rerender("2026-07-07");
+        expect(view.result.current.streakData.currentStreak).toBe(5);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("should increment streak for consecutive day win", () => {
