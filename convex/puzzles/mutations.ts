@@ -242,7 +242,7 @@ export const submitRange = mutation({
     hintsUsed: v.number(),
     guessCount: v.optional(v.number()),
     attemptsExhausted: v.optional(v.boolean()),
-    localDate: v.optional(v.string()), // Sent only when the puzzle's day has not begun for the player
+    localDate: v.optional(v.string()), // Distinguishes archives and early links inside the UTC envelope
   },
   handler: async (ctx, args) => {
     // Security: derive userId from auth context, never trust client

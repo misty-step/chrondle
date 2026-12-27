@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { getLocalDateString } from "@/lib/time/dailyDate";
 import { draftKey } from "@/lib/edition";
 import { arrangements, type Placement } from "@/lib/order/placements";
 import { useAuthState } from "@/hooks/data/useAuthState";
@@ -182,6 +183,7 @@ export function useOrderGame(
           await submitOrderPlayMutation({
             puzzleId,
             userId,
+            localDate: getLocalDateString(),
             ordering: finalAttempt.ordering,
             attempts: allAttempts,
             score: {

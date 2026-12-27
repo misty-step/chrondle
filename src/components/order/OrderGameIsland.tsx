@@ -2,6 +2,9 @@
 
 import { useCallback } from "react";
 import { Preloaded, usePreloadedQuery } from "convex/react";
+import { useCountdown } from "@/hooks/useCountdown";
+import { useDailyStreak } from "@/hooks/useDailyStreak";
+import { ReturnTomorrowCard } from "@/components/game/ReturnTomorrowCard";
 import { useOrderGame } from "@/hooks/useOrderGame";
 import { useToast } from "@/hooks/use-toast";
 import { OrderReveal } from "@/components/order/OrderReveal";
@@ -23,6 +26,9 @@ export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
   const { addToast } = useToast();
   const { gameState, draftId, finish, reorderEvents, submitAttempt, isSubmitting, lastError } =
     useOrderGame(undefined, puzzle, addToast);
+  const { streakData } = useDailyStreak(
+    gameState.status === "completed" ? gameState.puzzle.date : undefined,
+  );
   const loadError = gameState.status === "error" ? gameState.error : null;
   const retryLoad = useCallback(() => {
     window.location.reload();
@@ -56,7 +62,12 @@ export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
 
   if (gameState.status === "completed") {
     return (
-      <GameModeLayout mode="order" puzzleNumber={gameState.puzzle.puzzleNumber} isArchive={false}>
+      <GameModeLayout
+        currentStreak={streakData.currentStreak}
+        mode="order"
+        puzzleNumber={gameState.puzzle.puzzleNumber}
+        isArchive={false}
+      >
         <LayoutContainer className="flex max-w-[1120px] flex-col gap-6">
           <OrderReveal
             date={gameState.puzzle.date}
@@ -66,6 +77,7 @@ export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
             events={gameState.puzzle.events}
             correctOrder={gameState.correctOrder}
           />
+          <OrderReminder currentStreak={streakData.currentStreak} />
           <KeepPlaying currentMode="order" />
         </LayoutContainer>
       </GameModeLayout>
@@ -73,7 +85,12 @@ export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
   }
 
   return (
-    <GameModeLayout mode="order" puzzleNumber={gameState.puzzle.puzzleNumber} isArchive={false}>
+    <GameModeLayout
+      currentStreak={streakData.currentStreak}
+      mode="order"
+      puzzleNumber={gameState.puzzle.puzzleNumber}
+      isArchive={false}
+    >
       <LayoutContainer className="flex w-full max-w-[1120px] flex-col gap-6">
         <OrderGameBoard
           gameState={gameState as ReadyState}
@@ -87,4 +104,9 @@ export function OrderGameIsland({ preloadedPuzzle }: OrderGameIslandProps) {
       </LayoutContainer>
     </GameModeLayout>
   );
+}
+
+function OrderReminder({ currentStreak }: { currentStreak: number }) {
+  const { timeString } = useCountdown();
+  return <ReturnTomorrowCard timeString={timeString} mode="order" currentStreak={currentStreak} />;
 }

@@ -33,8 +33,14 @@ test.describe("Order placements @order-reorder", () => {
     }
     const score = page.getByRole("heading", { level: 1 });
     await expect(score).toHaveText(/\d+ \/ 5/);
+    const streak = page.getByLabel("Come back tomorrow");
+    await expect(streak).toContainText("1-day streak");
     const value = await score.innerText();
     await page.reload();
     await expect(score).toHaveText(value);
+    await expect(streak).toContainText("1-day streak");
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "View Order result" })).toBeVisible();
+    await expect(page.locator(".edition-tail")).toContainText("1-day streak");
   });
 });

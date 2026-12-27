@@ -92,11 +92,11 @@ function settle(room: Room) {
   for (const p of room.players) p.score += points(p, correct);
   room.phase = room.round === 5 ? "finished" : "reveal";
 }
-function advance(room: Room, now: number) {
+function advance(room: Room, now: number, keepOpeningPicks = false) {
   room.round++;
   room.phase = "picking";
   room.closes = now + duration(room);
-  for (const p of room.players) delete p.pick;
+  if (!keepOpeningPicks) for (const p of room.players) delete p.pick;
 }
 
 export type Command = {
@@ -109,6 +109,12 @@ export type Command = {
   slot?: number;
   double?: boolean;
 };
+
+function guestName(players: Player[]) {
+  let number = 1;
+  while (players.some((player) => player.name.toLowerCase() === "guest " + number)) number++;
+  return "Guest " + number;
+}
 
 export function apply(
   stored: Room | undefined,
@@ -139,9 +145,21 @@ export function apply(
   const waiting = room.phase === "lobby" || room.phase === "finished";
   let me = room.players.find((p) => p.playerId === token);
   if (!me) {
-    requireThat(action === "create" || action === "join", "Your seat has expired. Join again.");
+    requireThat(
+      action === "create" || action === "join" || action === "invite",
+      "Your seat has expired. Join again.",
+    );
     requireThat(waiting, "A game is in progress. Join after the last reveal.");
-    const name = normalizeDisplayName(input.name);
+    if (action === "invite") {
+      requireThat(
+        room.phase === "lobby",
+        "This game has ended. Ask the host for a new invitation.",
+      );
+      // Deal only once, inside the same transaction as the first invited seat.
+      // The host still sets the roster, rules and start of the clock.
+      if (!room.deck.length) room.deck = draw([], library);
+    }
+    const name = normalizeDisplayName(action === "invite" ? guestName(room.players) : input.name);
     requireThat(
       name.ok && !/[\p{Cc}\p{Cf}]/u.test(name.value),
       "Choose a name of 1 to 24 characters.",
@@ -176,9 +194,13 @@ export function apply(
     if (next.ok) room.host = next.value.playerId;
   }
   if (room.phase === "picking" && now >= room.closes) settle(room);
-  if (["create", "join", "sync"].includes(action)) return room;
+  if (["create", "join", "invite", "sync"].includes(action)) return room;
+  // A lock may cross the host's start request. It is still the same card.
+  const opening = room.phase === "lobby" && room.deck.length === 7;
   requireThat(
-    room.cycle === input.cycle && room.round === input.round,
+    opening && action === "place"
+      ? input.cycle === 1 && input.round === 1 && token !== room.host
+      : room.cycle === input.cycle && room.round === input.round,
     "The game moved on. Check the latest story.",
   );
   if (action === "start") {
@@ -190,20 +212,28 @@ export function apply(
       now,
     });
     requireThat(roster.ok, "You need two connected players.");
-    room.players = roster.value.map((p) => ({ ...p, score: 0, usedDouble: false }));
+    room.players = roster.value.map((p) => ({
+      ...p,
+      score: 0,
+      usedDouble: opening && !!p.pick?.double,
+    }));
     room.rules = input.rules === "team" ? "team" : "race";
     room.cycle++;
     room.round = 0;
-    room.deck = draw(room.deck, library);
-    advance(room, now);
+    if (!opening) room.deck = draw(room.deck, library);
+    advance(room, now, opening);
+    if (room.players.every((p) => p.pick)) settle(room);
   } else if (action === "next") {
     requireThat(room.phase === "reveal" && token === room.host, "Wait for the host to advance.");
     advance(room, now);
   } else if (action === "place") {
-    requireThat(room.phase === "picking" && !me.pick, "The choice is closed.");
+    requireThat((opening || room.phase === "picking") && !me.pick, "The choice is closed.");
     const slot = input.slot;
     requireThat(
-      typeof slot === "number" && Number.isInteger(slot) && slot >= 0 && slot <= room.round + 1,
+      typeof slot === "number" &&
+        Number.isInteger(slot) &&
+        slot >= 0 &&
+        slot <= (opening ? 2 : room.round + 1),
       "Pick a gap on the timeline.",
     );
     requireThat(
@@ -212,7 +242,7 @@ export function apply(
     );
     me.pick = { slot, double: input.double };
     if (input.double) me.usedDouble = true;
-    if (room.players.every((p) => p.pick)) settle(room);
+    if (!opening && room.players.every((p) => p.pick)) settle(room);
   } else throw new TableError("Unknown action.");
   return room;
 }
@@ -222,20 +252,26 @@ export function view(room: Room, token: string, now: number) {
   const me = room.players.find((p) => p.playerId === token);
   requireThat(me, "Your seat has expired. Join again.");
   const reveal = room.phase === "reveal" || room.phase === "finished";
-  const current = room.deck[room.round + 1];
+  const opening = room.phase === "lobby" && room.deck.length === 7 && room.host !== token;
+  const deal = opening ? { ...room, round: 1 } : room;
+  const current = room.phase === "lobby" && !opening ? undefined : deal.deck[deal.round + 1];
   const correct = reveal ? gap(room) : null;
   return {
     code: room.code,
     rules: room.rules ?? "race",
     duration: duration(room),
-    cycle: room.cycle,
-    round: room.round,
+    cycle: opening ? 1 : room.cycle,
+    round: deal.round,
     phase: room.phase,
     remaining: Math.max(0, room.closes - now),
     story: current?.story,
     print: current?.print,
-    timeline: timeline(room).map(({ year, story, print }) => ({ year, story, print })),
-    year: reveal ? current.year : null,
+    timeline: (current ? timeline(deal) : []).map(({ year, story, print }) => ({
+      year,
+      story,
+      print,
+    })),
+    year: reveal ? current!.year : null,
     correct,
     host: room.host === token,
     pick: me.pick,

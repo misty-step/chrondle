@@ -367,9 +367,8 @@ export function useGameActions(sources: DataSources): UseGameActionsReturn {
           end,
           hintsUsed: hintLevel,
           ...(normalizedGuessCount !== undefined && { guessCount: normalizedGuessCount }),
-          // A friend's link can open tomorrow's puzzle; the server then keeps
-          // today's streak day open instead of reading it as missed.
-          ...(puzzle.puzzle.date && puzzle.puzzle.date > localDate && { localDate }),
+          // Distinguish yesterday's archive and a friend's early link from today's game.
+          ...(puzzle.puzzle.date && puzzle.puzzle.date !== localDate && { localDate }),
         });
 
         persisted = true;

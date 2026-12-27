@@ -1,6 +1,8 @@
 # Chrondle product guide
 
-[The daily edition](intent/overview.md) is the starting point for the accepted player stories and behavior. Each numbered item in `intent/<domain>.md` has a stable ID like `classic/3`. Keep its number when editing. P and US labels preserve the original story references. A listed target can still need work, particularly the [editor rollout](intent/editor.md) and credit for Order in the unified streak.
+[The daily edition](intent/overview.md) is the starting point for the accepted player stories and behavior. Each numbered item in `intent/<domain>.md` has a stable ID like `classic/3`. Keep its number when editing. P and US labels preserve the original story references. A listed target can still need work, particularly the [editor rollout](intent/editor.md).
+
+A Classic win or a finished Order timeline earns the local day once, even if you play both. Archive games and Table leave the streak alone. Guests keep their streak on this device and merge it into their account on sign-in.
 
 | Where to start                | Contracts                                                                                                                                                                                                                  |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

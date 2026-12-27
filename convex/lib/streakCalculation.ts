@@ -330,10 +330,22 @@ export function calculateStreakUpdate(
   currentStreak: number,
   todayDate: string,
   hasWon: boolean,
+  streakBeforeLoss = 0,
 ): StreakUpdate {
   // Validate today's date
   if (!isValidDateString(todayDate)) {
     throw new Error(`Invalid today date: ${todayDate}`);
+  }
+
+  // A bounded Classic loss is still a loss. Order can independently earn
+  // that day, including the continuation of yesterday's run.
+  if (hasWon && lastCompletedDate === todayDate && currentStreak === 0) {
+    return {
+      type: "increment",
+      newStreak: streakBeforeLoss + 1,
+      date: todayDate,
+      reason: "consecutive-day-win",
+    };
   }
 
   // Same-day replay: No state change needed
@@ -448,6 +460,19 @@ export function applyStreakUpdate(
       const _exhaustive: never = update;
       throw new Error(`Unhandled update type: ${(_exhaustive as StreakUpdate).type}`);
   }
+}
+
+/** Only yesterday's positive run is recoverable, and only on the day of a loss. */
+export function recoverableStreak(previous: StreakRun, update: StreakUpdate) {
+  if (
+    update.type === "reset" &&
+    previous.lastCompletedDate &&
+    previous.currentStreak > 0 &&
+    isConsecutiveDay(previous.lastCompletedDate, update.date)
+  ) {
+    return previous.currentStreak;
+  }
+  return undefined;
 }
 
 /** A run of consecutive completed days, stored as its length and its last day. */

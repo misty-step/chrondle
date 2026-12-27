@@ -48,6 +48,7 @@ export async function POST(request: Request) {
     if (state.isComplete) {
       const persisted = await store.persistOrderCompletion(request.headers, {
         puzzle,
+        localDate: session.localDate,
         moves: nextSession.moves,
       });
 

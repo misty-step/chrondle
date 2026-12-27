@@ -2,6 +2,7 @@ import { DatabaseWriter } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
 import {
   calculateStreakUpdate,
+  recoverableStreak,
   applyStreakUpdate,
   dayDifference,
   getUTCDateString,
@@ -70,7 +71,7 @@ export function shouldUpdateStreakForPuzzle(
  * @param userId - User ID to update
  * @param hasWon - Whether the user won the puzzle
  * @param puzzleDate - ISO date string (YYYY-MM-DD) of the puzzle being played
- * @param localDate - The player's own day, when a friend's link opened a later day's puzzle
+ * @param localDate - The player's own day, when supplied by the client
  */
 export async function updateUserStreak(
   ctx: { db: DatabaseWriter },
@@ -79,6 +80,10 @@ export async function updateUserStreak(
   puzzleDate: string,
   localDate?: string,
 ) {
+  // Yesterday can still be today in another time zone. The UTC envelope
+  // alone cannot distinguish a local archive from a legitimate daily play.
+  if (localDate && puzzleDate < localDate) return;
+
   const user = await ctx.db.get(userId);
   if (!user) {
     console.error("[updateUserStreak] User not found:", userId);
@@ -124,6 +129,7 @@ export async function updateUserStreak(
     user.currentStreak,
     puzzleDate,
     hasWon,
+    user.streakBeforeLoss,
   );
 
   // Log update for debugging
@@ -156,6 +162,7 @@ export async function updateUserStreak(
     currentStreak: newState.currentStreak,
     lastCompletedDate: newState.lastCompletedDate,
     longestStreak,
+    streakBeforeLoss: recoverableStreak(user, update),
     updatedAt: Date.now(),
   });
 
@@ -168,10 +175,24 @@ export async function updateUserStreak(
 
   if (hasWon) {
     const nextDate = getUTCDateString(new Date(Date.parse(puzzleDate) + 86_400_000));
-    if (await wonPuzzleOf(ctx, userId, nextDate)) {
+    if (await finishedDaily(ctx, userId, nextDate)) {
       await updateUserStreak(ctx, userId, true, nextDate);
     }
   }
+}
+
+async function finishedDaily(ctx: { db: DatabaseWriter }, userId: Id<"users">, date: string) {
+  if (await wonPuzzleOf(ctx, userId, date)) return true;
+  const puzzle = await ctx.db
+    .query("orderPuzzles")
+    .withIndex("by_date", (q) => q.eq("date", date))
+    .first();
+  if (!puzzle) return false;
+  const play = await ctx.db
+    .query("orderPlays")
+    .withIndex("by_user_puzzle", (q) => q.eq("userId", userId).eq("puzzleId", puzzle._id))
+    .first();
+  return play?.completedAt != null;
 }
 
 async function wonPuzzleOf(ctx: { db: DatabaseWriter }, userId: Id<"users">, date: string) {

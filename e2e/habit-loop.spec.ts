@@ -133,7 +133,7 @@ test.describe("Completion return hook @habit-loop", () => {
     // Explicit return hook: streak stake + countdown
     const hook = page.getByLabel("Come back tomorrow");
     await expect(hook).toBeVisible();
-    await expect(hook).toContainText(/win tomorrow's puzzle to make it 2|1-day streak/i);
+    await expect(hook).toContainText(/finish either puzzle tomorrow to make it 2|1-day streak/i);
     await expect(hook).toContainText(/new puzzle in/i);
 
     // Taking the hook is a real, observable action (calendar download);
@@ -182,7 +182,7 @@ test.describe("Clock-shifted anonymous streak @habit-loop", () => {
 
     // The return hook carries the incremented stake forward
     await expect(page.getByLabel("Come back tomorrow")).toContainText(
-      /win tomorrow's puzzle to make it 3/i,
+      /finish either puzzle tomorrow to make it 3/i,
     );
   });
 });

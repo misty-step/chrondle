@@ -1,9 +1,7 @@
-import { useCountdown } from "@/hooks/useCountdown";
 import { DiscoveryNote } from "../atlas/DiscoveryNote";
 import { StoryImage } from "@/components/StoryImage";
 import { chronological, tally } from "@/lib/order/placements";
 import { formatYearStandard } from "@/lib/displayFormatting";
-import { ReturnTomorrowCard } from "@/components/game/ReturnTomorrowCard";
 import type { OrderEvent } from "@/types/orderGameState";
 
 export function PlacementResult({
@@ -19,7 +17,6 @@ export function PlacementResult({
   isArchive?: boolean;
   date?: string;
 }) {
-  const { timeString } = useCountdown();
   const { points, score, max } = result;
   return (
     <div className="order results">
@@ -61,7 +58,6 @@ export function PlacementResult({
           );
         })}
       </div>
-      {!isArchive && <ReturnTomorrowCard timeString={timeString} mode="order" />}
     </div>
   );
 }

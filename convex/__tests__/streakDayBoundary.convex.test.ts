@@ -1,3 +1,4 @@
+import { evaluateOrdering } from "../lib/orderValidation";
 import { convexTest } from "convex-test";
 import { anyApi } from "convex/server";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -72,6 +73,158 @@ describe("streak day boundaries (local-day semantics)", () => {
       return await ctx.db.get(userId);
     });
   }
+
+  async function orderSubmission(
+    t: ReturnType<typeof convexTest>,
+    userId: Id<"users">,
+    date: string,
+  ) {
+    const events = [1200, 1300, 1400, 1500, 1600, 1700].map((year, i) => ({
+      id: String(i),
+      year,
+      text: "Story " + i,
+    }));
+    const puzzleId = await t.run((ctx) =>
+      ctx.db.insert("orderPuzzles", {
+        puzzleNumber: 42,
+        date,
+        events,
+        seed: "fixture",
+        updatedAt: Date.now(),
+      }),
+    );
+    // All five choices miss. Finishing, not the number of hits, earns the day.
+    const ids = events.map((event) => event.id);
+    const attempts = [...ids.slice(1), ids[0]].map((pick) => ({
+      ...evaluateOrdering([pick, ...ids.filter((id) => id !== pick)], events),
+      timestamp: Date.now(),
+    }));
+    return {
+      userId,
+      puzzleId,
+      attempts,
+      ordering: attempts[5].ordering,
+      score: { attempts: attempts.length },
+    };
+  }
+
+  it.each(["order", "classic", "loss"])(
+    "counts one day with %s first, even on a retry",
+    async (first) => {
+      vi.setSystemTime(new Date("2026-07-07T04:00:00Z"));
+      const t = convexTest(schema, modules);
+      const date = "2026-07-06";
+      const { puzzleId, userId } = await seed(
+        t,
+        "daily",
+        {
+          currentStreak: 3,
+          longestStreak: 3,
+          lastCompletedDate: "2026-07-05",
+        },
+        date,
+      );
+      const player = t.withIdentity({ subject: "daily" });
+      const order = await orderSubmission(t, userId, date);
+      const finish = () =>
+        player.mutation(apiRef.orderPuzzles.submitOrderPlay, { ...order, localDate: date });
+      const classic = () =>
+        player.mutation(puzzlesMutations.submitRange, {
+          puzzleId,
+          start: 1969,
+          end: 1969,
+          hintsUsed: 0,
+        });
+      if (first === "classic") await classic();
+      if (first === "loss") {
+        await player.mutation(puzzlesMutations.submitRange, {
+          puzzleId,
+          start: 1910,
+          end: 1910,
+          hintsUsed: 0,
+          attemptsExhausted: true,
+        });
+        expect((await getUser(t, userId))?.currentStreak).toBe(0);
+      }
+      await finish();
+      expect(await getUser(t, userId)).toMatchObject({
+        currentStreak: 4,
+        longestStreak: 4,
+        lastCompletedDate: date,
+        totalPlays: first === "order" ? 0 : 1,
+      });
+      if (first === "order") await classic();
+      await finish();
+      expect(await getUser(t, userId)).toMatchObject({
+        currentStreak: 4,
+        longestStreak: 4,
+        totalPlays: 1,
+        perfectGames: first === "loss" ? 0 : 1,
+      });
+    },
+  );
+
+  it("leaves yesterday's archive out of both modes inside the UTC envelope", async () => {
+    vi.setSystemTime(new Date("2026-07-07T04:00:00Z"));
+    const t = convexTest(schema, modules);
+    const localDate = "2026-07-07";
+    const { puzzleId, userId } = await seed(
+      t,
+      "archive",
+      {
+        currentStreak: 3,
+        longestStreak: 3,
+        lastCompletedDate: "2026-07-05",
+      },
+      "2026-07-06",
+    );
+    const player = t.withIdentity({ subject: "archive" });
+    const order = await orderSubmission(t, userId, "2026-07-06");
+    await player.mutation(apiRef.orderPuzzles.submitOrderPlay, { ...order, localDate });
+    await player.mutation(puzzlesMutations.submitRange, {
+      puzzleId,
+      start: 1969,
+      end: 1969,
+      hintsUsed: 0,
+      localDate,
+    });
+    expect(await getUser(t, userId)).toMatchObject({
+      currentStreak: 3,
+      longestStreak: 3,
+      lastCompletedDate: "2026-07-05",
+    });
+  });
+
+  it("leaves today open for Classic after finishing a friend's early Order game", async () => {
+    vi.setSystemTime(new Date("2026-07-07T04:00:00Z"));
+    const t = convexTest(schema, modules);
+    const localDate = "2026-07-06";
+    const { puzzleId, userId } = await seed(
+      t,
+      "early",
+      {
+        currentStreak: 3,
+        longestStreak: 3,
+        lastCompletedDate: "2026-07-05",
+      },
+      localDate,
+    );
+    const player = t.withIdentity({ subject: "early" });
+    const order = await orderSubmission(t, userId, "2026-07-07");
+    await player.mutation(apiRef.orderPuzzles.submitOrderPlay, { ...order, localDate });
+    expect((await getUser(t, userId))?.currentStreak).toBe(3);
+    await player.mutation(puzzlesMutations.submitRange, {
+      puzzleId,
+      start: 1969,
+      end: 1969,
+      hintsUsed: 0,
+    });
+    expect(await getUser(t, userId)).toMatchObject({
+      currentStreak: 5,
+      longestStreak: 5,
+      lastCompletedDate: "2026-07-07",
+    });
+  });
 
   it("keeps the streak when a friend's link opens tomorrow's puzzle before today's is played", async () => {
     // Evening of 07-06 in Los Angeles; the friend's day is already 07-07.

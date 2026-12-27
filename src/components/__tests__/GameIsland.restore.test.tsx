@@ -49,7 +49,7 @@ vi.mock("@/hooks/useRangeGame", () => ({
 
 vi.mock("@/hooks/useStreak", () => ({
   useStreak: () => ({
-    streakData: { currentStreak: 0, lastPlayedDate },
+    streakData: { currentStreak: lastPlayedDate ? 1 : 0, lastPlayedDate },
     updateStreak,
     hasNewAchievement: false,
     newAchievement: null,

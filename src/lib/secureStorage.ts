@@ -371,6 +371,7 @@ export const themePreferencesSchema = z.object({
  */
 const anonymousStreakSchema = z.object({
   currentStreak: z.number().int().min(0).max(10000),
+  streakBeforeLoss: z.number().int().min(0).max(10000).optional(),
   lastCompletedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), // ISO date format YYYY-MM-DD
 });
 

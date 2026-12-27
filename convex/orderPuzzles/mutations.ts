@@ -1,3 +1,4 @@
+import { updateUserStreak } from "../lib/streakHelpers";
 import { v } from "convex/values";
 import { internalMutation, mutation } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
@@ -147,6 +148,7 @@ export const submitOrderPlay = mutation({
   args: {
     puzzleId: v.id("orderPuzzles"),
     userId: v.id("users"),
+    localDate: v.optional(v.string()),
     ordering: v.array(v.string()),
     attempts: v.array(
       v.object({
@@ -167,6 +169,7 @@ export const submitOrderPlay = mutation({
       args: {
         puzzleId: Id<"orderPuzzles">;
         userId: Id<"users">;
+        localDate?: string;
         ordering: string[];
         attempts: Array<{
           ordering: string[];
@@ -275,6 +278,10 @@ export const submitOrderPlay = mutation({
           ...payload,
         });
       }
+
+      // A verified finish counts regardless of placement score. Replays return
+      // above, and the shared day marker keeps Classic and Order from stacking.
+      await updateUserStreak(ctx, user._id, true, puzzle.date, args.localDate);
 
       return {
         status: "recorded" as const,

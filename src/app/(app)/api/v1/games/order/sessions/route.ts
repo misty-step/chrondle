@@ -18,6 +18,20 @@ export async function POST(request: Request) {
     if (!parsedBody.ok) return parsedBody.response;
     const body = parsedBody.value;
 
+    const rawDate = body.date;
+    if (rawDate !== undefined && typeof rawDate !== "string") {
+      return headlessError(400, "INVALID_DATE", "Field 'date' must be a YYYY-MM-DD string.");
+    }
+    const parsedDate = parseDailyDateInput(rawDate);
+    if (!parsedDate.ok) {
+      return headlessError(
+        parsedDate.status,
+        parsedDate.code,
+        parsedDate.message,
+        parsedDate.details,
+      );
+    }
+
     const store = getHeadlessStore();
     let puzzle = null;
 
@@ -38,19 +52,6 @@ export async function POST(request: Request) {
         puzzle = null;
       }
     } else {
-      const rawDate = body.date;
-      if (rawDate !== undefined && typeof rawDate !== "string") {
-        return headlessError(400, "INVALID_DATE", "Field 'date' must be a YYYY-MM-DD string.");
-      }
-      const parsedDate = parseDailyDateInput(rawDate);
-      if (!parsedDate.ok) {
-        return headlessError(
-          parsedDate.status,
-          parsedDate.code,
-          parsedDate.message,
-          parsedDate.details,
-        );
-      }
       puzzle = await store.getOrderPuzzleByDate(parsedDate.date);
     }
 
@@ -59,6 +60,8 @@ export async function POST(request: Request) {
     }
 
     const session = createOrderSession(puzzle);
+    // A numbered link selects a puzzle independently of the player's day.
+    if (body.puzzleNumber !== undefined) session.localDate = parsedDate.date;
     const sessionToken = await signSessionToken(session);
     const state = projectOrderSessionState(puzzle, session);
 

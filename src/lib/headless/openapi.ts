@@ -75,7 +75,7 @@ function jsonContent(schemaRef: string) {
 }
 
 export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
-  const version = process.env.NEXT_PUBLIC_APP_VERSION || "0.26.1";
+  const version = process.env.NEXT_PUBLIC_APP_VERSION || "0.27.0";
   const servers: Array<{ url: string; description: string }> = [
     { url: PRODUCTION_SERVER_URL, description: "Production" },
     { url: "https://www.chrondle.app", description: "Production (canonical webhook host)" },
@@ -1216,7 +1216,12 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           type: "object",
           properties: {
             puzzleNumber: { type: "integer", minimum: 1 },
-            date: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
+            date: {
+              description:
+                "Player's local day. Defaults to UTC. With puzzleNumber this sets the day for streak credit without changing the puzzle.",
+              type: "string",
+              pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+            },
             variant: { type: "string", enum: ["classic", "closer"], default: "classic" },
             maxAttempts: {
               type: ["integer", "null"],
@@ -1465,7 +1470,12 @@ export function buildOpenApiSpec(requestOrigin?: string): OpenApiDocument {
           type: "object",
           properties: {
             puzzleNumber: { type: "integer", minimum: 1 },
-            date: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
+            date: {
+              description:
+                "Player's local day. Defaults to UTC. With puzzleNumber this sets the day for streak credit without changing the puzzle.",
+              type: "string",
+              pattern: "^\\d{4}-\\d{2}-\\d{2}$",
+            },
           },
         },
         SubmitOrderPlacementRequest: {

@@ -65,6 +65,7 @@ export interface ClassicGuessRecord {
 export interface ClassicSessionPayload {
   v: 1;
   mode: "classic";
+  localDate?: string;
   variant: ClassicModeVariant;
   puzzleId: string;
   puzzleNumber: number;
@@ -164,6 +165,7 @@ export interface OrderMoveRecord {
 export interface OrderSessionPayload {
   v: 1;
   mode: "order";
+  localDate?: string;
   puzzleId: string;
   puzzleNumber: number;
   date: string;

@@ -5,9 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { ShareSheet } from "@/components/ShareSheet";
 import { Check } from "@/components/kit/icons";
 import { ANIMATION_DURATIONS, msToSeconds } from "@/lib/animationConstants";
-import { ReturnTomorrowCard } from "@/components/game/ReturnTomorrowCard";
 import { TimelineReveal } from "@/components/order/TimelineReveal";
-import { useCountdown } from "@/hooks/useCountdown";
 import { placementResult } from "@/lib/order/placements";
 import { DiscoveryNote } from "../atlas/DiscoveryNote";
 import { PlacementResult } from "./PlacementResult";
@@ -82,9 +80,6 @@ function ArrangementResult({
 }: OrderRevealProps) {
   const prefersReducedMotion = useReducedMotion();
 
-  // Only show countdown for daily puzzles (not archive)
-  const { timeString } = useCountdown();
-
   const archivalDisplay = useMemo(() => getArchivalDisplay(score.attempts), [score.attempts]);
 
   // Compute events in correct chronological order
@@ -146,8 +141,6 @@ function ArrangementResult({
           detail: archivalDisplay.title,
         }}
       />
-      {/* Countdown Card - only for daily puzzles */}
-      {!isArchive && <ReturnTomorrowCard timeString={timeString} mode="order" />}
     </div>
   );
 }

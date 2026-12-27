@@ -199,7 +199,7 @@ describe("useAuthState", () => {
       expect(result.current.userId).toBeNull();
     });
 
-    it("reports when transitioning from loading to missing Convex user", () => {
+    it("reports only failed provisioning, without account details", () => {
       vi.mocked(authClient.useAppAuth).mockReturnValue({
         isLoaded: false,
         isSignedIn: false,
@@ -222,25 +222,19 @@ describe("useAuthState", () => {
 
       rerender();
 
-      expect(reporter.captureClientException).toHaveBeenCalledWith(
-        expect.any(Error),
-        expect.objectContaining({
-          tags: expect.objectContaining({
-            error_type: "auth_user_not_found",
-            subject_hash: expect.stringMatching(/^[0-9a-f]{8}$/),
-          }),
-        }),
+      expect(reporter.captureClientException).not.toHaveBeenCalled();
+      vi.mocked(userCreationProvider.useUserCreation).mockReturnValue({
+        currentUser: null,
+        userCreationLoading: false,
+        userCreated: false,
+        userCreationError: "Internal message",
+        isUserReady: false,
+      });
+      rerender();
+      expect(reporter.captureClientException).toHaveBeenCalledExactlyOnceWith(
+        new Error("Player account provisioning failed"),
+        { tags: { error_type: "auth_user_not_found" }, level: "warning" },
       );
-      const [, context] = vi.mocked(reporter.captureClientException).mock.calls[0];
-      expect(context?.extras).toEqual(
-        expect.objectContaining({
-          subjectHash: expect.stringMatching(/^[0-9a-f]{8}$/),
-          emailVerified: true,
-          userCreationLoading: false,
-          hasCurrentUser: false,
-        }),
-      );
-      expect(context?.extras).not.toHaveProperty("email");
     });
   });
 
