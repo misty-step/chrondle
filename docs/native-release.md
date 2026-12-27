@@ -80,6 +80,20 @@ For a change to web/table.mjs, web/wrangler.table.json, src/table or the vendore
 
 Package the room Worker with a credential-free `bun x wrangler deploy --config web/wrangler.table.json --dry-run --outdir <stage>`. Promote only the verified bundle, using the same configuration with main set to the emitted module and no_bundle enabled. Keep the room protocol compatible with the prior web client. Read back the serving version before the web release. A failed web launch can restore its prior version while the private service stays in place. Later changes to the room service can restore its previous compatible version without moving the web pointer.
 
+### Verify public print caching
+
+After both Workers are serving, run `node scripts/qa/print-cache.mjs` with
+Node 24, the project dependencies and Google Chrome installed. It defaults
+to `https://www.chrondle.app` and accepts a deployed HTTPS origin as its
+first argument. The health revision identifies only the web Worker.
+
+The check opens Classic in a fresh browser, follows its public print lookup
+to the JPEG and discovers the current hashed images and fonts in the CSS.
+It checks one-year immutable caching and replays each ETag outside the
+browser cache. A match must return an empty 304 with the same validator and
+cache policy. A stale tag must return the original print bytes. If only
+`/api/prints/` fails, check the serving Table version separately.
+
 ## Daily illustrations
 
 The scheduled `chrondle-press` Worker is private. Its only credential is the
