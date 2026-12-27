@@ -5,11 +5,17 @@
 [![Functions](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/misty-step/chrondle/badges/coverage-functions.json)](https://github.com/misty-step/chrondle/actions)
 [![Statements](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/misty-step/chrondle/badges/coverage-statements.json)](https://github.com/misty-step/chrondle/actions)
 
-Chrondle is a free daily history puzzle: read the clues, enter a year range,
-and see whether it contains the year a historical event happened.
-Play today's puzzle at **[chrondle.app](https://chrondle.app)**.
+Play [Chrondle](https://chrondle.app) without an account. Start with the
+[product guide](PRODUCT.md) for the full rules, design and scheduled walks.
 
 ## How to Play
+
+- In **Classic**, guess the exact year using BC or AD. Open up to six clues and follow Earlier or Later. Keep guessing until you get it.
+- In **Order**, place five stories around one dated anchor. Each correct placement earns a point. Misses correct themselves.
+- At **Table**, two to twelve players race or play together on separate phones.
+- Browse past puzzles in the **Archive** and keep discoveries from completed solo games in the **Atlas of Time**.
+
+### Resuming an earlier Classic range game
 
 1. **Read the Clues:** Start with one historical event. Take additional hints before committing; each hint lowers the maximum score.
 2. **Enter Your Range:** Type two years and choose BC or AD for each. Use the same year for an exact guess. The range can be up to 250 years wide.
@@ -18,10 +24,6 @@ Play today's puzzle at **[chrondle.app](https://chrondle.app)**.
 
 ## Features
 
-- **Classic Mode:** the core daily range-guess puzzle described above, free for everyone.
-- **Order Mode:** arrange a set of events from earliest to latest, with limited misses. Free for everyone.
-- **Archive:** browse and replay past puzzles. Recent puzzles are free; deeper archive access is part of the paid subscription (see below).
-- **Progressive Hints:** choose how many of the six clues to read before locking in your range.
 - **Optional Sound:** off by default, with a persistent header toggle. Short synthesized cues confirm deliberate actions; completed games do not replay a celebration on reload.
 - **Local-Day Puzzles:** "today" is your local calendar day — the daily puzzle rolls over at YOUR midnight, and every surface (homepage, game pages, archive, countdown, streaks) agrees on which puzzle is today's.
 - **Daily Notifications:** optional reminders to play each day's puzzle, with a customizable time. See [Notifications](docs/guides/notifications.md) for setup and troubleshooting.
@@ -29,8 +31,8 @@ Play today's puzzle at **[chrondle.app](https://chrondle.app)**.
 
 ### Free / Paid Boundary
 
-Classic and Order are free to play, full stop. A $0.99/mo (or $9.99/yr)
-subscription via Stripe unlocks the full puzzle archive and funds daily event
+All games, archives and the Atlas are free. An optional $0.99/mo or $9.99/yr
+subscription via Stripe funds daily event
 generation and maintenance — see [chrondle.app/pricing](https://chrondle.app/pricing).
 
 ## Development
@@ -222,7 +224,7 @@ Accounts are provisioned and continuity-bridged from verified Better Auth ES256 
 #### Optional Variables
 
 - `OPENROUTER_API_KEY` - For AI-powered historical context features
-- Stripe keys - For subscription/archive-access features
+- Stripe keys - For voluntary supporter subscriptions
 
 ### Deploying the web service
 

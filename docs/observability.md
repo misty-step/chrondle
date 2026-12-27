@@ -78,7 +78,7 @@ private player data. Native uptime and cron monitors are a separate slice.
   - Weekly active users: unique anonymous `distinct_id` over the last seven days,
     filtered to `app=chrondle`, `environment=production`, `is_synthetic=false`.
     This measures browsers, not identified people. Missing coverage is unknown,
-    not zero. See SPEC.md for the story and privacy contract.
+    not zero. See [measurement](../intent/measurement.md) and the [Classic stories](../intent/classic.md).
   - Completion rate: `count(game_completed where won=true) / count(game_completed)`
   - Story counts grouped by event name in the same production/non-synthetic window.
 

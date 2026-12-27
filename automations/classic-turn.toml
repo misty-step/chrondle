@@ -1,0 +1,13 @@
+id = "classic-turn"
+trigger = "release"
+action = """
+Use the foundations live-feel run on /classic with .clue-tools button.
+In a fresh Chrome guest profile at 390×844 and 1440×900, submit a known
+miss on a seeded board. Follow the first print lookup through to its image.
+Check the year field stays put as art arrives and the guess survives refresh.
+"""
+fence = """
+Match /api/health to the candidate on an isolated HTTPS deployment first.
+No live accounts or posted results. Do not treat a local run as release proof.
+"""
+proof = "Keep revision, Chrome film, cold and warm TTFB, overlapping transfers, ETags and 304s, input position, feedback under 100 ms and five seconds without navigation or scroll drift."

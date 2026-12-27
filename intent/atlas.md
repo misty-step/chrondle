@@ -1,0 +1,10 @@
+# Atlas of Time
+
+1. **Automatic keepsake book.** Finishing any Classic or Order puzzle—daily or archive—adds its discovered stories to the player's free **Atlas of Time**. Unfinished sessions and Table hands stay out.
+2. **Chronological exploration.** Players can browse their collected discoveries across centuries along a navigable chronological ruler, view neighboring events and sources, mark favorites, and revisit unlocked stories without replaying. Finding the same story twice keeps a single deduplicated entry. Stories with the same dated text share a print and bookmark.
+3. The timeline, full-page reader, century index, search, favorites and rediscovery controls only use collected stories. A date plate stands in for an unpublished illustration.
+4. **Private by default.** Guests start building their Atlas immediately in their browser; signing in merges the browser's guest discoveries into the player's private cloud-synced Atlas so they can open their collection on any device, while keeping different players on the same device isolated. Completed account history supplies older stories.
+5. Keep personal bests, strengths and change over time in the Atlas, away from play. Compare guess counts and first-guess distance, including a five-edition comparison after ten measured Classics and a century breakdown after three in a century. Exclude missing guess histories and legacy whole-board scores from precision and placement statistics.
+6. A first-guess Classic earns Bullseye. A two- or three-guess solve on the first clue earns Historian. Otherwise a first guess within five years earns Close Call. Five correct placements earn Perfect Order. Pair a Bullseye or Historian with Perfect Order on the same local daily edition for Perfect Pair. Archive results never create a pair. Marks appear on results and spoiler-free shares. Use restrained printer’s seals and keep private history off shares.
+7. Nothing in the Atlas changes game records, streaks, access or Table.
+8. Give me one worthwhile observation after a finish. I can leave satisfied, with nothing to catch up on. No quotas, leaderboards, friend features or new game modes in this edition.
