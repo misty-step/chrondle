@@ -131,7 +131,23 @@ export function Table({ initialCode }: { initialCode: string }) {
         {room && (
           <div className="table-utility">
             <span className="imprint">Private room</span>
-            <a href="/table">Leave table</a>
+            <Link
+              href="/table"
+              onNavigate={() => {
+                // Hosts create their room on this same page. Ignore any late poll
+                // when returning to the entry form and keep the seat for a return.
+                request.current++;
+                activeRequest.current = false;
+                setRoom(undefined);
+                setBusy(false);
+                setOffline(false);
+                setError("");
+                setCode("");
+                setJoining(false);
+              }}
+            >
+              Leave table
+            </Link>
           </div>
         )}
         {error && (
@@ -262,7 +278,7 @@ function ResumeSeat() {
     },
     () => "",
   );
-  return last ? <a href={invite(last)}>Return to table {last}</a> : null;
+  return last ? <Link href={invite(last)}>Return to table {last}</Link> : null;
 }
 
 function Clock({ room }: { room: TableView }) {
@@ -312,8 +328,11 @@ function Round({
     else sessionStorage.setItem(draftKey, [turn, slot ?? "-", double].join(":"));
   }, [draftKey, turn, slot, double, room.pick, room.story, room.year]);
   const { players, phase, host, timeline } = room;
+  const previousPhase = useRef(phase);
   useEffect(() => {
-    if (phase === "reveal" || phase === "finished") window.scrollTo(0, 0);
+    // The clock starting on an invitation is still the same turn.
+    if (previousPhase.current !== "lobby" || phase !== "picking") window.scrollTo(0, 0);
+    previousPhase.current = phase;
   }, [phase]);
   const lobby = phase === "lobby";
   const invited = lobby && !!room.story;

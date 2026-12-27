@@ -1523,7 +1523,22 @@ body::after {
 .table-page[data-opening="true"] .table-story h2 {
   font-size: clamp(22px, 3vw, 30px);
 }
-.table-page[data-opening="true"] .story-engraving {
-  aspect-ratio: auto;
-  height: clamp(72px, 12vh, 108px);
+@media (min-width: 801px) {
+  .table-page[data-opening="true"] .story-engraving[data-print] {
+    float: left;
+    width: 44%;
+    margin: 16px 24px 20px 0;
+  }
+  .table-page[data-opening="true"] .table-story {
+    display: flow-root;
+    padding-top: 20px;
+  }
+  .table-page[data-opening="true"] .timeline {
+    clear: both;
+  }
+}
+@media (max-width: 800px) {
+  .table-page[data-opening="true"] .story-engraving[data-print] {
+    height: clamp(72px, 12vh, 108px);
+  }
 }

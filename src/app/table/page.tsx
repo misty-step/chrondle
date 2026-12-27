@@ -18,5 +18,5 @@ export default async function TablePage({
   searchParams: Promise<{ room?: string }>;
 }) {
   const code = parseRoomCode((await searchParams).room);
-  return <Table initialCode={code.ok ? code.value : ""} />;
+  return <Table key={code.ok ? code.value : "entry"} initialCode={code.ok ? code.value : ""} />;
 }
