@@ -99,11 +99,11 @@
   aspect-ratio: 3;
   width: 100%;
   min-height: 232px;
-  background: url(/harbor.webp) 45% 90% / cover no-repeat;
+  background: url(../../public/harbor.webp) 45% 90% / cover no-repeat;
   mask-image: linear-gradient(transparent, #000 22%);
 }
 .dark .seascape {
-  background-image: url(/night.webp);
+  background-image: url(../../public/night.webp);
 }
 @media (max-width: 740px) {
   .colophon {
@@ -144,6 +144,8 @@
   width: 100%;
 }
 .opening-page .print {
+  /* Same three landscapes at loading size. Keep the full sheet for covers and shares. */
+  background-image: url(./edition-preview.webp);
   aspect-ratio: 2.035;
   box-shadow: 0 2px 0 var(--mb-line);
 }

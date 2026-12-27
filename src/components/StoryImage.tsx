@@ -38,7 +38,7 @@ export function StoryImage({
     if (!key) return;
     let current = true;
     void lookup(key).then((id) => {
-      if (current && illustration(id)) setLoaded({ key, id });
+      if (current) setLoaded({ key, id });
     });
     return () => {
       current = false;
@@ -46,7 +46,13 @@ export function StoryImage({
   }, [key]);
   const id = print ?? (loaded && loaded.key === key ? loaded.id : undefined);
   const backgroundImage = illustration(id);
-  if (!backgroundImage) return null;
+  // Reserve the full plate while the opaque lookup is in flight. A confirmed
+  // miss still leaves just the story, including in older archive editions.
+  if (!backgroundImage) {
+    return key && loaded?.key !== key ? (
+      <span aria-hidden="true" data-print-pending="" className={className} />
+    ) : null;
+  }
   return (
     <span aria-hidden="true" data-print={id} className={className} style={{ backgroundImage }} />
   );
