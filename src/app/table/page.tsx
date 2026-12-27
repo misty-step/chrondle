@@ -1,5 +1,6 @@
 import type { ResolvingMetadata } from "next";
 import { pageMetadata } from "@/lib/site";
+import { parseRoomCode } from "../../../vendor/parlor/core";
 import { Table } from "./Table";
 
 export function generateMetadata(_: unknown, parent: ResolvingMetadata) {
@@ -16,6 +17,6 @@ export default async function TablePage({
 }: {
   searchParams: Promise<{ room?: string }>;
 }) {
-  const code = (await searchParams).room;
-  return <Table initialCode={typeof code === "string" ? code.slice(0, 4).toUpperCase() : ""} />;
+  const code = parseRoomCode((await searchParams).room);
+  return <Table initialCode={code.ok ? code.value : ""} />;
 }

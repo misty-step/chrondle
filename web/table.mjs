@@ -48,9 +48,14 @@ export class ChrondleTable extends DurableObject {
     // Fetch outside the storage transaction. apply() rechecks host, cycle and
     // phase inside it. Never let the client nominate cards or change a deal.
     let cards;
-    if (input.action === "start") {
+    if (input.action === "start" || input.action === "invite") {
       const prior = await this.ctx.storage.get("room");
-      if (prior && prior.host === input.token && ["lobby", "finished"].includes(prior.phase)) {
+      const firstDeal = prior?.phase === "lobby" && !prior.deck.length;
+      const needsCards =
+        input.action === "invite"
+          ? firstDeal
+          : prior?.host === input.token && (firstDeal || prior?.phase === "finished");
+      if (needsCards) {
         try {
           cards = await library(this.env, Date.now());
         } catch {

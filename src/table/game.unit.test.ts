@@ -23,6 +23,74 @@ function lobby() {
 }
 
 describe("Chrondle Table", () => {
+  it.each(["race", "team"] as const)(
+    "locks an invitation into the first timed %s story",
+    (rules) => {
+      const invited = play(lobby(), "c".repeat(32), "invite");
+      const token = invited.players[2].playerId;
+      const seen = view(invited, token, 100);
+      expect(seen).toMatchObject({
+        phase: "lobby",
+        cycle: 1,
+        round: 1,
+        year: null,
+        correct: null,
+        story: invited.deck[2].story,
+      });
+      expect(seen.timeline).toHaveLength(2);
+      expect(view(invited, host, 100).story).toBeUndefined();
+      const again = play(invited, token, "invite");
+      expect(again.players).toHaveLength(3);
+      expect(again.deck).toEqual(invited.deck);
+      const lock = { cycle: 1, round: 1, slot: 2, double: true };
+      const picked = play(again, token, "place", lock);
+      expect(view(picked, host, 100).players[2].pick).toBeUndefined();
+      expect(view(play(picked, token, "sync"), token, 100).pick).toEqual({ slot: 2, double: true });
+      expect(() => play(picked, token, "place", lock)).toThrow();
+      const open = apply(
+        structuredClone(picked),
+        code,
+        { action: "start", token: host, cycle: 0, round: 0, rules },
+        110,
+        [],
+      );
+      expect(open.deck).toEqual(invited.deck);
+      expect(view(open, token, 110)).toMatchObject({
+        story: seen.story,
+        usedDouble: true,
+        year: null,
+        pick: { slot: 2, double: true },
+        remaining: rules === "race" ? 45000 : 60000,
+      });
+      expect(() => play(open, token, "place", lock)).toThrow();
+      const one = play(open, host, "place", { slot: 1, double: false }, 120);
+      const all = play(one, guest, "place", { slot: 0, double: false }, 130);
+      expect(all.phase).toBe("reveal");
+      const shown = view(all, token, 130);
+      expect(shown.players[2].score).toBe(shown.correct === 2 ? 2 : -1);
+      const second = play(all, host, "next", {}, 140);
+      expect(second.players[2].pick).toBeUndefined();
+      expect(() => play(second, token, "place", { slot: 0, double: true }, 150)).toThrow();
+      expect(() => play(second, token, "place", lock, 150)).toThrow();
+    },
+  );
+
+  it("deals once for multiple invited phones and accepts a lock crossing the start", () => {
+    const first = play(lobby(), "c".repeat(32), "invite");
+    const second = play(first, "d".repeat(32), "invite");
+    expect(second.deck).toEqual(first.deck);
+    expect(second.players.map((p) => p.name)).toEqual(["Ada", "Bo", "Guest 1", "Guest 2"]);
+    const start = play(second, host, "start");
+    const lock = play(start, "c".repeat(32), "place", {
+      cycle: 1,
+      round: 1,
+      slot: 0,
+      double: false,
+    });
+    expect(lock.players[2].pick?.slot).toBe(0);
+    expect(() => play(lock, "e".repeat(32), "invite")).toThrow();
+  });
+
   it("keeps tokens, other bets and the unrevealed deck off every phone", () => {
     const open = play(lobby(), host, "start");
     const locked = play(open, guest, "place", { slot: 0, double: true });

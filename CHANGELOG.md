@@ -6,6 +6,7 @@ All notable changes to Chrondle will be documented in this file.
 
 ### What's new
 
+- Open a private Table invitation and pick your first gap right away. Your pick stays locked when the host starts the clock.
 - Keep your streak going by finishing Order or solving Classic. Even if you miss a placement, finishing the timeline counts. Play both and the day still counts once.
 - Yesterday’s archive stays separate from your streak, even around midnight.
 

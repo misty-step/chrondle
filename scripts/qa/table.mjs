@@ -30,25 +30,35 @@ async function act(i, action, options = {}, expect = 200) {
 assert.equal((await send("[".repeat(1025))).status, 413);
 assert.equal((await send("not-json")).status, 400);
 code = (await act(0, "create")).code;
-await Promise.all(tokens.slice(1, 12).map((_, i) => act(i + 1, "join")));
+const opening = await act(1, "invite");
+assert.equal(opening.timeline.length, 2);
+assert.equal(opening.year, null);
+assert.ok(opening.story);
+const first = { cycle: 1, round: 1, slot: 0, double: true };
+await act(1, "place", first);
+assert.deepEqual((await act(1, "sync")).pick, { slot: 0, double: true });
+assert.equal((await act(0, "sync")).players[1].pick, undefined);
+await Promise.all(tokens.slice(2, 12).map((_, i) => act(i + 2, "join")));
 await act(12, "join", {}, 409);
 await act(1, "start", { cycle: 0, round: 0 }, 409);
 const start = await act(0, "start", { cycle: 0, round: 0 });
 assert.equal(start.players.length, 12);
 assert.equal(start.year, null);
-const first = { cycle: 1, round: 1, slot: 0, double: true };
-await act(1, "place", first);
+assert.equal(start.story, opening.story);
+assert.deepEqual(start.timeline, opening.timeline);
 await act(1, "place", first, 409);
 const waiting = await act(2, "sync");
 assert(waiting.players.every((p) => p.pick === undefined));
 assert.equal(waiting.year, null);
 const picks = await Promise.all(
-  tokens.slice(0, 12).map((_, i) => i === 1 ? null : act(i, "place", { ...first, slot: i % 3 })),
+  tokens.slice(0, 12).map((_, i) => (i === 1 ? null : act(i, "place", { ...first, slot: i % 3 }))),
 );
 assert.equal(picks.filter((v) => v?.phase === "reveal").length, 1);
 const checks = await Promise.all(tokens.slice(0, 12).map((_, i) => act(i, "sync")));
 assert(checks.every((c) => c.year === checks[0].year));
-assert(checks.every((c) => c.players.every((p) => p.score === (p.pick.slot === c.correct ? 2 : -1))));
+assert(
+  checks.every((c) => c.players.every((p) => p.score === (p.pick.slot === c.correct ? 2 : -1))),
+);
 await act(0, "next", { cycle: 1, round: 1 });
 await act(1, "place", { ...first, round: 2 }, 409);
 await act(1, "place", first, 409);

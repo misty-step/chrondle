@@ -24,6 +24,7 @@ function gapLabel(room: TableView, i: number) {
 export function Table({ initialCode }: { initialCode: string }) {
   const [code, setCode] = useState(initialCode);
   const [joining, setJoining] = useState(Boolean(initialCode));
+  const [opening, setOpening] = useState(Boolean(initialCode));
   const [name, setName] = useState("");
   const [room, setRoom] = useState<TableView>();
   const [busy, setBusy] = useState(false);
@@ -53,8 +54,9 @@ export function Table({ initialCode }: { initialCode: string }) {
       if (id !== request.current) return;
       setOffline(false);
       if (!res.ok) {
-        if ((sync || cmd.action === "join") && res.status === 409) {
+        if ((sync || cmd.action === "join" || cmd.action === "invite") && res.status === 409) {
           sessionStorage.removeItem(key(target));
+          sessionStorage.removeItem(key(target) + ".choice");
           setRoom(undefined);
         }
         setError(data.error || "The game is unavailable. Try again.");
@@ -81,11 +83,18 @@ export function Table({ initialCode }: { initialCode: string }) {
   }, []);
 
   useEffect(() => {
-    const saved = initialCode && sessionStorage.getItem(key(initialCode));
-    if (saved) {
-      token.current = saved;
-      void send(initialCode, { action: "sync" });
-    }
+    if (!initialCode || activeRequest.current) return;
+    const saved = sessionStorage.getItem(key(initialCode));
+    // Remember the pending seat before the network round trip so even a
+    // reload during the join cannot create two players.
+    const pending = key(initialCode) + ".pending";
+    token.current =
+      saved || sessionStorage.getItem(pending) || crypto.randomUUID().replaceAll("-", "");
+    if (!saved) sessionStorage.setItem(pending, token.current);
+    void send(initialCode, { action: saved ? "sync" : "invite" }).finally(() => {
+      if (sessionStorage.getItem(key(initialCode))) sessionStorage.removeItem(pending);
+      setOpening(false);
+    });
   }, [initialCode, send]);
 
   const activeCode = room?.code || (offline ? initialCode : undefined);
@@ -118,10 +127,10 @@ export function Table({ initialCode }: { initialCode: string }) {
   return (
     <>
       <AppHeader mode="table" />
-      <main className="table-page together">
+      <main className="table-page together" data-opening={room?.phase === "lobby" && !!room.story}>
         {room && (
           <div className="table-utility">
-            <span className="imprint">Parlor · Private room</span>
+            <span className="imprint">Private room</span>
             <a href="/table">Leave table</a>
           </div>
         )}
@@ -131,11 +140,13 @@ export function Table({ initialCode }: { initialCode: string }) {
           </p>
         )}
         {offline && <p role="status">Reconnecting…</p>}
-        {!room ? (
+        {opening && !room ? (
+          <p role="status">Opening your table…</p>
+        ) : !room ? (
           <section className="spread table-start">
             <div className="reading">
               <div className="print vignette" aria-hidden="true" />
-              <p className="imprint">Parlor · 2–12 players · Five stories</p>
+              <p className="imprint">2–12 players · Five stories</p>
               <h1 className="question">
                 Chrondle <em>Table</em>
               </h1>
@@ -212,7 +223,7 @@ export function Table({ initialCode }: { initialCode: string }) {
               <span>
                 Table <b>{room.code}</b>
               </span>
-              {room.phase === "lobby" ? (
+              {room.phase === "lobby" && !room.story ? (
                 <ShareSheet
                   label="Share invite"
                   data={{
@@ -281,14 +292,32 @@ function Round({
   act: (cmd: Omit<Command, "token">) => void;
 }) {
   const [rules, setRules] = useState<"race" | "team">(room.rules ?? "race");
-  const [slot, setSlot] = useState<number | null>(null);
-  const [double, setDouble] = useState(false);
+  const draftKey = key(room.code) + ".choice";
+  const turn = room.cycle + "." + room.round;
+  const [draft] = useState(() => sessionStorage.getItem(draftKey)?.split(":"));
+  const [slot, setSlot] = useState<number | null>(() => {
+    const value = Number(draft?.[1]);
+    return draft?.[0] === turn &&
+      Number.isInteger(value) &&
+      value >= 0 &&
+      value <= room.timeline.length
+      ? value
+      : null;
+  });
+  const [double, setDouble] = useState(
+    !room.usedDouble && draft?.[0] === turn && draft[2] === "true",
+  );
+  useEffect(() => {
+    if (room.pick || !room.story || room.year !== null) sessionStorage.removeItem(draftKey);
+    else sessionStorage.setItem(draftKey, [turn, slot ?? "-", double].join(":"));
+  }, [draftKey, turn, slot, double, room.pick, room.story, room.year]);
   const { players, phase, host, timeline } = room;
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (phase === "reveal" || phase === "finished") window.scrollTo(0, 0);
   }, [phase]);
   const lobby = phase === "lobby";
-  const picking = phase === "picking";
+  const invited = lobby && !!room.story;
+  const picking = invited || phase === "picking";
   const finished = phase === "finished";
   const roster = players.filter((p) => p.playing).sort((a, b) => b.score - a.score);
   const winners = roster.filter((p) => p.score === roster[0].score);
@@ -307,7 +336,7 @@ function Round({
 
   return (
     <>
-      {lobby ? (
+      {lobby && !invited ? (
         <section className="table-cover">
           <p className="imprint">Share the invite or enter the code at chrondle.app/table</p>
           <h1 className="question">
@@ -371,7 +400,7 @@ function Round({
                     " ready"
                   : "Choose a gap"
                 : "Revealed · " + year(room.year!)}
-              {picking && <Clock room={room} />}
+              {invited ? <span>{mine?.name} · First turn</span> : picking && <Clock room={room} />}
             </div>
             <h2>{room.story}</h2>
             {!picking && (
@@ -475,7 +504,10 @@ function Round({
           )}
           {picking && room.pick && (
             <p role="status">
-              Your {room.pick.double ? "double" : "pick"} is in. Waiting for the other players…
+              Your {room.pick.double ? "double" : "pick"} is in.{" "}
+              {invited
+                ? "It counts when the host starts the game."
+                : "Waiting for the other players…"}
             </p>
           )}
         </>
