@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef } from "react";
 import { useAppAuth } from "@/lib/auth/client";
 import { useUserCreation } from "@/components/UserCreationProvider";
 import { logger } from "@/lib/logger";
-import { hashIdentifier } from "@/observability/hash";
 import { captureClientException } from "@/observability/reporter";
 
 interface UseAuthStateReturn {
@@ -25,7 +24,7 @@ type AuthPhase =
  */
 export function useAuthState(): UseAuthStateReturn {
   const { user, isLoaded, isSignedIn } = useAppAuth();
-  const { currentUser, userCreationLoading } = useUserCreation();
+  const { currentUser, userCreationLoading, userCreationError } = useUserCreation();
   const prevStateRef = useRef<UseAuthStateReturn | null>(null);
   const prevPhaseRef = useRef<AuthPhase | null>(null);
 
@@ -109,29 +108,20 @@ export function useAuthState(): UseAuthStateReturn {
       }
     }
 
-    if (authPhase === "awaiting-convex-user" && prevState?.isLoading && prevPhase !== authPhase) {
-      const subjectHash = user?.id ? hashIdentifier(user.id) : "unknown";
-      captureClientException(
-        new Error("Auth edge case: session authenticated but Convex user not found"),
-        {
-          tags: {
-            error_type: "auth_user_not_found",
-            subject_hash: subjectHash,
-          },
-          extras: {
-            subjectHash,
-            emailVerified: user?.emailVerified,
-            userCreationLoading,
-            hasCurrentUser: !!currentUser,
-          },
-          level: "warning",
-        },
-      );
-    }
-
     prevPhaseRef.current = authPhase;
     prevStateRef.current = result;
   }, [authPhase, currentUser, isLoaded, result, user, userCreationLoading]);
+
+  // A verified session normally precedes its first account query. Only an
+  // actual provisioning failure warrants a report, without any player data.
+  useEffect(() => {
+    if (userCreationError) {
+      captureClientException(new Error("Player account provisioning failed"), {
+        tags: { error_type: "auth_user_not_found" },
+        level: "warning",
+      });
+    }
+  }, [userCreationError]);
 
   return result;
 }
