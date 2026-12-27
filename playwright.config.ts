@@ -35,14 +35,14 @@ export default defineConfig({
       },
 
   projects: [
-    // Fast paywall tests (no auth required)
+    // Free archive and supporter pricing tests (no auth required)
     {
       name: "paywall",
       testMatch: /subscription\.spec\.ts/,
       grep: /@paywall/,
       use: { ...devices["Desktop Chrome"] },
     },
-    // Authenticated tests (requires test user)
+    // Authenticated tests (requires isolated Better Auth)
     {
       name: "authenticated",
       testMatch: /subscription\.spec\.ts/,
